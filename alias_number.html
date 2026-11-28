@@ -430,8 +430,8 @@ function creditFor(kind){
   return (wallet.credits || []).filter((c) => ok.indexOf(c.kind) >= 0)[0] || null;
 }
 async function choose(number, grade){
-  say('');
-  if (!await AL.requirePlan()) return;
+  say((AL.lang === 'en' ? 'Checking… ' : '확인하는 중… ') + fmt(number), true);   // 🔴 2026-11-29 누른 것이 보이게
+  if (!await AL.requirePlan()) { say(''); return; }
   const persona = (aliases[0] || {}).id || null;
   let kind = grade;
   if (grade === 'normal') {
@@ -451,6 +451,7 @@ async function choose(number, grade){
   const d = h.data || {};
   if (h.error || !d.ok) { if (d.error === 'need_plan') return AL.needPlan(); return say(errText(d.error)); }
   if (!(window.AliasNative && typeof AliasNative.storeBuy === 'function')) return say(T.appOnly);
+  say((AL.lang === 'en' ? 'Opening the payment window… ' : '결제창을 여는 중… ') + '(' + d.sku + ')', true);
   AliasNative.storeBuy(d.sku);     // 결과는 AL.onStoreDone 으로 옵니다
 }
 /* 1년 더 잡아 두기 (1,100원) — 이용권을 쉬는 분도 살 수 있습니다(이용권 검사 없음) */
