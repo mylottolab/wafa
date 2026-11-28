@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="wafa.css?v=20261120c">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261124d"></script>
+<script src="alias_common.js?v=20261129a"></script>
 <script src="wafa.js?v=20261121c"></script>
 <script src="padstyle.js?v=20261119f"></script>
 <script src="wafa_home_mode.js?v=20261122b"></script>
@@ -439,7 +439,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
         '<div class="tx" data-r="' + i + '"><b class="' + (miss ? 'miss' : '') + '">' + WF.esc(nm) + '</b>' +
         '<span><span class="dir' + (miss ? ' miss' : '') + '">' + icon + ' ' + WF.esc(rcDir(r)) + '</span>' + dur +
         (num && (r.peer_label || r.peer_display) ? ' · ' + WF.esc(fmt(num)) : '') + '</span></div>' +
-        '<div class="act"><span class="t">' + WF.esc(vmAgo(r.created_at)) + '</span>' +
+        '<div class="act"><span class="t">' + WF.esc((AL.fmtCall ? AL.fmtCall(r.created_at) : vmAgo(r.created_at))) + '</span>' +
         '<button class="c" data-rv="' + i + '" aria-label="call">📞</button></div></div>'; }).join('');
   }
   function rcCall(r, kind){

@@ -1765,6 +1765,21 @@ AL.fmtWhen = function(iso){
   return md + ' ' + hm;
 };
 
+/* 🔴 2026-11-29 — 통화 기록용. 오늘 통화가 시각만 보여 "오늘 기록이 없다" 로 읽혔습니다.
+   오늘 06:23 · 어제 21:10 · 11/15 14:02 · 2025. 11/15 14:02 */
+AL.fmtCall = function(iso){
+  if (!iso) return '';
+  var d = new Date(iso), now = new Date(), en = AL.lang === 'en';
+  var p = function(n){ return String(n).padStart(2,'0'); };
+  var hm = p(d.getHours()) + ':' + p(d.getMinutes());
+  var same = function(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); };
+  if (same(d, now)) return (en ? 'Today ' : '오늘 ') + hm;
+  var y = new Date(now); y.setDate(y.getDate()-1);
+  if (same(d, y)) return (en ? 'Yesterday ' : '어제 ') + hm;
+  var md = (d.getMonth()+1) + '/' + d.getDate();
+  return (d.getFullYear() !== now.getFullYear() ? d.getFullYear() + '. ' : '') + md + ' ' + hm;
+};
+
 AL.fmtShort = function(iso){
   if (!iso) return '';
   var d = new Date(iso), now = new Date();
