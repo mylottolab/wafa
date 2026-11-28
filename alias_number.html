@@ -228,7 +228,11 @@ const badge = (g) => '<span class="bn-g ' + esc(g) + '">' + esc(T['g_' + g] || g
 let me = null, aliases = [], wallet = { free_first: true, credits: [] }, mineList = [];
 let typed = '', shopGrade = '', changing = null;   // changing = 바꿀 내 번호(있을 때)
 
-function say(msg, good){ el('err').textContent = good ? '' : (msg || ''); el('ok').textContent = good ? (msg || '') : ''; }
+function say(msg, good){
+  el('err').textContent = good ? '' : (msg || ''); el('ok').textContent = good ? (msg || '') : '';
+  /* 🔴 2026-11-29 — 안내가 화면 맨 아래에 떠서 [고르기]를 눌러도 아무 일 없는 것처럼 보였습니다. 보이는 곳으로 데려갑니다. */
+  if (msg) { var t = el(good ? 'ok' : 'err'); try { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { t.scrollIntoView(); } }
+}
 function errText(code){ return T['e_' + code] || ({ not_found: T.notFound, slow_down: T.slow, own: T.own, too_many: T.tooMany })[code] || T.e_fail; }
 
 /* ── 글자 채우기 ─────────────────────────────────────────── */
