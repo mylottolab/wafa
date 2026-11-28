@@ -509,7 +509,7 @@ function paintActs(){
   /* 🔴 2026-09-19 — 녹음. **통화 중 누구든** 누를 수 있습니다.
      ⚠ 담는 중이면 안 보여줍니다. 멈추기는 위 띠에 있습니다. */
   /* 🔴 2026-11-28 AI 통역 — 통화가 이어진 뒤에만. 켜져 있으면 지구본이 파랗게 */
-  if (window.WI && AL.call.pc && AL.call.remote && (WI.active || WI.check(AL.sb, paintActs))) {
+  if (window.WI && AL.call.pc && (AL.call.remote || el('remoteA').srcObject) && (WI.active || WI.check(AL.sb, paintActs))) {
     box.appendChild(btn('rbtn plain' + (WI.active ? ' on' : ''), '🌐', WI.t(WI.active ? 'on' : 'btn', AL.lang === 'en'), interpOpen));
   }
   if (AL.recSupported && AL.recSupported() && !AL.recording()) {
@@ -572,7 +572,7 @@ function interpOpen(){
     onStart: async function(peer, my){
       const mic = AL.call.local && AL.call.local.getAudioTracks()[0];
       const r = await WI.start({ sb: AL.sb, fnBase: AL.SUPABASE_URL + '/functions/v1', app: (location.hostname.split('.')[0] || 'burum'),
-        callRef: AL.call.callId || '', pc: AL.call.pc, micTrack: mic, remoteStream: AL.call.remote, remoteEl: el('remoteA'),
+        callRef: AL.call.callId || '', pc: AL.call.pc, micTrack: mic, remoteStream: AL.call.remote || el('remoteA').srcObject, remoteEl: el('remoteA'),
         myLang: my, peerLang: peer, sendSig: function(k, d){ AL.sendRec(k, d); },
         onCaption: function(side, o, t){ WI.caption(side, o, t, en); },
         onState: function(s, i){
@@ -714,6 +714,7 @@ function onState(state, extra){
     const isVid = (extra.kind === 'video');
     const target = isVid ? el('remoteV') : el('remoteA');
     target.srcObject = extra.stream;
+    if (!isVid) { try { paintActs(); } catch (e) {} }   // 🔴 2026-11-29 거는 쪽도 🌐 통역 단추가 보이게
     try { target.volume = 1.0; target.muted = false; } catch (e) {}
 
     if (isVid) showVideoMode();
