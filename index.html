@@ -45,8 +45,9 @@ footer a{color:var(--sub)}
   <section class="hero">
     <span class="badge" data-t="soon"></span>
     <h1 data-t="h1"></h1>
-    <p data-t="lead"></p>
+    <p data-t="lead" id="heroLead"></p>
   </section>
+  <script src="storebtn.js?v=20261202a" data-ios="6836673256" data-play="com.weaveapp.wafa" data-after="#heroLead"></script>
 
   <div class="grid">
     <div class="card"><b data-t="f1"></b><span data-t="f1d"></span></div>
@@ -79,7 +80,7 @@ footer a{color:var(--sub)}
 </div>
 <script>
 const T = {
-  ko: { soon:'곧 출시', h1:'와이파이만 있으면 걸고 받는 비상폰, 와파',
+  ko: { soon:'앱스토어 · 구글플레이 출시', h1:'와이파이만 있으면 걸고 받는 비상폰, 와파',
     lead:'내 휴대폰 회선이 안 될 때도, 서랍 속 공기계에서도. 와이파이나 이웃의 핫스팟만 있으면 와파 번호로 문자 · 음성 · 영상 통화를 이어 갑니다. 세계 어디서든 로밍 없이.',
     f1:'📵 유심 없어도', f1d:'통신사 가입 없는 공기계를 가족 비상폰으로 다시 씁니다.',
     f2:'🌏 로밍 없이 해외 통화', f2d:'같은 앱끼리라면 세계 어디서나 그대로 걸고 받습니다.',
@@ -90,7 +91,7 @@ const T = {
     priceT:'요금 (자동결제, 언제든 해지)', plan:'요금제', price:'가격', m1:'1개월', m3:'3개월', m6:'6개월', m12:'12개월',
     priceN:'달마다 음성 300분 · 영상 100분 · 보관 1GB, 문자는 무제한. 남은 음성 · 영상 분은 다음 달 한정으로 이월됩니다.',
     emerg:'와파로는 112 · 119 같은 긴급전화를 걸 수 없습니다. 긴급번호를 누르면 휴대폰 기본 전화로 연결됩니다.' },
-  en: { soon:'Coming soon', h1:'WAFA — the backup phone that works on Wi-Fi',
+  en: { soon:'Now on App Store & Google Play', h1:'WAFA — the backup phone that works on Wi-Fi',
     lead:'When your mobile line is down, or on an old phone in a drawer. With Wi-Fi or a neighbor’s hotspot, keep texting, calling and video calling with your WAFA number. Anywhere in the world, no roaming.',
     f1:'📵 No SIM needed', f1d:'Turn an old phone without a carrier plan into a family backup phone.',
     f2:'🌏 Abroad without roaming', f2d:'Call and answer app-to-app from anywhere in the world.',
