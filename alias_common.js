@@ -4348,6 +4348,13 @@ AL.shareText = async function(text, opts){
     console.warn('[share] 자바 창구 실패', e);
   }
 
+  /* ②' 🔴 2026-12-05 — 아이폰 앱 · 웹: 카카오톡 · 문자 · 밴드 … 고르는 보내기 창(weave_share.js)
+     (휴대폰 공유창은 그 창의 「더 보기」로 남겨 둡니다.) 창을 못 불러오면 예전처럼 ② ③ 으로 갑니다. */
+  try {
+    if (!window.WShare) await new Promise(function(ok){ var sc = document.createElement('script'); sc.src = 'weave_share.js?v=20261205a'; sc.onload = ok; sc.onerror = ok; document.head.appendChild(sc); setTimeout(ok, 4000); });
+    if (window.WShare) { WShare.text(text, opts.title || ''); return 'sheet'; }
+  } catch (e) { console.warn('[share] 보내기 창 실패', e); }
+
   /* ② 브라우저면 웹 공유 */
   try {
     if (navigator.share) {

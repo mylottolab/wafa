@@ -9,7 +9,7 @@
 <script src="alias_qrlib.js"></script>
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261124d"></script>
+<script src="alias_common.js?v=20261205s"></script>
 <script src="alias_qr.js?v=20261123a"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function(){
@@ -202,10 +202,9 @@ el('copyCode').addEventListener('click', function(){ AL.copyText(lastCode, this)
 el('copyLink').addEventListener('click', function(){ AL.copyText(AL.inviteUrl(lastCode), this); });
 el('shareBtn').addEventListener('click', async function(){
   const url = AL.inviteUrl(lastCode || '');
-  if (navigator.share) {
-    try { await navigator.share({ text: url }); return; } catch (e) {}
-  }
-  AL.copyText(url, this);
+  /* 🔴 2026-12-05 카카오톡 · 문자 · 밴드 … 고르는 보내기 창 */
+  const how = await AL.shareText(url, { title: AL.t('invShareSys'), btn: this });
+  if (how === 'copy') AL.copyText(url, this);
 });
 
 /* 지금까지 만든 초대를 보여줍니다.

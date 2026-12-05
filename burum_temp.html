@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261124d"></script>
+<script src="alias_common.js?v=20261205s"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <!--
   ═══════════════════════════════════════════════════════════════
@@ -332,9 +332,9 @@ try { if (AL.safeShareTip) AL.safeShareTip(el('aSend').parentNode); } catch (e) 
 el('aSend').addEventListener('click', async () => {
   if (!cur) return;
   const text = T('shareText', { d: fmtD(cur.expires_at), url: link(cur.token), c: fmtCode(cur.code) });
-  if (window.AliasNative && typeof AliasNative.shareText === 'function') { AliasNative.shareText(text, T('tList')); return; }
-  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(text); toast(T('copied')); } catch (e) { prompt('', text); }
+  /* 🔴 2026-12-05 카카오톡 · 문자 · 밴드 … 고르는 보내기 창 (안드로이드 앱은 휴대폰 공유창) */
+  const how = await AL.shareText(text, { title: T('tList') });
+  if (how === 'copy') toast(T('copied'));
 });
 el('aBig').addEventListener('click', () => { if (!cur) return; drawQr(el('bigQr'), link(cur.token), Math.min(340, innerWidth - 60)); el('bigCode').textContent = fmtCode(cur.code); el('big').classList.add('show'); });
 el('bigX').addEventListener('click', () => el('big').classList.remove('show'));
