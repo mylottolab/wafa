@@ -6,7 +6,7 @@
    ⚠ 사이트마다 이 파일의 KAKAO_JS_KEY 만 다릅니다(카카오 앱이 사이트 주소마다 따로라서). */
 (function(){
 'use strict';
-var KAKAO_JS_KEY = '';
+var KAKAO_JS_KEY = '10ae524da764792303c8750f80f312d5';   // 와파 (공개값)
 if (window.WShare) return;
 
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
