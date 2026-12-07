@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E8C7E">
+<title>와파 사용설명서</title>
+<style>
+:root{ --bg:#F4F6F9; --card:#fff; --ink:#16202B; --soft:#55606E; --line:#DCE3EA; --accent:#1E8C7E; --navy:#1E8C7E; --tint:#E4F5F2; --warn:#FFF4E0; --warnInk:#8A5A12; }
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0B111B; --card:#151E2B; --ink:#E2E8F0; --soft:#9AA8B8; --line:#273445; --accent:#4FD1BC; --navy:#123F39; --tint:#13302C; --warn:#2E2614; --warnInk:#F2C94C; }
+}
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; line-height:1.75; word-break:keep-all; }
+.bar{ position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background:var(--navy); color:#fff; }
+.bar a{ color:#fff; text-decoration:none; font-weight:800; font-size:15px; background:rgba(255,255,255,.14); border-radius:10px; padding:6px 12px; }
+.bar b{ font-size:16px; }
+.wrap{ max-width:720px; margin:0 auto; padding:16px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 60px) max(16px, env(safe-area-inset-left)); }
+h1{ font-size:24px; margin:6px 0 4px; }
+.lede{ color:var(--soft); font-size:14.5px; margin:0 0 16px; }
+.toc{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:18px; }
+.toc b{ display:block; margin-bottom:6px; font-size:14px; }
+.toc a{ display:inline-block; margin:3px 10px 3px 0; color:var(--accent); text-decoration:none; font-size:13.5px; font-weight:700; }
+section{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 18px 10px; margin-bottom:14px; scroll-margin-top:64px; }
+h2{ font-size:18px; margin:0 0 10px; }
+h3{ font-size:15px; margin:14px 0 4px; }
+p{ margin:0 0 10px; font-size:14.5px; }
+ol,ul{ margin:0 0 10px; padding-left:22px; font-size:14.5px; }
+li{ margin-bottom:5px; }
+.tip{ background:var(--tint); border-radius:12px; padding:10px 13px; font-size:13.5px; margin:8px 0 12px; }
+.warn{ background:var(--warn); color:var(--warnInk); border-radius:12px; padding:10px 13px; font-size:13.5px; margin:8px 0 12px; font-weight:600; }
+.k{ display:inline-block; background:var(--tint); border-radius:6px; padding:0 6px; font-weight:700; font-size:13.5px; }
+.foot{ text-align:center; color:var(--soft); font-size:12.5px; margin-top:20px; }
+</style>
+</head>
+<body>
+<div class="bar"><a href="wafa_start.html">‹ 와파</a><b>📘 와파 사용설명서</b></div>
+<div class="wrap">
+
+<h1>📘 와파 사용설명서</h1>
+<p class="lede">와파(WAFA)는 <b>와이파이만 있으면 걸고 받는 비상폰</b>입니다. 유심 · 통신사 가입 없이, 와파 · 부름 · 폰플러스원 사용자끼리 음성 · 영상 통화와 문자를 합니다. 쓰지 않는 공기계 · 태블릿에 깔아 두면 아이 · 어르신 전화나 비상용 전화가 됩니다.</p>
+
+<nav class="toc"><b>차례</b>
+  <a href="#s0">0. 설치</a><a href="#s1">1. 가입 · 로그인</a><a href="#s2">2. 처음 허락하기</a><a href="#s3">3. 다이얼 첫 화면</a>
+  <a href="#s4">4. 내 와파 번호</a><a href="#s5">5. 두 가지 전화</a><a href="#s6">6. 번호판으로 걸기</a><a href="#s7">7. 받기 · 최근 기록</a>
+  <a href="#s8">8. 연락처 · 단축다이얼</a><a href="#s9">9. 통화 중 기능</a><a href="#s10">10. 통화 설정</a><a href="#s11">11. 이용권 · 사용량</a>
+  <a href="#s12">12. 설정</a><a href="#s13">13. 문제 해결</a><a href="#s14">14. 로그아웃 · 계정 삭제</a>
+</nav>
+
+<section id="s0"><h2>0. 설치</h2>
+  <ul>
+    <li>안드로이드는 Play 스토어, 아이폰 · 아이패드는 App Store에서 <b>"와파"</b>를 찾아 설치합니다.</li>
+    <li>유심이 없는 휴대폰 · 태블릿도 됩니다. 와이파이(또는 데이터)만 연결돼 있으면 됩니다.</li>
+  </ul>
+</section>
+
+<section id="s1"><h2>1. 가입 · 로그인</h2>
+  <ol>
+    <li>앱을 열고 가입하기를 누릅니다.</li>
+    <li>닉네임과 비밀번호를 정합니다. 전화번호 · 이메일은 묻지 않습니다.</li>
+    <li>가입이 끝나면 <b>복구 코드</b>가 보입니다. 사진을 찍거나 적어 두세요. 비밀번호를 잊었을 때 이것으로만 되찾을 수 있습니다.</li>
+    <li>처음에 <b>메인 전화</b>(번호 전화 · 별칭 전화)를 고릅니다. 나중에 언제든 바꿀 수 있고, 둘 다 써도 됩니다 (<a href="#s5">5장</a>).</li>
+  </ol>
+  <div class="warn">⚠ 복구 코드를 잃어버리고 비밀번호도 잊으면 계정을 되찾을 수 없습니다.</div>
+</section>
+
+<section id="s2"><h2>2. 처음 허락하기 (중요)</h2>
+  <p>처음 쓸 때 휴대폰이 묻는 것은 모두 <b>"허용"</b>해 주세요.</p>
+  <ul>
+    <li><b>알림</b> — 전화 · 문자가 왔을 때 알려 드립니다. 꺼져 있으면 화면이 꺼진 동안 전화를 못 받습니다.</li>
+    <li><b>마이크 · 카메라</b> — 음성 · 영상 통화.</li>
+    <li><b>전체 화면 알림</b>(안드로이드) — 잠긴 화면에서도 화면 가득 전화를 받습니다.</li>
+  </ul>
+  <div class="tip">💡 화면 위쪽에 「인터넷 연결됨 · 전화를 걸고 받을 수 있어요」가 보이면 준비가 끝난 것입니다.</div>
+</section>
+
+<section id="s3"><h2>3. 다이얼 첫 화면</h2>
+  <p>앱을 열면 옛날 전화기 모양의 큰 다이얼이 나옵니다. 숫자 구멍마다 기능이 하나씩 있어요.</p>
+  <ul>
+    <li><b>1</b> 전화 걸기 · <b>2</b> 최근 기록 · <b>3</b> 연락처 · <b>4</b> 내 와파 번호 · <b>5</b> 별칭 전화</li>
+    <li><b>6</b> 통화 설정 · <b>7</b> 이용권 · <b>8</b> 사용량 · <b>9</b> 사용법 · <b>0</b> 고객센터</li>
+  </ul>
+  <ul>
+    <li>숫자를 <b>한 번 톡</b> 누르면 설명이 나오고, <b>한 번 더</b> 누르거나 멈춤쇠까지 돌리면 바로 열립니다.</li>
+    <li>가운데를 누르면 번호판으로 갑니다.</li>
+    <li>처음 설정할 때는 다음에 할 번호가 깜빡입니다. 부재중 · 음성사서함 개수는 2번에 숫자로 보입니다.</li>
+    <li>🔊 다이얼 소리 · 🗣 목소리 안내를 켜고 끌 수 있어요.</li>
+    <li>다이얼 대신 번호판부터 보고 싶으면 다이얼 아래에서 바꿉니다. 이 휴대폰에만 기억합니다.</li>
+  </ul>
+  <h3>아래 메뉴 (5칸)</h3>
+  <p>📞 전화 · 👥 연락처 · 📊 사용량 · 💳 요금 · ⚙️ 나 · 설정 — 어느 화면에서든 아래 메뉴로 옮겨 다닙니다.</p>
+</section>
+
+<section id="s4"><h2>4. 내 와파 번호</h2>
+  <ul>
+    <li>와파 번호는 <b>4-3-3, 열 자리</b> 앱 전용 번호입니다. 통신사 번호가 아니어서 유심이 없어도 됩니다.</li>
+    <li>다이얼 <b>4</b> (내 와파 번호)에서 번호를 미리 보고 고릅니다. 구독하면 일반 번호 하나가 무료입니다.</li>
+    <li>외우기 쉬운 <b>좋은 번호</b>(실버 · 골드 · 프리미엄)는 따로 살 수 있습니다.</li>
+  </ul>
+  <div class="warn">🚨 와파 번호로는 일반 전화 · 문자(SMS) · 112 · 119가 되지 않습니다. 긴급전화는 휴대폰의 기본 전화를 이용해 주세요. 와파 번호판 아래의 112 · 119를 누르면 휴대폰 전화 앱으로 안내합니다.</div>
+</section>
+
+<section id="s5"><h2>5. 두 가지 전화</h2>
+  <h3>번호 전화 (Open Line) — 걸면 바로 울려요</h3>
+  <p>와파 번호로 바로 연결됩니다. 가족 · 어르신 · 일상 연락에 씁니다.</p>
+  <h3>별칭 전화 (Private Line) — 상대가 수락해야 연결돼요</h3>
+  <p>번호 대신 <b>별칭</b>(상대에게 보일 이름)으로 이어집니다. 모임 · 거래 · 처음 만나는 사람처럼 번호를 알려 주기 싫을 때 씁니다. 다이얼 <b>5</b>에서 엽니다.</p>
+  <div class="tip">💡 메인 전화는 <span class="k">⚙️ 나 · 설정</span> → <span class="k">메인 전화</span> → <span class="k">바꾸기</span>에서 바꿉니다.</div>
+</section>
+
+<section id="s6"><h2>6. 번호판으로 걸기</h2>
+  <ol>
+    <li>다이얼 <b>1</b> 또는 아래 메뉴 <span class="k">📞 전화</span>를 엽니다.</li>
+    <li>상대의 와파 번호 열 자리를 누릅니다.</li>
+    <li><span class="k">📞 음성</span> · <span class="k">🎥 영상</span> · <span class="k">💬 문자</span> 중 하나를 누릅니다.</li>
+  </ol>
+  <ul>
+    <li>번호판 모양은 네 가지(돌리는 다이얼 · 네모 · 동그라미 · 숫자 섞기)에서 고릅니다.</li>
+    <li>버튼음(띠띠) · 다이얼 소리는 켜고 끌 수 있어요.</li>
+  </ul>
+</section>
+
+<section id="s7"><h2>7. 받기 · 최근 기록</h2>
+  <ul>
+    <li>앱을 꺼 두어도 전화가 오면 <b>잠긴 화면에서도 화면 가득</b> 울립니다(아이폰은 기본 전화 화면으로).</li>
+    <li>벨 · 진동 · 무음을 고를 수 있어요. 폰이 무음이어도 「진동만」이면 진동합니다(안드로이드).</li>
+    <li><b>최근 기록</b>(다이얼 2): 받은 · 건 · 부재중 통화가 최근 것부터 보이고, 누르면 다시 겁니다.</li>
+    <li><b>음성사서함</b>: 내가 안 받으면 상대가 음성 안내에 따라 메시지를 남깁니다. 최근 기록에서 듣기 · 답장합니다.</li>
+  </ul>
+</section>
+
+<section id="s8"><h2>8. 연락처 · 단축다이얼</h2>
+  <ul>
+    <li>자주 거는 사람을 연락처(다이얼 3)에 저장하면 눌러서 바로 겁니다.</li>
+    <li><b>단축다이얼</b>: 연락처 위 <span class="k">⭐ 단축다이얼 1~9</span>에서 사람을 넣어 두면, 번호판에서 그 숫자를 <b>꾸욱</b> 누를 때 바로 음성 전화가 걸립니다. 숫자 밑에 이름이 작게 보입니다.</li>
+    <li>별칭 전화 번호판에서도 1~9 꾸욱으로 별칭으로 이어진 사람에게 바로 겁니다.</li>
+  </ul>
+</section>
+
+<section id="s9"><h2>9. 통화 중 기능</h2>
+  <ul>
+    <li>🔈 스피커 · 🎙 음소거 · ✕ 끊기, 영상은 📹 카메라 켜고 끄기.</li>
+    <li><b>3자 통화</b>: 통화 중 <span class="k">➕</span>로 한 사람 더 부릅니다.</li>
+    <li><b>통화 중 대기</b>: 다른 전화가 오면 보류하고 받기 · 끊고 받기 · 거절 · "통화 중" 문자, <span class="k">⇄</span>로 바꾸기.</li>
+    <li><b>안심 긴급</b>: 보호자에게 바로 알림이 갑니다.</li>
+  </ul>
+</section>
+
+<section id="s10"><h2>10. 통화 설정 (다이얼 6)</h2>
+  <ul>
+    <li>벨소리 · 진동, <b>착신전환</b>(내 와파 번호로 온 전화를 다른 와파 번호로 — 항상 / 안 받을 때), 음성사서함 안내를 한 화면에서 정합니다.</li>
+  </ul>
+</section>
+
+<section id="s11"><h2>11. 이용권 · 사용량</h2>
+  <ul>
+    <li><b>이용권</b>(다이얼 7, 아래 메뉴 💳 요금): 1 · 3 · 6 · 12개월 자동 갱신 구독입니다. 구글 플레이 · 앱스토어로 결제하고 언제든 해지할 수 있어요.</li>
+    <li>달마다 <b>음성 300분 · 영상 100분 · 보관 1GB · 문자 무제한</b>이 들어 있습니다.</li>
+    <li>남은 시간은 다음 달까지 이월되고, 모자라면 보충권을 삽니다.</li>
+    <li><b>사용량</b>(다이얼 8, 아래 메뉴 📊): 남은 음성 · 영상 · 보관을 봅니다.</li>
+    <li><b>구독이 끝나도</b> 문자 보내기 · 받기와 전화 받기는 계속 됩니다. 전화 걸기는 구독이 필요합니다.</li>
+    <li>구독 관리: 다음 자동 결제 날을 보고, 해지 · 변경으로 바로 갑니다.</li>
+  </ul>
+</section>
+
+<section id="s12"><h2>12. 설정 (⚙️ 나 · 설정)</h2>
+  <ul>
+    <li><b>앱을 열면 처음 보이는 화면</b>: 다이얼 ↔ 번호판 — <span class="k">바꾸기</span></li>
+    <li><b>메인 전화</b>: 번호 전화 ↔ 별칭 전화 — <span class="k">바꾸기</span></li>
+    <li><b>별칭 · 내 이름</b>: 별칭 전화에서 상대에게 보일 이름</li>
+    <li>☀️ 주간 · 🌙 야간 · 한국어 ↔ English: 연락처 화면 위쪽 단추</li>
+  </ul>
+</section>
+
+<section id="s13"><h2>13. 문제 해결</h2>
+  <h3>전화가 와도 안 울려요</h3>
+  <p>① 휴대폰 설정 → 앱 → 와파 → 알림 허용 ② (안드로이드) 전체 화면 알림 켜기 ③ 배터리 설정에서 와파를 절전 예외로 ④ 와이파이에 연결돼 있는지, 앱에 로그인돼 있는지 확인.</p>
+  <h3>"인터넷 연결이 끊겼어요"가 보여요</h3>
+  <p>와이파이를 다시 연결해 주세요. 와파는 인터넷이 있어야 걸고 받습니다.</p>
+  <h3>비밀번호를 잊었어요</h3>
+  <p>로그인 화면의 비밀번호 찾기에서 복구 코드로 새 비밀번호를 정합니다.</p>
+</section>
+
+<section id="s14"><h2>14. 로그아웃 · 계정 삭제</h2>
+  <ul>
+    <li>로그아웃은 <span class="k">⚙️ 나 · 설정</span> 아래쪽에 있습니다. 로그아웃하면 이 기기로 전화를 받을 수 없습니다.</li>
+    <li>계정 삭제는 앱 안에서 할 수 있습니다. 구독은 스토어에서 따로 해지해 주세요.</li>
+  </ul>
+  <p>더 궁금한 점은 다이얼 <b>0</b> 고객센터 또는 weapps.kr@gmail.com 으로 알려 주세요. 🙏</p>
+</section>
+
+<p class="foot">2026년 12월 8일 기준 · 화면과 기능은 앱 업데이트에 따라 조금씩 바뀔 수 있습니다.<br>위브앱솔루션</p>
+</div>
+</body>
+</html>
