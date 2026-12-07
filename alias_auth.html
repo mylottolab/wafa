@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261205t"></script>
+<script src="alias_common.js?v=20261207x"></script>
 <script src="burum_partner_ref.js?v=20261029"></script>
 <script>
 /* ⚠ alias_common.js 를 못 읽으면 화면이 텅 빕니다. 글씨를 채우는 것이
@@ -59,6 +59,10 @@ html[data-mode="light"] .safe-note p{color:#B4410C;background:rgba(234,88,12,.07
 /* 🔴 2026-11-06 — 사업자 정보(footer)가 로그인 칸 옆으로 붙어 폭이 좁아지던 것: 늘 아래 줄로 */
 body.center{flex-wrap:wrap;align-content:center}
 body.center > footer{flex:0 0 100%;max-width:none !important;box-sizing:border-box;padding-left:max(18px,calc(50% - 280px)) !important;padding-right:max(18px,calc(50% - 280px)) !important}
+/* 🔴 2026-12-07 와파 — 가입 · 로그인 단추를 와파 초록으로(흐린 색이라 눌리지 않는 것처럼 보였음) · 밝은 화면에서 요금 줄 잘 보이게 */
+#helloGo, #go, #cont:not([disabled]){background:#0F6E68 !important;color:#fff !important;border:0 !important;font-weight:900}
+#cont[disabled]{opacity:.5}
+html[data-mode="light"] .hl-p{background:#E3F1EF !important;border-color:#7DB8B2 !important;color:#0A4F4A !important;font-weight:800}
 </style>
 </head>
 <body class="center" data-t-title="ttAuth">

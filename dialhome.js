@@ -71,8 +71,8 @@
   '.dh-menu button.need .t>span{color:var(--dh-hot);font-weight:700}.dh-menu .bd.nd{background:var(--dh-hot);color:var(--dh-hot-ink)}'   /* 🔴 2026-11-23 할 일(!)은 테두리 대신 ! 표시 — 노란 테두리가 「고른 칸」처럼 보였음 */ +
   '.dh-menu button.blank{opacity:.55}' +
   '.dh-menu .d{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--dh-chip);display:grid;place-items:center;font-weight:900}' +
-  '.dh-menu .t{display:flex;flex-direction:column;min-width:0}.dh-menu .t b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-  '.dh-menu .t span{font-size:12px;color:var(--dh-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+  '.dh-menu .t{display:flex;flex-direction:column;min-width:0}.dh-menu .t b{font-size:14.5px;line-height:1.3;word-break:keep-all}' +   /* 🔴 2026-12-07 작은 폰에서 잘리지 않게(두 줄까지) */
+  '.dh-menu .t span{font-size:12px;line-height:1.35;color:var(--dh-sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}' +
   '.dh-menu .bd{position:absolute;top:6px;right:8px;min-width:20px;height:20px;border-radius:10px;background:#E5484D;color:#fff;font-size:11.5px;font-weight:900;display:grid;place-items:center;padding:0 5px}' +
   '.dh-first{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--dh-card);border:1px solid var(--dh-line);border-radius:14px;padding:10px 14px;font-size:13.5px}' +
   '.dh-first span{color:var(--dh-sub);min-width:0}.dh-first button{flex:0 0 auto;border:1.5px solid var(--dh-brand);color:var(--dh-brand);background:none;border-radius:999px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}' +

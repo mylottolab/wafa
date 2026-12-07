@@ -82,3 +82,11 @@ table.hist th{color:var(--sub);font-weight:600;font-size:12px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:99;max-width:90vw}
 @media (max-width:380px){ .num .no{font-size:16.5px;letter-spacing:.01em;white-space:nowrap} .num .no small{white-space:normal} }
 .wf-theme{border:0;background:var(--chip);color:var(--ink);border-radius:999px;width:40px;height:36px;font-size:17px;cursor:pointer;flex:0 0 auto}
+
+/* 🔴 2026-12-07 와파 공통 아래 메뉴(WF.nav) */
+.wf-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.wf-nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;color:var(--sub);text-decoration:none;font-size:11.5px;font-weight:700}
+.wf-nav a i{font-style:normal;font-size:20px;line-height:1.1}
+.wf-nav a.on{color:var(--brand)}
+body.has-wf-nav{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.bottom a.on{color:var(--brand)}

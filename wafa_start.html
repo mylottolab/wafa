@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>와파 WAFA</title>
 <meta name="theme-color" content="#0F6E68">
-<link rel="stylesheet" href="wafa.css?v=20261120c">
+<link rel="stylesheet" href="wafa.css?v=20261207x">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261205t"></script>
-<script src="wafa.js?v=20261121c"></script>
+<script src="alias_common.js?v=20261207x"></script>
+<script src="wafa.js?v=20261207x"></script>
 <script src="wafa_home_mode.js?v=20261122b"></script>
 </head>
 <body>
@@ -69,10 +69,23 @@
     '<a class="tile" href="wafa_usage.html"><span class="ic">📊</span><b>' + WF.t('usageN').replace('📊 ', '') + '</b><span>' + WF.t('usageD') + '</span></a>' +
     '<a class="tile" href="wafa_callset.html"><span class="ic">📲</span><b>' + (WF.en ? 'Call settings' : '통화 설정') + '</b><span>' + (WF.en ? 'Ring · Forwarding · Voicemail' : '벨 · 착신전환 · 음성사서함') + '</span></a>' +
     '<a class="tile" href="features.html"><span class="ic">📘</span><b>' + (WF.en ? 'All features' : '전체 기능 소개') + '</b><span>' + (WF.en ? 'View · PDF download' : '화면으로 보기 · PDF 내려받기') + '</span></a>' +
-    '<button class="tile" id="fs"><span class="ic">☎️</span><b>' + (WF.en ? 'On open' : '앱을 열면') + '</b><span>' + (window.WAFA_HOME === 'dial' ? (WF.en ? 'Dial home ✓ · tap for keypad' : '☎ 다이얼 ✓ · 누르면 번호판부터') : (WF.en ? 'Keypad ✓ · tap for dial home' : '번호판 ✓ · 누르면 다이얼부터')) + '</span></button>' +
-    '<button class="tile" id="sw"><span class="ic">🔁</span><b>' + WF.t('switchMain') + '</b><span>' + (main === 'open' ? WF.t('privN') : WF.t('openN')) + '</span></button>';
+    '<a class="tile" href="alias_me.html"><span class="ic">🙂</span><b>' + (WF.en ? 'My alias names' : '별칭 · 내 이름') + '</b><span>' + (WF.en ? 'Names others see on the alias line' : '별칭 전화에서 상대에게 보일 이름') + '</span></a>';
 
-  V.innerHTML = numCard + '<div class="tiles" style="margin-top:14px">' + tiles + '</div>';
+  /* 🔴 2026-12-07 설정은 기능 타일과 따로 「설정」 묶음으로 — 쉬운 말 + 지금 상태 + [바꾸기] */
+  var dialNow = window.WAFA_HOME === 'dial';
+  var setRow = function(id, title, now, btn){
+    return '<div class="it" style="display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><div style="flex:1;min-width:0"><b style="display:block">' + title + '</b>' +
+      '<span class="muted" style="font-size:13.5px">' + now + '</span></div><button class="btn small ghost" id="' + id + '" style="width:auto;min-height:40px;padding:0 14px">' + btn + '</button></div>';
+  };
+  var sets = '<div class="card" style="margin-top:14px;gap:0"><h2 style="margin:0 0 4px;font-size:17px">' + (WF.en ? 'Settings' : '설정') + '</h2>' +
+    setRow('fs', WF.en ? 'Screen when the app opens' : '앱을 열면 처음 보이는 화면',
+      dialNow ? (WF.en ? 'Now: ☎ rotary dial screen' : '지금: ☎ 옛날 전화기 모양 다이얼') : (WF.en ? 'Now: keypad' : '지금: 번호판'),
+      WF.en ? 'Change' : '바꾸기') +
+    setRow('sw', WF.en ? 'Main line' : '메인 전화',
+      (WF.en ? 'Now: ' : '지금: ') + (main === 'open' ? WF.t('openN') : WF.t('privN')),
+      WF.en ? 'Switch' : '바꾸기') + '</div>';
+
+  V.innerHTML = numCard + '<div class="tiles" style="margin-top:14px">' + tiles + '</div>' + sets;
   var g = document.getElementById('getNum'); if (g) g.onclick = function(){ location.href = 'wafa_number.html'; };
   /* ☎ 2026-11-22 앱을 열면 — 다이얼 첫 화면 / 본화면(번호판) 바로 (이 폰에만) */
   document.getElementById('fs').onclick = function(){
@@ -86,6 +99,7 @@
 })();
 WF.logoutBtn(document.querySelector('.wf'));
 WF.legal(document.querySelector('.wf'));
+WF.nav('me');   /* 🔴 2026-12-07 공통 아래 메뉴 */
 </script>
 </body>
 </html>

@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>와파 전화</title>
 <meta name="theme-color" content="#0F6E68">
-<link rel="stylesheet" href="wafa.css?v=20261120c">
+<link rel="stylesheet" href="wafa.css?v=20261207x">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261205t"></script>
-<script src="wafa.js?v=20261121c"></script>
+<script src="alias_common.js?v=20261207x"></script>
+<script src="wafa.js?v=20261207x"></script>
 <script src="padstyle.js?v=20261119f"></script>
 <script src="wafa_home_mode.js?v=20261122b"></script>
 <script src="alias_media.js?v=20260927a"></script>
@@ -29,6 +29,7 @@ html,body{height:100%}
 .mine span{white-space:nowrap}
 /* 번호가 없을 때 위쪽에 [내 번호 받기] */
 #themeHost{margin-left:auto;display:flex}
+#help{border:0;background:none;color:var(--brand);font:inherit;font-size:13px;font-weight:800;text-decoration:underline;cursor:pointer;padding:4px 6px}
 .getnum{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:8px;background:var(--brand);color:var(--brand-ink);border-radius:16px;padding:12px 14px;text-decoration:none;text-align:center}
 .getnum b{font-size:17px}.getnum span{font-size:12.5px;opacity:.85}
 .strip{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);padding:6px 12px;background:var(--soft);border-radius:12px;margin-top:4px}
@@ -90,7 +91,7 @@ html,body{height:100%}
 .ct .act button{width:40px;height:40px;border-radius:50%;border:0;background:var(--chip);font-size:17px;cursor:pointer}
 .ct .act button.c{background:var(--call);color:#fff}
 .empty{padding:22px 14px;text-align:center;color:var(--sub);font-size:14px}
-.bottom{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card)}
+.bottom{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--card)}
 .bottom a,.bottom button{border:0;background:none;color:var(--sub);font:inherit;font-size:11px;font-weight:700;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;cursor:pointer}
 .bottom i{font-style:normal;font-size:20px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:50}
@@ -126,6 +127,9 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
 .sos{font-size:11.5px;margin-top:0;word-break:keep-all}
 /* 키가 작은 폰에서는 다이얼 아래 안내 글(사용법에 있음)과 네모 단추 높이를 줄임 */
 @media (max-height:760px){ #panel .ps-rot p{display:none} .keys button{aspect-ratio:1.9} .keys{gap:8px} .acts button{min-height:50px} }
+/* 🔴 2026-12-07 작은 폰(높이 680 이하): 음성 · 영상 · 문자 단추가 아래 메뉴에 가려지지 않게 번호판을 더 납작하게 */
+@media (max-height:680px){ .keys button{aspect-ratio:2.4;border-radius:14px} .keys{gap:6px} .keys b{font-size:23px} .keys small{display:none}
+  .acts button{min-height:44px} #padBar{margin:2px auto 0} .strip{margin-top:4px} }
 </style>
 </head>
 <body>
@@ -178,12 +182,9 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
     </section>
   </div>
 
-  <nav class="bottom">
-    <button id="help"><i>❔</i><span data-d="navHelp"></span></button>
-    <a href="wafa_usage.html"><i>📊</i><span data-d="navUsage"></span></a>
-    <a href="wafa_plan.html"><i>💳</i><span data-d="navPlan"></span></a>
-    <a href="wafa_start.html?home=1"><i>⚙️</i><span data-d="navSet"></span></a>
-  </nav>
+  <p style="text-align:center;margin:4px 0 0"><button id="help" type="button">❔ <span data-d="navHelp">사용법</span></button></p>
+  <!-- 🔴 2026-12-07 와파 공통 아래 메뉴 5칸(전화 · 연락처 · 사용량 · 요금 · 나) — wafa.js WF.navItems -->
+  <nav class="bottom" id="wfNav"></nav>
 </div>
 
 <div class="sheet" id="sheet" hidden><div>
@@ -479,8 +480,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
   (function(){
     var h = location.hash, i = h === '#recent' ? 1 : h === '#contacts' ? 2 : -1;
     if (i > 0) setTimeout(function(){ pages.scrollTo({ left: i * pages.clientWidth }); mark(i); }, 60);
-    if (window.WAFA_HOME === 'dial') { var a = document.querySelector('.bottom a[href="wafa_start.html?home=1"]');
-      if (a) { a.href = 'wafa_home_dial.html'; a.innerHTML = '<i>☎</i><span>' + (EN ? 'Dial home' : '다이얼 홈') + '</span>'; } }
+    document.getElementById('wfNav').innerHTML = WF.navItems('dial');
   })();
   WF.themeBtn(document.getElementById('themeHost'));
   WF.logoutBtn(document.getElementById('logoutHost'));

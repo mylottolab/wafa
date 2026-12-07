@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261205t"></script>
+<script src="alias_common.js?v=20261207x"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function(){
   if (typeof AL === "undefined" || typeof AL.t !== "function") {
@@ -25,6 +25,12 @@ document.addEventListener("DOMContentLoaded", function(){
 .bn-tabs button{flex:1;margin:0;padding:11px 6px;border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;
   background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(128,128,128,.3)}
 .bn-tabs button.on{background:rgba(143,227,176,.2);color:#8FE3B0;border-color:rgba(143,227,176,.5)}
+/* 🔴 2026-12-07 밝은 화면에서도 읽히게(연두 · 노랑 글씨가 흰 바탕에서 안 보였음) */
+html[data-mode="light"] .bn-tabs button.on{background:#0F6E68;color:#fff;border-color:#0F6E68}
+html[data-mode="light"] .bn-chips button.on{background:#FBF1DC;color:#8A5A00;border-color:#E2B35A}
+html[data-mode="light"] .bn-card button.go, html[data-mode="light"] #reroll{background:#E3F1EF !important;color:#0A4F4A !important;border-color:#7DB8B2 !important}
+html[data-mode="light"] #saveNo, html[data-mode="light"] .bn-note a{color:#0A4F4A !important}
+html[data-mode="light"] .bn-list .item button{background:#E3F1EF;color:#0A4F4A;border-color:#7DB8B2}
 .bn-pane{display:none}.bn-pane.on{display:block}
 .bn-disp{font-size:30px;font-weight:800;letter-spacing:1.5px;text-align:center;min-height:44px;margin:6px 0 4px;
   font-variant-numeric:tabular-nums;word-break:keep-all}

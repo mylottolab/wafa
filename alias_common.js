@@ -1075,32 +1075,33 @@ AL.STR = {
      ⚠ "보이스피싱을 막습니다" 는 쓰지 않습니다. 못 막는 경우가 있고,
        그렇게 광고했다 피해가 나면 책임 문제가 됩니다.
        대신 "모르는 사람은 걸 수 없습니다" 라는 사실만 적습니다. */
-  hlTitle:   { kr:'전화번호 없이 만납니다',
-               en:'Meet without a phone number' },
-  hlLead1:   { kr:'중고거래 한 번에 번호를 주면 평생 남습니다.',
-               en:'Sell one thing online and your number is out there forever.' },
-  hlLead2:   { kr:'연애가 끝나도, 퇴사를 해도, 번호는 그대로입니다.',
-               en:'Break up, quit your job — the number stays.' },
-  hlLead3:   { kr:'부름은 번호 대신 끊을 수 있는 이름을 줍니다.',
-               en:'Burum gives you a name you can cut off instead.' },
+  /* 🔴 2026-12-07 와파 소개로 다시 씀 — 부름(별칭) 소개 · 「7일 무료 체험」(와파엔 없음, 약관: 무료 체험 없음) 바로잡음 */
+  hlTitle:   { kr:'와이파이만 있으면 걸고 받는 비상폰',
+               en:'An emergency phone that works on Wi-Fi' },
+  hlLead1:   { kr:'유심이 없어도, 해외에서도, 서랍 속 공기계로도.',
+               en:'No SIM, abroad, or an old phone in a drawer — it still works.' },
+  hlLead2:   { kr:'와이파이나 이웃의 핫스팟만 있으면 와파 번호로 문자 · 음성 · 영상 통화를 이어 갑니다.',
+               en:'With Wi-Fi or a hotspot, text and make voice and video calls with your WAFA number.' },
+  hlLead3:   { kr:'와파는 위브 사용자끼리 연결되는 앱 전용 번호를 드립니다. 112 · 119는 휴대폰 기본 전화로 거세요.',
+               en:'WAFA gives you an app number that connects WAFA and Weave users. Call 112 / 119 with your phone’s own dialer.' },
 
-  hlF1T:     { kr:'상대마다 다른 내가 됩니다', en:'A different you for each person' },
-  hlF1B:     { kr:'거래처에는 하나, 동창들에게는 다른 하나. 얼굴 사진도 따로 둡니다. 서로는 같은 사람인 줄 모릅니다.',
-               en:'One for clients, another for old friends — each with its own photo. They never know it is the same person.' },
-  hlF2T:     { kr:'끊으면 정말 끊깁니다', en:'Cut it and it is gone' },
-  hlF2B:     { kr:'관계를 끊으면 그 사람은 나에게 닿을 방법이 없어집니다. 차단이 아니라 소멸입니다.',
-               en:'End a link and they have no way to reach you. Not blocked — gone.' },
-  hlF3T:     { kr:'모르는 사람은 걸 수 없습니다', en:'Strangers cannot call you' },
-  hlF3B:     { kr:'초대로 이어지지 않은 사람은 연락할 길이 아예 없습니다. 스팸도 사칭 전화도 들어올 문이 없습니다.',
-               en:'Without an invite there is no way in. No spam, no impersonation calls.' },
-  hlF4T:     { kr:'대화는 우리 둘만 봅니다', en:'Only the two of you can read it' },
-  hlF4B:     { kr:'종단간 암호화. 회사도 못 읽습니다. 공짜입니다.',
-               en:'End-to-end encrypted. We cannot read it either. Free, always.' },
+  hlF1T:     { kr:'유심 없는 공기계도 가족 비상폰으로', en:'Turn a spare phone into a family emergency phone' },
+  hlF1B:     { kr:'통신사 가입 없이 와이파이만으로 걸고 받습니다. 아이 · 어르신 휴대폰으로도 좋아요.',
+               en:'No carrier plan — calls over Wi-Fi. Good for kids and older parents.' },
+  hlF2T:     { kr:'로밍 없이 해외에서도', en:'Abroad without roaming' },
+  hlF2B:     { kr:'와파끼리라면 세계 어디서나 와이파이로 그대로 걸고 받습니다.',
+               en:'WAFA to WAFA works anywhere in the world over Wi-Fi.' },
+  hlF3T:     { kr:'진짜 전화기처럼', en:'Works like a real phone' },
+  hlF3B:     { kr:'통화 중 대기 · 음성사서함 · 착신 전환 · 단축다이얼까지. 옛날 전화기 모양 다이얼 화면도 있어요.',
+               en:'Call waiting, voicemail, forwarding and speed dial — plus a classic rotary dial screen.' },
+  hlF4T:     { kr:'문자는 끊기지 않게', en:'Texts never stop' },
+  hlF4B:     { kr:'구독이 끝나도 문자 보내기 · 받기와 전화 받기는 계속 됩니다.',
+               en:'Even after your subscription ends, texting and receiving calls keep working.' },
 
-  hlCall:    { kr:'전화도 영상통화도 됩니다. 영상통화는 카메라를 켜지 않고 받을 수도 있습니다.',
-               en:'Voice and video calls included — and you can answer a video call without turning your camera on.' },
-  hlPrice:   { kr:'7일 무료 체험 · 이후 월 1,300원대',
-               en:'7-day free trial · about $1.3 a month after' },
+  hlCall:    { kr:'번호 전화(바로 연결)와 별칭 전화(내가 수락해야 연결) 두 가지를 함께 씁니다.',
+               en:'Use two lines together: an open number and an alias that connects only when you accept.' },
+  hlPrice:   { kr:'한 달 1,500원 · 1년이면 한 달 825원 · 자동결제, 언제든 해지',
+               en:'₩1,500 a month · ₩825 a month on a 1-year plan · auto-renew, cancel anytime' },
   hlStart:   { kr:'시작하기', en:'Get started' },
   hlAgain:   { kr:'소개 다시 보기', en:'About Burum' },
 
@@ -2390,9 +2391,13 @@ AL.showPlanBar = async function(where){
     btn = AL.t('plBuy');
   }
 
+  /* 🔴 2026-12-07 와파 — 구독은 자동 갱신이라 「n일 남음 · 연장」 대신 지금 상태 한 줄 + 와파 화면으로 (sql/13: 와파 구독도 이용권으로 인정) */
+  var href = 'wafa_plan.html', en = AL.lang === 'en';
+  if (p.state === 'paid') { cls = 'calm'; msg = en ? 'WAFA subscription active' : '와파 구독 중'; btn = en ? 'Usage' : '남은 양 보기'; href = 'wafa_usage.html'; }
+  else if (p.state !== 'trial') { cls = 'over'; msg = en ? 'Subscribe to WAFA to make alias calls too' : '와파를 구독하시면 별칭 전화도 걸 수 있어요'; btn = en ? 'Plans' : '구독하기'; }
   bar.className = cls;
   bar.innerHTML = '<span>' + AL.esc(msg) + '</span>' +
-    '<a href="alias_buy.html">' + AL.esc(btn) + '</a>';
+    '<a href="' + href + '">' + AL.esc(btn) + '</a>';
   host.insertBefore(bar, host.firstChild);
   /* 🔴 2026-10-20 — 끝났으면 [⏳ 하루 연장] (내일까지 연장하겠다고 약속하면 하루 더) */
   if (cls === 'over' && p.state !== 'paid' && p.state !== 'trial') AL.graceButton(bar);
@@ -3755,7 +3760,8 @@ AL.watchMessages = function(onInsert){
 AL.THEME_KEY = 'alias_theme_v1';
 /* 🔴 2026-09-19 — fs(글씨 크기) · fw(글씨 굵기) 를 더했습니다.
    ⚠ 여기 없으면 화면이 고르개를 그릴 때 아무것도 안 켜진 채로 나옵니다. */
-AL.THEME_DEFAULT = { mode:'dark', color:'midnight', bubble:'round', scene:'none',
+AL.THEME_DEFAULT = { mode:'auto', color:'midnight',   /* 🔴 2026-12-07 와파: 처음엔 휴대폰 설정(주간 · 야간)을 따름 */
+                     bubble:'round', scene:'none',
                      fs:'md', fw:'normal', ff:'system' };
 
 AL.readThemeCache = function(){
@@ -4813,10 +4819,12 @@ AL.topBar = async function(){
           bar.insertBefore(tag, bar.firstChild);
         } catch (e) {}
       }
-      if (sess) bar.appendChild(mk('👤 MyPage', function(){ AL.openMyPage(); }));
+      /* 🔴 2026-12-07 와파: MyPage · 와파 홈 · 로그아웃은 아래 메뉴(요금 · 나 · 설정)에 있어 머리에서는 뺌 — 단추가 8개라 복잡했음 */
+      var WFX = true;
+      if (sess && !WFX) bar.appendChild(mk('👤 MyPage', function(){ AL.openMyPage(); }));
       /* 🔴 2026-11-01 — 누름으로 돌아가기 (누름만 쓰다가 부름에 온 분도 길을 잃지 않게) */
-      if (sess) bar.appendChild(mk(en ? '🏠 WAFA' : '🏠 와파 홈', function(){ location.href = 'wafa_start.html'; }));   // 와파: 누름 대신 와파 홈
-      bar.appendChild(mk(sess ? (en ? 'Log out' : '로그아웃') : (en ? 'Log in' : '로그인'), function(){
+      if (sess && !WFX) bar.appendChild(mk(en ? '🏠 WAFA' : '🏠 와파 홈', function(){ location.href = 'wafa_start.html'; }));   // 와파: 누름 대신 와파 홈
+      if (!sess) bar.appendChild(mk(sess ? (en ? 'Log out' : '로그아웃') : (en ? 'Log in' : '로그인'), function(){
         if (sess) { if (confirm(AL.t('outAsk'))) AL.signOut(); }
         else location.href = 'alias_auth.html?next=' + encodeURIComponent(page + location.search);
       }));
@@ -5468,4 +5476,28 @@ AL.openMyPage = function(){ location.href = 'wafa_plan.html'; };
     if (/^alias_buy\.html/.test(h) || /^alias_storage\.html/.test(h)) { e.preventDefault(); location.href = 'wafa_plan.html'; }
     else if (/^nureum\.html/.test(h)) { e.preventDefault(); location.href = 'wafa_start.html'; }
   }, true);
+})();
+
+
+/* 🔴 2026-12-07 와파 — 부름 화면의 아래 탭(연락처 · 통화기록 · 나)을 와파 공통 메뉴 5칸으로(어느 화면에서나 같게).
+   부름 「나」(별칭 만들기)는 와파 「나 · 설정」 화면의 「별칭 · 내 이름」 타일로 갑니다. 안 읽은 수 표시는 그대로(id="tabContacts" · .tbt). */
+(function(){
+  function go(){
+    var nav = document.querySelector('nav.tabbar'); if (!nav || nav.dataset.wf) return;
+    nav.dataset.wf = '1';
+    var page = location.pathname.split('/').pop() || '';
+    var EN = AL.lang === 'en', dialHome = false; try { dialHome = localStorage.getItem('wafa_home_mode') === 'dial'; } catch (e) {}
+    var cur = page === 'alias_contacts.html' ? 1 : -1;
+    var L = [[dialHome ? 'wafa_home_dial.html' : 'wafa_dial.html', '📞', EN ? 'Phone' : '전화'], ['alias_contacts.html', '👤', EN ? 'Contacts' : '연락처'],
+             ['wafa_usage.html', '📊', EN ? 'Usage' : '사용량'], ['wafa_plan.html', '💳', EN ? 'Plans' : '요금'], ['wafa_start.html?home=1', '⚙️', EN ? 'Me' : '나 · 설정']];
+    nav.innerHTML = L.map(function(x, i){ return '<a href="' + x[0] + '"' + (i === 1 ? ' id="tabContacts"' : '') + (i === cur ? ' class="on" aria-current="page"' : '') +
+      '><i aria-hidden="true">' + x[1] + '</i><span class="tbt">' + x[2] + '</span></a>'; }).join('');
+    nav.classList.add('wf5');
+    var st = document.createElement('style');
+    st.textContent = '.tabbar.wf5{display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr))}' +
+      '.tabbar.wf5 a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 10px;font-size:11.5px;font-weight:700;text-decoration:none}' +
+      '.tabbar.wf5 a i{font-style:normal;font-size:20px;line-height:1}.tabbar.wf5 a.on{color:#37B3A8}';
+    document.head.appendChild(st);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

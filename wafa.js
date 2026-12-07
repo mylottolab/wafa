@@ -55,7 +55,7 @@
     getNumBtn: ['📞 내 와파 번호 받기 ›', '📞 Get my WAFA number ›'],
     getNumSub: ['번호가 있어야 다른 분이 나에게 걸 수 있어요 · 구독하면 일반 번호 하나 무료', 'Others can call you once you have a number · one standard number is free with a plan'],
     credits: ['고르기권 {n}장이 있어요. 해당 등급 번호에서 [고르기권 쓰기]를 누르세요.', 'You have {n} pick pass(es). Tap [Use pass] on a number of that grade.'],
-    tabN: ['일반', 'Standard'], tab3: ['★★★ 3 Stars', '★★★ 3 Stars'], tab4: ['★★★★ 4 Stars', '★★★★ 4 Stars'], tab5: ['★★★★★ 5 Stars', '★★★★★ 5 Stars'],
+    tabN: ['일반', 'Standard'], tab3: ['★★★ 실버', '★★★ Silver'], tab4: ['★★★★ 골드', '★★★★ Gold'], tab5: ['★★★★★ 프리미엄', '★★★★★ Premium'],   /* 🔴 2026-12-07 한국어 이름 */
     rN: ['일반 번호: 구독하면 하나 무료 · 하나 더 3,300원', 'Standard: one free with a plan · extra ₩3,300'],
     r3: ['끝 3자리 777·888·999·000, 끝 4자리 또는 앞 4자리 연속', 'Ends in 777·888·999·000, or the first/last 4 digits run in order'],
     r4: ['앞 4자리 같은 숫자 · 가운데=끝(051 051) · 가운데·끝 같은 숫자 · 뒤 6자리 연속', 'First 4 repeat · middle = last · both repeat · last 6 run in order'],
@@ -142,6 +142,24 @@
   };
   /* 주간 · 야간 단추 — 지금 보이는 것과 반대로 바꿉니다 */
   WF.isDark = function(){ var a = document.documentElement.getAttribute('data-theme'); return a ? a === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); };
+  /* 🔴 2026-12-07 와파 공통 아래 메뉴 5칸 — 번호판 · 연락처 · 사용량 · 요금 · 나(설정)가 어느 화면에서나 같게 */
+  WF.navItems = function(cur){
+    var dialHome = window.WAFA_HOME === 'dial';
+    var L = [[dialHome ? 'wafa_home_dial.html' : 'wafa_dial.html', '📞', EN ? 'Phone' : '전화', 'dial'],
+             ['alias_contacts.html', '👤', EN ? 'Contacts' : '연락처', 'contacts'],
+             ['wafa_usage.html', '📊', EN ? 'Usage' : '사용량', 'usage'],
+             ['wafa_plan.html', '💳', EN ? 'Plans' : '요금', 'plan'],
+             ['wafa_start.html?home=1', '⚙️', EN ? 'Me' : '나 · 설정', 'me']];
+    return L.map(function(x){ return '<a href="' + x[0] + '"' + (x[3] === cur ? ' class="on" aria-current="page"' : '') + (x[3] === 'contacts' ? ' id="tabContacts"' : '') +
+      '><i aria-hidden="true">' + x[1] + '</i><span class="tbt">' + x[2] + '</span></a>'; }).join('');
+  };
+  WF.nav = async function(cur){
+    if (document.querySelector('.wf-nav')) return;
+    try { if (!(await AL.sb.auth.getSession()).data.session) return; } catch (e) { return; }   /* 로그인 전에는 메뉴 없음 */
+    if (document.querySelector('.wf-nav')) return;
+    var n = document.createElement('nav'); n.className = 'wf-nav'; n.setAttribute('aria-label', 'menu'); n.innerHTML = WF.navItems(cur);
+    document.body.appendChild(n); document.body.classList.add('has-wf-nav');
+  };
   WF.themeBtn = function(host){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'wf-theme';
     var paint = function(){ var d = WF.isDark(); b.textContent = d ? '☀️' : '🌙'; b.title = d ? WF.t('toLight') : WF.t('toDark'); b.setAttribute('aria-label', b.title); };
@@ -160,8 +178,10 @@
     host.appendChild(p);
   };
   /* 🔴 2026-11-20 로그아웃 — 한 번 누르면 「한 번 더 누르면 로그아웃」, 3초 안에 다시 누르면 로그아웃(실수 막기) */
-  WF.logoutBtn = function(host){
+  WF.logoutBtn = async function(host){
     if (!host) return;
+    /* 🔴 2026-12-07 로그인하지 않았으면 「로그아웃」을 보이지 않음 */
+    try { var ss = (await AL.sb.auth.getSession()).data.session; if (!ss) return; } catch (e) { return; }
     var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost wf-logout';
     b.style.marginTop = '6px'; b.textContent = WF.t('logout');
     var armed = false, tm;
@@ -170,7 +190,7 @@
       clearTimeout(tm); b.disabled = true;
       try { await AL.signOut(); } catch (e) { location.href = 'alias_auth.html'; }
     };
-    host.appendChild(b); return b;
+    var lg = host.querySelector(':scope > .wf-legal'); if (lg) host.insertBefore(b, lg); else host.appendChild(b); return b;
   };
   WF.subLine = function(me){
     var s = me && me.sub;
