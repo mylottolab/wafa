@@ -120,8 +120,8 @@ AL.STR = {
 
   /* 통화기록 */
   callsTitle:  { kr:'통화기록', en:'Calls' },
-  callsEmpty:  { kr:'아직 통화가 없습니다.\n통화 기능은 다음 단계에서 붙습니다.',
-                 en:'No calls yet.\nCalling arrives in the next step.' },
+  callsEmpty:  { kr:'아직 통화가 없습니다.\n연락처에서 사람을 눌러 전화를 걸어 보세요.',
+                 en:'No calls yet.\nTap someone in Contacts to call them.' },
   /* 나 */
   meTitle:     { kr:'나 ⚙️ 설정', en:'You ⚙️ Settings' },
   meAliases:   { kr:'내 별칭', en:'Your aliases' },
@@ -438,8 +438,8 @@ AL.STR = {
   clMissed:   { kr:'부재중', en:'Missed' },
   clDur:      { kr:'{n}', en:'{n}' },
   clByFace:   { kr:'별칭별로 묶기', en:'Group by alias' },
-  clSoonNote: { kr:'통화는 앱이 켜져 있을 때만 받을 수 있습니다.\n잠금화면 수신은 앱으로 만들 때 붙습니다.',
-                en:'Calls only ring while the app is open.\nLock-screen ringing comes with the native app.' },
+  clSoonNote: { kr:'휴대폰 앱에서는 잠금화면에서도 전화를 받을 수 있어요.\n알림을 허락해 두세요.',
+                en:'In the phone app, calls ring on the lock screen too.\nPlease allow notifications.' },
 
   /* 메뉴판 — 이 관계에서 무엇을 쓸지 */
   mnTitle:    { kr:'이 대화방에서 쓸 것', en:'Features here' },
