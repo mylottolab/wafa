@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E8C7E">
+<title>WAFA User Guide</title>
+<style>
+:root{ --bg:#F4F6F9; --card:#fff; --ink:#16202B; --soft:#55606E; --line:#DCE3EA; --accent:#1E8C7E; --navy:#1E8C7E; --tint:#E4F5F2; --warn:#FFF4E0; --warnInk:#8A5A12; }
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0B111B; --card:#151E2B; --ink:#E2E8F0; --soft:#9AA8B8; --line:#273445; --accent:#4FD1BC; --navy:#123F39; --tint:#13302C; --warn:#2E2614; --warnInk:#F2C94C; }
+}
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; line-height:1.75; word-break:keep-all; }
+.bar{ position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background:var(--navy); color:#fff; }
+.bar a{ color:#fff; text-decoration:none; font-weight:800; font-size:15px; background:rgba(255,255,255,.14); border-radius:10px; padding:6px 12px; }
+.bar b{ font-size:16px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bar a{ white-space:nowrap; flex:none; }
+.wrap{ max-width:720px; margin:0 auto; padding:16px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 60px) max(16px, env(safe-area-inset-left)); }
+h1{ font-size:24px; margin:6px 0 4px; }
+.lede{ color:var(--soft); font-size:14.5px; margin:0 0 16px; }
+.toc{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:18px; }
+.toc b{ display:block; margin-bottom:6px; font-size:14px; }
+.toc a{ display:inline-block; margin:3px 10px 3px 0; color:var(--accent); text-decoration:none; font-size:13.5px; font-weight:700; }
+section{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 18px 10px; margin-bottom:14px; scroll-margin-top:64px; }
+h2{ font-size:18px; margin:0 0 10px; }
+h3{ font-size:15px; margin:14px 0 4px; }
+p{ margin:0 0 10px; font-size:14.5px; }
+ol,ul{ margin:0 0 10px; padding-left:22px; font-size:14.5px; }
+li{ margin-bottom:5px; }
+.tip{ background:var(--tint); border-radius:12px; padding:10px 13px; font-size:13.5px; margin:8px 0 12px; }
+.warn{ background:var(--warn); color:var(--warnInk); border-radius:12px; padding:10px 13px; font-size:13.5px; margin:8px 0 12px; font-weight:600; }
+.k{ display:inline-block; background:var(--tint); border-radius:6px; padding:0 6px; font-weight:700; font-size:13.5px; }
+.foot{ text-align:center; color:var(--soft); font-size:12.5px; margin-top:20px; }
+</style>
+</head>
+<body>
+<div class="bar"><a href="wafa_start.html">‹ WAFA</a><b>📘 WAFA Guide</b><a href="wafa_guide.html?lang=ko" style="margin-left:auto">한국어</a></div>
+<div class="wrap">
+
+<h1>📘 WAFA User Guide</h1>
+<p class="lede">WAFA is <b>a backup phone that works on Wi-Fi alone</b>. No SIM or carrier plan needed: WAFA, Burum and PhonePlusOne users call (voice · video) and text each other. Install it on a spare phone or tablet to make a phone for a child, an older parent, or emergencies.</p>
+
+<nav class="toc"><b>Contents</b>
+  <a href="#s0">0. Install</a><a href="#s1">1. Sign up · Log in</a><a href="#s2">2. Permissions</a><a href="#s3">3. Dial home screen</a>
+  <a href="#s4">4. Your WAFA number</a><a href="#s5">5. Two kinds of calls</a><a href="#s6">6. Calling from the keypad</a><a href="#s7">7. Receiving · Recents</a>
+  <a href="#s8">8. Contacts · Speed dial</a><a href="#s9">9. During a call</a><a href="#s10">10. Call settings</a><a href="#s11">11. Plan · Usage</a>
+  <a href="#s12">12. Settings</a><a href="#s13">13. Troubleshooting</a><a href="#s14">14. Log out · Delete account</a>
+</nav>
+
+<section id="s0"><h2>0. Install</h2>
+  <ul>
+    <li>Search for <b>“WAFA”</b> on Google Play (Android) or the App Store (iPhone · iPad).</li>
+    <li>Phones and tablets without a SIM work too — you just need Wi-Fi (or mobile data).</li>
+  </ul>
+</section>
+
+<section id="s1"><h2>1. Sign up · Log in</h2>
+  <ol>
+    <li>Open the app and tap Sign up.</li>
+    <li>Choose a nickname and password. We never ask for a phone number or email.</li>
+    <li>A <b>recovery code</b> appears at the end. Photograph or write it down — it’s the only way to reset a forgotten password.</li>
+    <li>Pick your <b>main line</b> (number calls or alias calls). You can change it anytime or use both (<a href="#s5">section 5</a>).</li>
+  </ol>
+  <div class="warn">⚠ If you lose the recovery code and forget the password, the account can’t be recovered.</div>
+</section>
+
+<section id="s2"><h2>2. Permissions (important)</h2>
+  <p>Please tap <b>“Allow”</b> for everything your phone asks on first use.</p>
+  <ul>
+    <li><b>Notifications</b> — so calls and texts reach you. Without them you can’t receive calls while the screen is off.</li>
+    <li><b>Microphone · Camera</b> — voice and video calls.</li>
+    <li><b>Full-screen notifications</b> (Android) — calls appear full screen even on a locked phone.</li>
+  </ul>
+  <div class="tip">💡 When “Connected to the internet · you can make and receive calls” shows at the top, you’re ready.</div>
+</section>
+
+<section id="s3"><h2>3. Dial home screen</h2>
+  <p>The app opens on a big rotary dial, like an old telephone. Each finger hole holds one feature.</p>
+  <ul>
+    <li><b>1</b> Make a call · <b>2</b> Recents · <b>3</b> Contacts · <b>4</b> My WAFA number · <b>5</b> Alias calls</li>
+    <li><b>6</b> Call settings · <b>7</b> Plan · <b>8</b> Usage · <b>9</b> How to use · <b>0</b> Help center</li>
+  </ul>
+  <ul>
+    <li><b>Tap once</b> for a description; <b>tap again</b> or turn the dial to the finger stop to open it.</li>
+    <li>Tap the centre to go to the keypad.</li>
+    <li>During setup the next step blinks. Missed calls and voicemails show as a number on 2.</li>
+    <li>Turn 🔊 dial sounds and 🗣 voice guidance on or off.</li>
+    <li>Prefer the keypad first? Change it below the dial. This is remembered on this device only.</li>
+  </ul>
+  <h3>Bottom menu (5 tabs)</h3>
+  <p>📞 Phone · 👥 Contacts · 📊 Usage · 💳 Plans · ⚙️ Me — move between screens from anywhere.</p>
+</section>
+
+<section id="s4"><h2>4. Your WAFA number</h2>
+  <ul>
+    <li>A WAFA number is a <b>10-digit (4-3-3)</b> app-only number. It isn’t a carrier number, so no SIM is needed.</li>
+    <li>Preview and choose your number at dial <b>4</b> (My WAFA number). One regular number is free with a subscription.</li>
+    <li>Easy-to-remember <b>premium numbers</b> (Silver · Gold · Premium) can be bought separately.</li>
+  </ul>
+  <div class="warn">🚨 WAFA numbers can’t make regular calls, SMS, or emergency calls (112 · 119). Use your phone’s built-in dialer for emergencies; tapping 112 · 119 under the WAFA keypad points you there.</div>
+</section>
+
+<section id="s5"><h2>5. Two kinds of calls</h2>
+  <h3>Number calls (Open Line) — ring right away</h3>
+  <p>Connect straight to a WAFA number. For family, older relatives and everyday contact.</p>
+  <h3>Alias calls (Private Line) — connect after the other side accepts</h3>
+  <p>Connect by an <b>alias</b> (the name others see) instead of a number. For groups, trades, or people you’ve just met. Open it at dial <b>5</b>.</p>
+  <div class="tip">💡 Change your main line in <span class="k">⚙️ Me</span> → <span class="k">Main line</span> → <span class="k">Change</span>.</div>
+</section>
+
+<section id="s6"><h2>6. Calling from the keypad</h2>
+  <ol>
+    <li>Open dial <b>1</b> or <span class="k">📞 Phone</span> in the bottom menu.</li>
+    <li>Enter the 10-digit WAFA number.</li>
+    <li>Tap <span class="k">📞 Voice</span> · <span class="k">🎥 Video</span> · <span class="k">💬 Text</span>.</li>
+  </ol>
+  <ul>
+    <li>Choose from four keypad styles: rotary · square · round · shuffled.</li>
+    <li>Key tones and dial sounds can be turned on or off.</li>
+  </ul>
+</section>
+
+<section id="s7"><h2>7. Receiving · Recents</h2>
+  <ul>
+    <li>Even with the app closed, calls ring <b>full screen on the lock screen</b> (on iPhone, on the standard call screen).</li>
+    <li>Choose ring, vibrate or silent. On Android, “vibrate only” vibrates even when the phone is on silent.</li>
+    <li><b>Recents</b> (dial 2): received · dialled · missed calls, newest first. Tap to call back.</li>
+    <li><b>Voicemail</b>: if you don’t answer, callers can leave a message by following the voice prompts. Listen and reply in Recents.</li>
+  </ul>
+</section>
+
+<section id="s8"><h2>8. Contacts · Speed dial</h2>
+  <ul>
+    <li>Save people you call often in Contacts (dial 3) and tap to call.</li>
+    <li><b>Speed dial</b>: assign people in <span class="k">⭐ Speed dial 1–9</span> above Contacts, then <b>press and hold</b> that number on the keypad to call instantly. Their name shows under the number.</li>
+    <li>On the alias keypad, press-and-hold 1–9 to call people connected by alias.</li>
+  </ul>
+</section>
+
+<section id="s9"><h2>9. During a call</h2>
+  <ul>
+    <li>🔈 Speaker · 🎙 Mute · ✕ Hang up; for video, 📹 camera on/off.</li>
+    <li><b>3-way calling</b>: tap <span class="k">➕</span> during a call to add one more person.</li>
+    <li><b>Call waiting</b>: hold and answer · end and answer · decline · send a “busy” text, and <span class="k">⇄</span> to switch.</li>
+    <li><b>Safety SOS</b>: alerts your guardians immediately.</li>
+  </ul>
+</section>
+
+<section id="s10"><h2>10. Call settings (dial 6)</h2>
+  <ul><li>Ringtone · vibration, <b>call forwarding</b> (to another WAFA number — always / when unanswered) and voicemail greeting, all on one screen.</li></ul>
+</section>
+
+<section id="s11"><h2>11. Plan · Usage</h2>
+  <ul>
+    <li><b>Plan</b> (dial 7, 💳 Plans): auto-renewing subscriptions of 1 · 3 · 6 · 12 months, paid through Google Play or the App Store. Cancel anytime.</li>
+    <li>Each month includes <b>300 voice minutes · 100 video minutes · 1GB storage · unlimited texts</b>.</li>
+    <li>Unused minutes carry over to the next month; top-ups are available if you run short.</li>
+    <li><b>Usage</b> (dial 8, 📊): remaining voice · video · storage.</li>
+    <li><b>Even after a subscription ends</b>, sending and receiving texts and receiving calls keep working. Making calls needs a subscription.</li>
+    <li>Manage subscription: see the next renewal and jump to cancel or change.</li>
+  </ul>
+</section>
+
+<section id="s12"><h2>12. Settings (⚙️ Me)</h2>
+  <ul>
+    <li><b>Screen when the app opens</b>: dial ↔ keypad — <span class="k">Change</span></li>
+    <li><b>Main line</b>: number calls ↔ alias calls — <span class="k">Change</span></li>
+    <li><b>Aliases · my name</b>: the name others see on alias calls</li>
+    <li>☀️ Day · 🌙 Night and 한국어 ↔ English: buttons at the top of Contacts</li>
+  </ul>
+</section>
+
+<section id="s13"><h2>13. Troubleshooting</h2>
+  <h3>Calls don’t ring</h3>
+  <p>① Phone Settings → Apps → WAFA → allow notifications ② (Android) turn on full-screen notifications ③ exclude WAFA from battery saving ④ check you’re on Wi-Fi and logged in.</p>
+  <h3>“The internet connection dropped”</h3>
+  <p>Reconnect to Wi-Fi. WAFA needs the internet to make and receive calls.</p>
+  <h3>Forgot your password</h3>
+  <p>Use “Forgot password” on the login screen with your recovery code.</p>
+</section>
+
+<section id="s14"><h2>14. Log out · Delete account</h2>
+  <ul>
+    <li>Log out is at the bottom of <span class="k">⚙️ Me</span>. After logging out this device can’t receive calls.</li>
+    <li>You can delete your account in the app. Cancel your store subscription separately.</li>
+  </ul>
+  <p>Questions? Dial <b>0</b> for the help center or email weapps.kr@gmail.com 🙏</p>
+</section>
+
+<p class="foot">As of December 8, 2026 · Screens and features may change with app updates.<br>WeaveApp Solution</p>
+</div>
+</body>
+</html>
