@@ -139,6 +139,23 @@
     var sp = document.createElement('div'); sp.className = 'wf-sp'; h.appendChild(sp);
     WF.themeBtn(h);
     WF.langSwitch(h);
+    if (!backTo) WF.acctBtn(h);
+  };
+  /* 🔴 2026-12-08 첫 화면 위쪽에 [로그인] / [로그아웃] — 처음 온 분도 찾기 쉽게(로그아웃은 실수 막기로 두 번 누름) */
+  WF.acctBtn = async function(host){
+    var s = null; try { s = (await AL.sb.auth.getSession()).data.session; } catch (e) {}
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'wf-acct';
+    b.textContent = s ? WF.t('logout') : (EN ? 'Log in' : '로그인');
+    var armed = false, tm;
+    b.onclick = async function(){
+      if (!s) { location.href = 'alias_auth.html?next=wafa_start.html'; return; }
+      if (!armed) { armed = true; b.textContent = EN ? 'Tap again' : '한 번 더'; b.classList.add('armed');
+        tm = setTimeout(function(){ armed = false; b.textContent = WF.t('logout'); b.classList.remove('armed'); }, 3000); return; }
+      clearTimeout(tm); b.disabled = true;
+      try { await AL.sb.auth.signOut(); } catch (e) {}
+      location.href = 'wafa_start.html';
+    };
+    host.appendChild(b); return b;
   };
   /* 주간 · 야간 단추 — 지금 보이는 것과 반대로 바꿉니다 */
   WF.isDark = function(){ var a = document.documentElement.getAttribute('data-theme'); return a ? a === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); };
