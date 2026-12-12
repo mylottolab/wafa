@@ -546,7 +546,8 @@ function paint(keepPos){
       (temp ? ' temp' : '') + '">' +
       /* 🔴 2026-09-13 — 방에서 누가 말했는지 색으로도 갈립니다.
          이름이 비슷해도 색이 다르면 헷갈리지 않습니다. */
-      (who ? '<span class="wav"' + AL.faceAttr(who) + '>' +
+      (who ? '<span class="wav"' + AL.faceAttr(who) +
+             (faces[m.sender_side_id] ? ' data-face="' + AL.esc(faces[m.sender_side_id]) + '"' : '') + '>' +   // 🔴 2026-12-12 사진이 있으면 사진
              AL.esc(AL.initial(who)) + '</span>' : '') +
       (who ? '<span class="who">' + AL.esc(who) + '</span>' : '') +
       (m._tiles ? tilesHtml(m._tiles, temp) : bubbleHtml(m, gone, temp)) +
@@ -569,6 +570,7 @@ function paint(keepPos){
     '</div>';
   });
   b.innerHTML = html;
+  if (isRoom && Object.keys(faces).length) AL.paintFaces(b);   // 🔴 2026-12-12
 
   fillMedia();
 
@@ -913,6 +915,7 @@ let roomMode = null;      // open · lock · null(아직 안 정함)
 let myAgreed = null;      // 내가 동의했나
 let isRoom = false;       // 여럿이 쓰는 방인가
 let members = {};         // side_id → 이름
+let faces = {};           // 🔴 2026-12-12 side_id → 프로필 사진 경로(단체방)
 let memberCount = 0;      // 지금 몇 명인가
 
 async function refresh(){
@@ -1430,6 +1433,11 @@ async function loadMembers(){
     memberCount = (res.data || []).length;
     if (isRoom) paintWhoFace(memberCount);
   } catch (e) { members = {}; }
+  /* 🔴 2026-12-12 단체방: 말한 사람 동그라미에 그 사람의 프로필 사진(있을 때만). 서버가 아직 모르면 그냥 글자 */
+  if (isRoom) {
+    try { const f = await AL.sb.rpc('room_faces', { p_link_id: linkId }); faces = {};
+      (f.data || []).forEach(function(r){ if (r.avatar) faces[r.side_id] = r.avatar; }); } catch (e) { faces = {}; }
+  }
 }
 
 /* 이 방의 통화 기록. 대화에 섞어 그립니다.
