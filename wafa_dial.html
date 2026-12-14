@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>와파 전화</title>
 <meta name="theme-color" content="#0F6E68">
-<link rel="stylesheet" href="wafa.css?v=20261214a">
+<link rel="stylesheet" href="wafa.css?v=20261214c">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="alias_common.js?v=20261214b"></script>
@@ -140,6 +140,13 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
 .app.online .mine span::before{content:"● ";color:var(--call)}
 @media (max-width:360px){ #padBar .ps-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} #padBar .ps-bar::-webkit-scrollbar{display:none} #padBar .ps-bar button{padding:5px 6px;font-size:11px;flex:none} }
 #padBar .ps-bar:has([data-mix]){flex-wrap:wrap}
+
+/* 🔴 2026-12-14 번호 칸 — 비었을 땐 안내를 칸 안에 흐리게, 누르는 중엔 아래 작은 줄에 「3 / 10」 · 연락처 이름(칸 높이는 늘 같게) */
+.nobox{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:48px}
+.disp .no{min-height:0;flex:none}
+.disp .no.ph{font:600 clamp(14px,4vw,16px)/1.4 system-ui,sans-serif;letter-spacing:0;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.disp .who{margin:0;text-align:left;font-size:12.5px;min-height:0;line-height:1.3}
+.disp .who:empty{display:none}
 </style>
 </head>
 <body>
@@ -163,8 +170,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
       <div class="panel" id="panel">
         <div id="padBar"></div>
         <p class="msg" id="msg" role="status" aria-live="polite" hidden></p>   <!-- 🔴 2026-11-23 안내는 번호 바로 위 — 아래에 두면 스크롤해야 보였음 -->
-        <div class="disp"><span class="no" id="no">&nbsp;</span><button type="button" class="del" id="del" aria-label="delete">⌫</button></div>
-        <div class="who" id="who"></div>
+        <div class="disp"><div class="nobox"><span class="no" id="no">&nbsp;</span><span class="who" id="who"></span></div><button type="button" class="del" id="del" aria-label="delete">⌫</button></div>   <!-- 🔴 2026-12-14 안내 · 누구인지는 번호 칸 안에(한 줄 줄여 다이얼을 크게) -->
         <div id="keys" class="keys"></div>
         <a class="emgbtn" id="emg" href="tel:112" hidden></a>
         <div class="acts" id="acts">
@@ -217,6 +223,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
     wifiOn: ['인터넷 연결됨 · 전화를 걸고 받을 수 있어요', 'Online · you can call and answer'],
     wifiOff: ['인터넷이 끊겼어요 · 와이파이나 핫스팟을 켜 주세요', 'No internet · turn on Wi-Fi or a hotspot'],
     sdHint: ['와파 번호 10자리 · 1~9 꾸욱 = 단축다이얼', '10-digit WAFA number · hold 1–9 = speed dial'],
+    padPh: ['와파 번호 10자리를 누르세요', 'Dial a 10-digit WAFA number'],
     sdT: ['⭐ 단축다이얼 1~9', '⭐ Speed dial 1–9'], sdSub: ['번호판에서 숫자를 꾸욱 누르면 바로 음성 전화. 칸을 눌러 정하거나 바꿉니다. (이 휴대폰에 저장)', 'Hold a number on the keypad to call at once. Tap a box to set or change it. (Saved on this phone)'],
     sdEmpty: ['비어 있음', 'Empty'], sdPickT: ['{n}번 단축다이얼', 'Speed dial {n}'], sdFromCt: ['연락처에서 고르기', 'Pick from contacts'], sdOrNum: ['또는 와파 번호 10자리', 'Or a 10-digit WAFA number'],
     sdSave: ['넣기', 'Set'], sdClear: ['이 칸 비우기', 'Clear this box'], sdCancel: ['닫기', 'Close'], sdSet: ['{n}번에 {w} — 번호판에서 {n}을 꾸욱 누르면 바로 걸려요', '{w} is on {n} — hold {n} on the keypad to call'],
@@ -321,7 +328,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
   document.getElementById('del').addEventListener('pointerup', function(){ clearTimeout(dt); });
 
   function draw(){
-    document.getElementById('no').textContent = fmt(digits) || ' ';
+    var noEl = document.getElementById('no'); noEl.classList.toggle('ph', !digits); noEl.textContent = digits ? fmt(digits) : d('padPh');   /* 🔴 2026-12-14 비었을 땐 안내를 번호 칸 안에 흐리게 */
     document.getElementById('del').style.visibility = digits ? 'visible' : 'hidden';
     var who = document.getElementById('who'), emg = document.getElementById('emg');
     var isEmg = /^(112|119|113|118|122|182|1366)$/.test(digits);
@@ -329,7 +336,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
     if (isEmg) { who.textContent = d('emg'); emg.hidden = false; emg.href = 'tel:' + digits; emg.textContent = d('emgBtn', { n: digits }); return; }
     emg.hidden = true;
     var hit = digits.length === 10 && contacts.find(function(c){ return c.number === digits; });
-    who.innerHTML = !digits ? WF.esc(d('sdHint')) : hit ? '<b>' + WF.esc(hit.name) + '</b>' : digits.length === 10 ? WF.esc(d('unknown')) : digits.length + ' / 10';
+    who.innerHTML = !digits ? '' : hit ? '<b>' + WF.esc(hit.name) + '</b>' : digits.length === 10 ? WF.esc(d('unknown')) : digits.length + ' / 10';
     msg('');
   }
   function msg(t, bad, html){ var m = document.getElementById('msg'); m.className = 'msg' + (bad ? ' bad' : ''); if (html) m.innerHTML = html; else m.textContent = t || ''; m.hidden = !(html || t);

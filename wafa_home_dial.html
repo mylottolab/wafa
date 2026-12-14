@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>와파 WAFA</title>
 <meta name="theme-color" content="#0F6E68">
-<link rel="stylesheet" href="wafa.css?v=20261214a">
+<link rel="stylesheet" href="wafa.css?v=20261214c">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="alias_common.js?v=20261214b"></script>
@@ -28,6 +28,8 @@
 .foot a,.foot button{color:var(--sub);background:none;border:0;font:inherit;text-decoration:underline;cursor:pointer;padding:6px 2px}
 .trybar{background:var(--chip);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--sub);text-align:center}
 [hidden]{display:none!important}
+/* 🔴 2026-12-14 가운데 「전화 걸려면 여기 톡」 — 크게 · 색 채워서(어르신도 한눈에) */
+#dial .dh-ct .tap{font-size:clamp(12.5px,3.5vw,15.5px);font-weight:900;background:var(--brand);color:var(--brand-ink);border:0;border-radius:12px;padding:4px 8px;margin-top:5px;white-space:pre-line;line-height:1.3;max-width:96%;text-align:center;word-break:keep-all;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
@@ -125,7 +127,7 @@
     en: EN, key: 'wafa', brand: { plate: WF.isDark() ? '#1C8A82' : '#0F6E68', rim: '#0B524D', ring: '#0A4743', ink: '#FFFFFF' },
     center: function(){ return { title: 'WAFA', sub: hasNum ? WF.shown(me.numbers[0].number) : T('번호 없음', 'No number yet') }; },
     hint: hintText(), next: NEXT, items: items(0),
-    centerTap: { label: T('톡 = 전화 걸기', 'Tap = Call'), go: function(){ location.href = 'wafa_dial.html#pad'; } },
+    centerTap: { label: T('전화 걸려면\n여기 톡 ☎', 'Tap here\nto call ☎'),   /* 🔴 2026-12-14 더 크고 분명하게 */ go: function(){ location.href = 'wafa_dial.html#pad'; } },
     firstScreen: function(){ try { localStorage.setItem('wafa_home_mode', 'classic'); } catch (e) {} location.replace('wafa_dial.html'); }
   });
 
