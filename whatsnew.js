@@ -131,7 +131,7 @@
   var NAMES = { wafa: ['와파', 'WAFA'], burum: ['부름', 'Burum'], nureum: ['누름', 'Nureum'], baronu: ['바로너', 'Baronu'],
     aliascall: ['가림콜', 'AliasCall'], baroka: ['바로카', 'Baroka'], dangol: ['단골창구', 'Dangol'], dantok: ['단톡방', 'DanTok'],
     mylottolab: ['알림로또', 'My Lotto Lab'], paperlotto: ['페이퍼로또', 'PaperLotto'] };
-  var LANGKEY = { wafa: 'wafa_lang', burum: 'alias_lang_v1', nureum: 'alias_lang_v1', baronu: 'alias_lang_v1',
+  var LANGKEY = { wafa: 'alias_lang_v1', burum: 'alias_lang_v1', nureum: 'alias_lang_v1', baronu: 'alias_lang_v1',
     aliascall: 'aliascall_lang', baroka: 'baroka_lang', dangol: 'dangol_lang', dantok: 'dantok_lang', mylottolab: 'mll_lang', paperlotto: 'paperlotto_lang' };
 
   var me = document.currentScript;

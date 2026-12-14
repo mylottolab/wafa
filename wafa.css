@@ -95,3 +95,5 @@ body.has-wf-nav{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 .wf-top{flex-wrap:wrap;row-gap:6px}
 .wf-acct{margin-left:auto;border:0;background:var(--chip);color:var(--ink);border-radius:999px;height:36px;padding:0 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;flex:0 0 auto;white-space:nowrap}
 .wf-acct.armed{background:#DC2626;color:#fff}
+/* 🔴 2026-12-14 좁은 폰(400px 이하): 첫 화면 위 줄이 두 줄로 넘어가지 않게 — 로고는 W 만, 로그아웃 단추 조금 작게 */
+@media (max-width:400px){ .wf-top .wf-logo{font-size:0;gap:0} .wf-top .wf-logo i{font-size:18px} .wf-top{gap:8px} .wf-acct{padding:0 10px;font-size:12.5px} }
