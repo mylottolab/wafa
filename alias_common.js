@@ -5486,7 +5486,7 @@ AL.openMyPage = function(){ location.href = 'wafa_plan.html'; };
     var nav = document.querySelector('nav.tabbar'); if (!nav || nav.dataset.wf) return;
     nav.dataset.wf = '1';
     var page = location.pathname.split('/').pop() || '';
-    var EN = AL.lang === 'en', dialHome = false; try { dialHome = localStorage.getItem('wafa_home_mode') === 'dial'; } catch (e) {}
+    var EN = AL.lang === 'en', dialHome = true; try { dialHome = localStorage.getItem('wafa_home_mode') !== 'classic'; } catch (e) {}   /* 🔴 2026-12-14 기본은 다이얼 첫 화면 */
     var cur = page === 'alias_contacts.html' ? 1 : -1;
     var L = [[dialHome ? 'wafa_home_dial.html' : 'wafa_dial.html', '📞', EN ? 'Phone' : '전화'], ['alias_contacts.html', '👤', EN ? 'Contacts' : '연락처'],
              ['wafa_usage.html', '📊', EN ? 'Usage' : '사용량'], ['wafa_plan.html', '💳', EN ? 'Plans' : '요금'], ['wafa_start.html?home=1', '⚙️', EN ? 'Me' : '나 · 설정']];

@@ -43,13 +43,13 @@
   try {
     var ref = document.referrer || '', t = +(sessionStorage.getItem('wafa_pl') || 0);
     var inside = /\/(alias_[a-z_]+|burum_[a-z_]+|nureum[a-z_]*|sos|support[a-z_]*)\.html/.test(ref);
-    if (!inside && !(t && Date.now() - t < 15000)) location.replace('wafa_dial.html');
+    if (!inside && !(t && Date.now() - t < 15000)) { var hm = null; try { hm = localStorage.getItem('wafa_home_mode'); } catch (e2) {} location.replace(hm === 'classic' ? 'wafa_dial.html' : 'wafa_home_dial.html'); }   /* 🔴 2026-12-14 첫 화면으로 */
   } catch (e) {}
 })();
 </script>
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261208g"></script>
+<script src="alias_common.js?v=20261214b"></script>
 <script src="alias_call.js?v=20261121a"></script>
 <script>
 /* ⚠ alias_common.js 를 못 읽으면 화면이 텅 빕니다. 글씨를 채우는 것이

@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="wafa.css?v=20261214a">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261208g"></script>
-<script src="wafa.js?v=20261208t"></script>
+<script src="alias_common.js?v=20261214b"></script>
+<script src="wafa.js?v=20261214b"></script>
 <script src="padstyle.js?v=20261119f"></script>
 <script src="wafa_home_mode.js?v=20261122b"></script>
 <script src="alias_media.js?v=20260927a"></script>
@@ -146,7 +146,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
 <div class="app">
   <div class="px">
     <div class="top">
-      <div class="wf-logo"><i>W</i>WAFA</div>
+      <a class="wf-logo" id="homeLogo" href="wafa_home_dial.html" aria-label="첫 화면"><i>W</i>WAFA</a>   <!-- 🔴 2026-12-14 W 를 누르면 첫 화면 -->
       <div class="mine" id="mineBox"><span data-d="myNo"></span><b id="myNo">—</b></div>
       <button id="help" type="button" aria-label="사용법 · Help">?</button>
       <span id="themeHost"></span>
@@ -492,6 +492,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
     if (i > 0) setTimeout(function(){ pages.scrollTo({ left: i * pages.clientWidth }); mark(i); }, 60);
     document.getElementById('wfNav').innerHTML = WF.navItems('dial');
   })();
+  document.getElementById('homeLogo').href = WF.homeUrl();
   WF.themeBtn(document.getElementById('themeHost'));
   WF.logoutBtn(document.getElementById('logoutHost'));
   document.querySelector('#getNum b').textContent = WF.t('getNumBtn');

@@ -133,8 +133,9 @@
   WF.header = function(title, backTo){
     var h = document.querySelector('.wf-top'); if (!h) return;
     if (backTo) { var b = document.createElement('button'); b.className = 'wf-back'; b.textContent = WF.t('back');
-      b.onclick = function(){ location.href = backTo; }; h.appendChild(b); }
-    else { var l = document.createElement('div'); l.className = 'wf-logo'; l.innerHTML = '<i>W</i>WAFA'; h.appendChild(l); }
+      /* 🔴 2026-12-14 [뒤로] = 온 화면으로(다이얼 첫 화면에서 왔으면 첫 화면으로). 바로 열었으면 예전처럼 backTo */
+      b.onclick = function(){ var r = document.referrer || ''; if (r.indexOf(location.origin + '/') === 0 && !/alias_auth|wafa_pay|pay_result/.test(r) && history.length > 1) history.back(); else location.href = backTo; }; h.appendChild(b); }
+    else { var l = document.createElement('a'); l.className = 'wf-logo'; l.href = WF.homeUrl(); l.setAttribute('aria-label', EN ? 'Home' : '첫 화면'); l.innerHTML = '<i>W</i>WAFA'; h.appendChild(l); }   /* 🔴 2026-12-14 W 를 누르면 첫 화면 */
     if (title) { var t = document.createElement('h1'); t.className = 'wf-title'; t.textContent = title; h.appendChild(t); }
     var sp = document.createElement('div'); sp.className = 'wf-sp'; h.appendChild(sp);
     WF.themeBtn(h);
@@ -160,9 +161,15 @@
   /* 주간 · 야간 단추 — 지금 보이는 것과 반대로 바꿉니다 */
   WF.isDark = function(){ var a = document.documentElement.getAttribute('data-theme'); return a ? a === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); };
   /* 🔴 2026-12-07 와파 공통 아래 메뉴 5칸 — 번호판 · 연락처 · 사용량 · 요금 · 나(설정)가 어느 화면에서나 같게 */
+  /* 🔴 2026-12-14 첫 화면 주소 하나로 — wafa_home_mode.js 가 없는 화면에서도 기본(다이얼 첫 화면)으로.
+     'classic' 을 고른 폰만 번호판(wafa_dial)이 첫 화면 */
+  WF.homeUrl = function(){
+    if (window.WAFA_HOME_URL) return window.WAFA_HOME_URL;
+    var m = null; try { m = localStorage.getItem('wafa_home_mode'); } catch (e) {}
+    return m === 'classic' ? 'wafa_dial.html' : 'wafa_home_dial.html';
+  };
   WF.navItems = function(cur){
-    var dialHome = window.WAFA_HOME === 'dial';
-    var L = [[dialHome ? 'wafa_home_dial.html' : 'wafa_dial.html', '📞', EN ? 'Phone' : '전화', 'dial'],
+    var L = [[WF.homeUrl(), '📞', EN ? 'Phone' : '전화', 'dial'],
              ['alias_contacts.html', '👤', EN ? 'Contacts' : '연락처', 'contacts'],
              ['wafa_usage.html', '📊', EN ? 'Usage' : '사용량', 'usage'],
              ['wafa_plan.html', '💳', EN ? 'Plans' : '요금', 'plan'],
