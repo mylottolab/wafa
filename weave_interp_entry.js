@@ -12,7 +12,7 @@
    · 로그인 정보는 이 폰에 저장된 것을 읽어 잔액만 물어봅니다(바꾸는 것 없음).
    ===================================================================== */
 (function () {
-  var LIVE = false;
+  var LIVE = true;    // 🔴 2026-12-20 와파: 판매 열기(구글 · 애플 상품 wafa_interp30 · wafa_interp60 활성) — 모든 분에게 카드가 보입니다
   var me = document.currentScript;
   var D = (me && me.dataset) || {};
   var EN = (navigator.language || 'ko').slice(0, 2) !== 'ko';
