@@ -1100,9 +1100,22 @@ async function secRun(){
       sub: function(s){ el('bytes').textContent = s; },
       acts: function(nodes){ var a = el('acts'); a.innerHTML = ''; (nodes || []).forEach(function(n){ a.appendChild(n); }); },
       caption: function(who, s){ cap.textContent = (who === 'ai' ? '🤖 ' : '🙂 ') + s; },
-      done: function(){ el('acts').innerHTML = ''; goChat(2600); }
+      done: function(){ el('acts').innerHTML = ''; ongoingStop(); goChat(2600); }
     } });
   if (!r || !r.ok || r.ring) { secRunning = false; if (cap) cap.remove(); }
+  else {
+    /* 🔴 2026-12-20 비서 통화도 폰을 「통화 모드」로 — 수화기로 나오고, 볼륨 단추가 통화 볼륨을 조절합니다 */
+    ongoingStart();
+    if (window.AliasNative && typeof AliasNative.setSpeaker === 'function') {
+      var spk = false, en = AL.lang === 'en';
+      var sb = document.createElement('button'); sb.type = 'button';
+      sb.style.cssText = 'margin:8px;padding:14px 20px;border:1.5px solid currentColor;border-radius:14px;background:transparent;color:inherit;font:inherit;font-weight:800;font-size:16px;cursor:pointer';
+      var paint = function(){ sb.textContent = spk ? (en ? '🔊 Speaker on' : '🔊 스피커 켜짐') : (en ? '🔈 Speaker' : '🔈 스피커'); };
+      paint();
+      sb.addEventListener('click', function(){ spk = !spk; try { AliasNative.setSpeaker(spk); } catch (e) {} paint(); });
+      el('acts').insertBefore(sb, el('acts').firstChild);
+    }
+  }
   return r || { ok: false };
 }
 async function vmOffer(state){
