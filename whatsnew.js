@@ -1,5 +1,5 @@
 /* =====================================================================
-   🆕 최근 업데이트 (2026-11-27) — 모든 앱 첫 화면 공용 · 원본은 wafa/whatsnew.js (다른 앱에는 같은 파일을 복사)
+   🆕 최근 업데이트 (2026-12-20) — 모든 앱 첫 화면 공용 · 원본은 wafa/whatsnew.js (다른 앱에는 같은 파일을 복사)
    쓰는 법(첫 화면): <script src="whatsnew.js?v=…" data-app="baronu" data-after=".nu-top" defer></script>
      · data-app: wafa · burum · nureum · baronu · aliascall · baroka · dangol · dantok · mylottolab · paperlotto
      · data-after: 이 요소 바로 아래에 띠를 넣습니다(없으면 data-before → 화면 맨 위)
@@ -29,15 +29,20 @@
     '👉 Tip added: long-press a home-screen icon to move it where you want'
   ];
   NEWS.wafa = [
+    { d: '2026.12.20', ko: ['🤖 AI 전화비서 「위브」 시험 운영 시작 — 켜 두면 AI가 전화를 대신 받고, 상대마다 정해 둔 대로 답한 뒤 대화를 글로 남겨 드려요(요약 · 급함 표시)',
+                            '🎙 목소리 4가지(여성 2 · 남성 2)와 인사말(회의 중 · 운전 중 · 바쁠 때)을 고르고 언제든 바꾸기 · ⭐ VIP는 비서 없이 바로 울림',
+                            '🔒 위브는 첫마디에 「AI 비서 위브」이고 통화가 기록된다는 것을 꼭 밝혀요 · 기록은 30일 뒤 저절로 지워짐',
+                            '🧪 지금은 시험 중이라 일부 계정에서 먼저 쓰고, 곧 모든 분께 열려요 (나 → 통화 설정)'],
+                       en: ['🤖 AI phone secretary “Weve” now in beta: it answers your calls, replies by the rules you set for each caller, and writes down the conversation (summary · urgent flag)',
+                            '🎙 Pick one of 4 voices (2 female · 2 male) and a greeting (meeting · driving · busy), change any time · ⭐ VIPs ring you directly',
+                            '🔒 Weve always says first that it is an AI secretary and that the call is recorded · records are deleted after 30 days',
+                            '🧪 In testing for some accounts first; opening to everyone soon (Me → Call settings)'] },
+    { d: '2026.12.14', ko: ['☎ 다이얼 첫 화면을 더 크게 — 가운데 「전화 걸려면 여기 톡」을 크고 분명하게', '🏠 W 로고와 아래 [전화]는 어느 화면에서나 다이얼 첫 화면으로 · [뒤로]는 온 화면으로', '🌐 최근 업데이트 띠도 고른 언어(한/EN)로'],
+                       en: ['☎ Bigger dial home screen, with a clear “Tap here to call” in the center', '🏠 The W logo and [Phone] in the bottom menu go to the dial home from any screen · [Back] returns where you came from', '🌐 The update banner follows your language (KO/EN)'] },
+    { d: '2026.12.08', ko: ['🔝 첫 화면 위쪽에 한/EN · 주간/야간 · 로그인/로그아웃 단추', '📖 앱 사용설명서 새로 · 영어판도(위쪽 한국어 · English 단추)'],
+                       en: ['🔝 KO/EN, light/dark and log in/out buttons at the top of the first screen', '📖 New user guide, now also in English (Korean · English buttons at the top)'] },
     { d: '2026.12.07', ko: ['🧭 아래 메뉴를 어느 화면에서나 같게 — 전화 · 연락처 · 사용량 · 요금 · 나', '🎨 연락처 · 별칭 화면도 와파 색으로, 휴대폰 주간 · 야간 설정을 따라요', '📱 작은 폰에서도 음성 · 영상 · 문자 단추가 가려지지 않게', '⚙️ 「나 · 설정」에서 처음 화면 · 메인 전화를 쉬운 말로 바꾸기'],
-                       en: ['🧭 The same bottom menu on every screen: Phone · Contacts · Usage · Plans · Me', '🎨 Contacts and alias screens now use WAFA colors and follow your light/dark setting', '📱 Voice, video and text buttons stay visible on small phones', '⚙️ Change the first screen and main line in plain words under Me · Settings'] },
-    { d: '2026.11.27', ko: ['📜 12월 4일부터 이용약관이 바뀌었어요 — 범죄 · 불법 이용 금지와 수사 협조, 부정 이용 방지 조항이 더해집니다(약관 · 개인정보처리방침에서 볼 수 있어요)'], en: ['📜 Our Terms changed on December 4: new clauses banning criminal or illegal use, on cooperation with lawful investigations, and on preventing abuse (see Terms and Privacy Policy)'] },
-    { d: '2026.11.23', ko: ['📵 없는 번호를 누르면 「현재 개통되지 않은 번호」 안내가 누른 번호 바로 위에 노란 글씨로',
-                            '📱 별칭 번호판을 한 화면에 — 위쪽 이용권 띠는 얇게, ⌫ 지움은 번호 옆으로(꾸욱 = 모두 지움)'],
-                       en: ['📵 Unknown numbers: a yellow “number not in service” note right above the number you dialed',
-                            '📱 Alias keypad fits on one screen: thinner plan bar, ⌫ next to the number (hold = clear all)'] },
-    { d: '2026.11.22', ko: ['⭐ 와파 번호판 단축다이얼 — 1~9를 꾸욱 누르면 바로 전화 · 번호로 넣은 칸은 🔢 표시', DIAL_KO, LANG_KO],
-                       en: ['⭐ Speed dial on the WAFA keypad: hold 1–9 to call · number slots show 🔢', DIAL_EN, LANG_EN] }
+                       en: ['🧭 The same bottom menu on every screen: Phone · Contacts · Usage · Plans · Me', '🎨 Contacts and alias screens now use WAFA colors and follow your light/dark setting', '📱 Voice, video and text buttons stay visible on small phones', '⚙️ Change the first screen and main line in plain words under Me · Settings'] }
   ];
   NEWS.burum = [
     { d: '2026.11.27', ko: ['📜 12월 4일부터 이용약관이 바뀌었어요 — 범죄 · 불법 이용 금지와 수사 협조, 부정 이용 방지 조항이 더해집니다(약관 · 개인정보처리방침에서 볼 수 있어요)'], en: ['📜 Our Terms changed on December 4: new clauses banning criminal or illegal use, on cooperation with lawful investigations, and on preventing abuse (see Terms and Privacy Policy)'] },
