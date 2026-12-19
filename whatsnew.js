@@ -45,6 +45,14 @@
                        en: ['🧭 The same bottom menu on every screen: Phone · Contacts · Usage · Plans · Me', '🎨 Contacts and alias screens now use WAFA colors and follow your light/dark setting', '📱 Voice, video and text buttons stay visible on small phones', '⚙️ Change the first screen and main line in plain words under Me · Settings'] }
   ];
   NEWS.burum = [
+    { d: '2026.12.20', ko: ['🤖 AI 전화비서 「위브」 시험 운영 시작 — 상대가 위브를 켜 두었으면, 부름으로 건 전화도 위브가 대신 받아 용건을 전해 드려요',
+                            '🔒 위브는 첫마디에 「AI 비서 위브」이고 통화가 기록된다는 것을 꼭 밝혀요 · 통화 중 🔈 스피커 단추 · 볼륨 단추로 크기 조절',
+                            '🧪 내 전화를 위브가 받게 켜는 기능은 지금 일부 계정에서 시험 중이고, 곧 모든 분께 열려요'],
+                       en: ['🤖 AI phone secretary “Weve” now in beta: if the person you call has Weve on, it answers your Burum call and passes on your message',
+                            '🔒 Weve always says first that it is an AI secretary and that the call is recorded · 🔈 speaker button during the call · volume keys work',
+                            '🧪 Turning on Weve for your own calls is in testing for some accounts and opens to everyone soon'] },
+    { d: '2026.12.08', ko: ['☰ 연락처 · 통화기록 · 나 화면 위쪽 단추를 「☰ 메뉴」 하나로 — 화면이 넓어졌어요', '☎ 다이얼 첫 화면 아래 메뉴 이름이 잘리지 않게', '📞 통화기록 안내 문구를 지금 기능에 맞게'],
+                       en: ['☰ Top buttons on Contacts, Calls and Me are now in one “☰ Menu”: more room for your list', '☎ Menu names under the dial no longer get cut off', '📞 Updated the notes on the Calls screen'] },
     { d: '2026.11.27', ko: ['📜 12월 4일부터 이용약관이 바뀌었어요 — 범죄 · 불법 이용 금지와 수사 협조, 부정 이용 방지 조항이 더해집니다(약관 · 개인정보처리방침에서 볼 수 있어요)'], en: ['📜 Our Terms changed on December 4: new clauses banning criminal or illegal use, on cooperation with lawful investigations, and on preventing abuse (see Terms and Privacy Policy)'] },
     { d: '2026.11.24', ko: ['⇆ 새 첫 화면 — 왼쪽 초록 [부름](모든 사람과 소통) · 오른쪽 주황 [누름](한 사람과 1:1 핫라인), 누르면 각 다이얼로',
                             '📱 「앱을 열면 처음에」 갈림길 · 부름 · 누름 중에서 골라 두기 (갈림길 화면 아래, 언제든 바꾸기)',
