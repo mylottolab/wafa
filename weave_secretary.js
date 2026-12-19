@@ -37,7 +37,7 @@
   WS.run = async function (o) {
     var L = o.lang || 'ko', ui = o.ui || {};
     var say = function (k, a, b) { try { ui[k] && ui[k](a, b); } catch (x) {} };
-    say('status', T(L, '🤖 AI 비서에게 연결하는 중…', '🤖 Connecting to the AI secretary…'));
+    say('status', T(L, '🤖 AI 비서 위브에게 연결하는 중…', '🤖 Connecting to Weve, the AI secretary…'));
     var st = await post(o.fnBase, o.sb, { act: 'start', link_id: o.linkId, lang: L, app: o.app || '' });
     if (st && st.ok && st.ring) return { ok: true, ring: true };
     if (!st || !st.ok || !st.secret) return { ok: false, error: (st && st.error) || 'server' };
@@ -102,7 +102,7 @@
       return { ok: false, error: 'connect' };
     }
 
-    say('status', T(L, '🤖 ' + (st.owner_name ? st.owner_name + '님의 ' : '') + 'AI 비서와 통화 중', '🤖 Talking with ' + (st.owner_name ? st.owner_name + "'s " : 'the ') + 'AI secretary'));
+    say('status', T(L, '🤖 ' + (st.owner_name ? st.owner_name + '님의 ' : '') + 'AI 비서 위브와 통화 중', '🤖 Talking with Weve, ' + (st.owner_name ? st.owner_name + "'s " : 'the ') + 'AI secretary'));
     say('sub', T(L, '이 통화는 기록되어 주인에게 전해집니다', 'This call is recorded and passed on to the owner'));
     var btn = document.createElement('button');
     btn.type = 'button'; btn.textContent = T(L, '통화 끝내기', 'End call');
