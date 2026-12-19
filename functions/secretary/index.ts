@@ -12,8 +12,24 @@
 //   비밀값: OPENAI_API_KEY (interp-token 과 같은 값)
 // =====================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createRemoteJWKSet, jwtVerify } from 'https://esm.sh/jose@5.9.6';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+const SB_URL = Deno.env.get('SUPABASE_URL')!;
+// 새 서명 키(ES256 등) 토큰은 공개 키 목록(JWKS)으로 서명을 직접 확인합니다 — 데이터베이스(PostgREST)와 같은 방식
+const JWKS = createRemoteJWKSet(new URL(SB_URL + '/auth/v1/.well-known/jwks.json'));
+async function whoIs(jwt: string): Promise<{ id: string; why: string }> {
+  try {
+    const { payload } = await jwtVerify(jwt, JWKS);   // 서명 · 만료 확인 (이 프로젝트의 키로 서명된 것만 통과)
+    if (payload.sub && payload.role === 'authenticated') return { id: String(payload.sub), why: '' };
+    return { id: '', why: 'role ' + payload.role };
+  } catch (e) {
+    // 예전 방식(HS256) 토큰이면 인증 서버에 물어봅니다
+    const r = await admin.auth.getUser(jwt);
+    if (r.data?.user) return { id: r.data.user.id, why: '' };
+    return { id: '', why: 'jwks: ' + String((e as Error)?.message || e).slice(0, 120) + ' / svc: ' + (r.error?.message || '') };
+  }
+}
 const MODEL = 'gpt-realtime-mini';
 const MAX_SEC = 180;   // 비서 통화는 한 번에 최대 3분
 const CORS = {
@@ -72,22 +88,13 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
     const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    // 로그인 확인 — 서비스 키로 먼저, 안 되면 공개 키 + 손님 토큰으로 한 번 더 (원인은 로그에만 남김, 토큰 값은 남기지 않음)
-    let me = '';
-    const r1 = await admin.auth.getUser(jwt);
-    if (r1.data?.user) me = r1.data.user.id;
-    else {
-      const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
-      const uc = createClient(Deno.env.get('SUPABASE_URL')!, anonKey, { global: { headers: { Authorization: 'Bearer ' + jwt } } });
-      const r2 = await uc.auth.getUser(jwt).catch((e) => ({ data: null, error: e }));
-      if ((r2 as any).data?.user) me = (r2 as any).data.user.id;
-      else {
-        let alg = '?'; try { alg = JSON.parse(atob(jwt.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).alg; } catch (_) {}
-        console.error('[secretary] 로그인 확인 실패', JSON.stringify({ parts: jwt.split('.').length, alg,
-          svc: r1.error?.message || null, anon: (r2 as any).error?.message || null, anonKey: !!anonKey }));
-        return json({ ok: false, error: 'not_logged_in' }, 401);
-      }
+    // 로그인 확인 (원인은 로그에만 남김, 토큰 값은 남기지 않음)
+    const who = await whoIs(jwt);
+    if (!who.id) {
+      console.error('[secretary] 로그인 확인 실패', JSON.stringify({ parts: jwt.split('.').length, why: who.why }));
+      return json({ ok: false, error: 'not_logged_in' }, 401);
     }
+    const me = who.id;
     const b = await req.json().catch(() => ({}));
     const act = String(b.act || '');
 
