@@ -43,7 +43,7 @@
     <p class="msg" id="msg"></p>
   </div>
   <!-- 🤖 2026-12-20 AI 전화비서 -->
-  <a class="card" href="wafa_secretary.html" style="display:block;text-decoration:none;color:inherit">
+  <a class="card" id="secCard" hidden href="wafa_secretary.html" style="text-decoration:none;color:inherit">
     <h2 id="sT"></h2>
     <p class="muted" id="sD"></p>
   </a>
@@ -96,6 +96,8 @@
   }; });
 
   var sess = await AL.requireLogin(); if (!sess) return;
+  /* 🤖 2026-12-20 AI 전화비서 — 시험 기간에는 관리자가 열어 준 계정에만 카드가 보입니다 */
+  try { var sg = await WF.rpc('sec_get'); if (sg && sg.settings && sg.settings.beta) { var sc = document.getElementById('secCard'); sc.hidden = false; sc.style.display = 'block'; } } catch (e) {}
 
   var fmt = function(n){ n = String(n || ''); return n.length === 10 ? n.slice(0, 4) + '-' + n.slice(4, 7) + '-' + n.slice(7) : n; };
   var cur = { mode: 'off', number: null };
