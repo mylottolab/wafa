@@ -1,6 +1,6 @@
 // =====================================================================
 // 위브앱 — secretary  (2026-12-20 · AI 전화비서 1단계 시험판) · 부름 Supabase
-//   부르는 쪽: 걸어 온 사람의 앱(와파 · 부름 통화 화면). Verify JWT 켜 둡니다.
+//   부르는 쪽: 걸어 온 사람의 앱(와파 · 부름 통화 화면). Verify JWT 는 끕니다(함수 안에서 직접 로그인 확인).
 //   act = 'start'  { link_id, lang?, app? }
 //        → 상대(주인)가 비서를 켰는지 · VIP 인지 확인 → 주인 「AI 시간」으로 한 판 열기(interp_open)
 //        → 그 사람에게 맞는 규칙만 담은 지시문으로 오픈AI 실시간 대화 출입증(1분짜리)을 받아 돌려줌
@@ -72,9 +72,22 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
     const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    const { data: u, error: ue } = await admin.auth.getUser(jwt);
-    if (ue || !u?.user) return json({ ok: false, error: 'not_logged_in' }, 401);
-    const me = u.user.id;
+    // 로그인 확인 — 서비스 키로 먼저, 안 되면 공개 키 + 손님 토큰으로 한 번 더 (원인은 로그에만 남김, 토큰 값은 남기지 않음)
+    let me = '';
+    const r1 = await admin.auth.getUser(jwt);
+    if (r1.data?.user) me = r1.data.user.id;
+    else {
+      const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || '';
+      const uc = createClient(Deno.env.get('SUPABASE_URL')!, anonKey, { global: { headers: { Authorization: 'Bearer ' + jwt } } });
+      const r2 = await uc.auth.getUser(jwt).catch((e) => ({ data: null, error: e }));
+      if ((r2 as any).data?.user) me = (r2 as any).data.user.id;
+      else {
+        let alg = '?'; try { alg = JSON.parse(atob(jwt.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).alg; } catch (_) {}
+        console.error('[secretary] 로그인 확인 실패', JSON.stringify({ parts: jwt.split('.').length, alg,
+          svc: r1.error?.message || null, anon: (r2 as any).error?.message || null, anonKey: !!anonKey }));
+        return json({ ok: false, error: 'not_logged_in' }, 401);
+      }
+    }
     const b = await req.json().catch(() => ({}));
     const act = String(b.act || '');
 
