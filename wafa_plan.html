@@ -33,6 +33,14 @@
       <button class="btn" id="doAlloc" data-w="allocate" style="margin-top:8px"></button>
     </div>
   </div>
+
+  <!-- 🌐 2026-12-20 AI 통역 시간 — 통화 통역 · 마주 보고 통역 · AI 전화비서 위브가 같이 씁니다. 사기는 interp_buy.html -->
+  <div class="card" id="aiCard">
+    <h2 id="aiT"></h2>
+    <p class="muted" id="aiD"></p>
+    <p style="font-weight:800;margin:6px 0 10px" id="aiLeft"></p>
+    <a class="btn" href="interp_buy.html" id="aiBuy" style="display:grid;place-items:center;text-decoration:none"></a>
+  </div>
 </div>
 <script>
 (async function(){
@@ -58,6 +66,19 @@
                              if (o.ok) setTimeout(function(){ location.reload(); }, 900); };
     if (WF.subscribe(plan)) WF.toast(WF.t('paying'));
   };
+
+  /* 🌐 AI 통역 시간 */
+  (function(){
+    var EN = !!WF.en;
+    document.getElementById('aiT').textContent = EN ? '🌐 AI interpreting time' : '🌐 AI 통역 시간';
+    document.getElementById('aiD').textContent = EN ? '30 min ₩6,600 · 60 min ₩12,100. Used for call interpreting, face-to-face interpreting and the AI phone secretary Weve. Separate from your plan’s call minutes.'
+                                                    : '30분 6,600원 · 60분 12,100원. 통화 통역 · 마주 보고 통역 · AI 전화비서 위브에 함께 써요. 요금제의 통화 분량과는 따로예요.';
+    document.getElementById('aiBuy').textContent = EN ? 'Buy AI interpreting time' : 'AI 통역 시간 사기';
+    WF.rpc('interp_balance').then(function(r){
+      var s = (r && r.seconds_left) || 0;
+      document.getElementById('aiLeft').textContent = (EN ? 'Left: ' : '남은 시간: ') + Math.floor(s / 60) + (EN ? ' min' : '분');
+    }).catch(function(){});
+  })();
 
   /* 보충권 */
   var have = me.units || 0, n = { v:0, d:0, s:0 };
