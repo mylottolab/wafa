@@ -12,6 +12,7 @@
 <script src="alias_media.js?v=20260927a"></script>
 <script src="alias_call.js?v=20261128a"></script>
 <script src="weave_interp.js?v=20261129e"></script>
+<script src="weave_secretary.js?v=20261220a"></script>
 <script>
 /* ⚠ alias_common.js 를 못 읽으면 화면이 텅 빕니다. 글씨를 채우는 것이
    그 파일이기 때문입니다. 빈 화면만 보면 원인을 알 수가 없어서,
@@ -1083,9 +1084,35 @@ function vmBtn(txt, bg, fn){
   b.addEventListener('click', fn);
   return b;
 }
+/* 🤖 2026-12-20 AI 전화비서 (weave_secretary.js) — 상대가 비서를 켜 두었으면 주인 대신 비서와 통화합니다 */
+var secRunning = false;
+async function secRun(){
+  if (secRunning || !window.WS) return { ok: false };
+  secRunning = true;
+  var cap = document.getElementById('secCap');
+  if (!cap) { cap = document.createElement('div'); cap.id = 'secCap';
+    cap.style.cssText = 'margin:10px auto 0;max-width:420px;padding:10px 14px;border-radius:12px;background:rgba(128,128,128,.18);font-size:15px;line-height:1.45;min-height:44px;text-align:left';
+    el('acts').parentNode.insertBefore(cap, el('acts')); }
+  var r = await WS.run({ sb: AL.sb, fnBase: AL.SUPABASE_URL + '/functions/v1', linkId: linkId,
+    app: (location.hostname.split('.')[0] || 'burum'), lang: AL.lang === 'en' ? 'en' : 'ko',
+    ui: {
+      status: function(s){ setStatus(s); },
+      sub: function(s){ el('bytes').textContent = s; },
+      acts: function(nodes){ var a = el('acts'); a.innerHTML = ''; (nodes || []).forEach(function(n){ a.appendChild(n); }); },
+      caption: function(who, s){ cap.textContent = (who === 'ai' ? '🤖 ' : '🙂 ') + s; },
+      done: function(){ el('acts').innerHTML = ''; goChat(2600); }
+    } });
+  if (!r || !r.ok || r.ring) { secRunning = false; if (cap) cap.remove(); }
+  return r || { ok: false };
+}
 async function vmOffer(state){
   vmShown = true;
   bye(true);
+  /* 🤖 2026-12-20 안 받음 · 거절 뒤 — 상대가 비서를 켜 두었으면 음성사서함 대신 비서가 받습니다 */
+  try {
+    var sp = await WS.peer(AL.sb, linkId);
+    if (sp && sp.on && !sp.vip) { var sr = await secRun(); if (sr && sr.ok && !sr.ring) return; }
+  } catch (e) { console.warn('[sec] 비서 확인 실패(음성사서함으로)', e); }
   /* 📲 2026-11-21 착신전환(안 받을 때) — 상대가 다른 와파 번호로 넘겨 두었으면 그 번호로 이어서 겁니다(한 번만: fw=1) */
   if (P.get('fw') !== '1') {
     try {
@@ -1703,6 +1730,18 @@ function onRecSignal(kind, days, who, vid){
       }
     } catch (e) { console.warn('[call] 와파 구독 확인 실패(그대로 겁니다)', e); }
     burnTicket(once);
+    /* 🤖 2026-12-20 상대가 비서를 「항상」 으로 켜 두었으면 상대를 울리지 않고 비서와 바로 통화합니다 */
+    try {
+      if (window.WS) {
+        const sp = await WS.peer(AL.sb, linkId);
+        if (sp && sp.on && sp.mode === 'always' && !sp.vip) {
+          vmShown = true;   // 비서가 받으니 음성사서함은 묻지 않습니다
+          const sr = await secRun();
+          if (sr && sr.ok && !sr.ring) return;
+          vmShown = false;
+        }
+      }
+    } catch (e) { console.warn('[sec] 비서 확인 실패(그대로 겁니다)', e); }
     try {
       await AL.startCall({
         linkId: linkId, sideId: view.my_side_id,
@@ -1734,6 +1773,7 @@ function leaveCleanup(){
   ongoingStop();          // 🔴 2026-09-22 — 화면이 닫혀도 알림줄은 꺼야 합니다
   if (cleanedUp) return;
   cleanedUp = true;
+  try { if (window.WS && WS.active) WS.stop('leave'); } catch (e) {}
   if (window.__mediaNudge) { clearInterval(window.__mediaNudge); window.__mediaNudge = null; }
   try {
     AL.stopRinging();
