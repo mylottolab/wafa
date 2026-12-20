@@ -8,6 +8,8 @@
 //   비밀값: OPENAI_SIP_KEY(웹훅 만든 프로젝트의 키, 없으면 OPENAI_API_KEY) · OPENAI_WEBHOOK_SECRET(오픈AI 웹훅 만들 때 나오는 whsec_… 값, 대표님이 직접 넣기)
 // =====================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// 서버 쪽 웹소켓은 헤더로 키를 실어야 해서 ws 라이브러리를 씁니다 (브라우저식 WebSocket 은 헤더를 못 실음)
+import WS from 'npm:ws@8.18.0';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 // 웹훅을 만든 오픈AI 프로젝트의 키여야 받기(accept)가 됩니다 — 따로 넣은 OPENAI_SIP_KEY 가 있으면 그것을 씀
@@ -103,8 +105,8 @@ async function watch(callId: string, rowId: string, sessionId: string, owner: st
   addEventListener('beforeunload', () => { reason = reason === 'end' ? 'cut' : reason; finish(); });
 
   // 서버 쪽 연결(키는 서버 밖으로 나가지 않음)
-  const ws = new WebSocket('wss://api.openai.com/v1/realtime?call_id=' + encodeURIComponent(callId),
-    ['realtime', 'openai-insecure-api-key.' + KEY]);
+  const ws: any = new WS('wss://api.openai.com/v1/realtime?call_id=' + encodeURIComponent(callId),
+    { headers: { Authorization: 'Bearer ' + KEY } });
   const tick = setInterval(async () => {
     const sec = (Date.now() - t0) / 1000;
     const { data: left } = await admin.rpc('_interp_charge', { p_session: sessionId, p_close: false, p_reason: null });
@@ -122,17 +124,25 @@ async function watch(callId: string, rowId: string, sessionId: string, owner: st
   }, 20000);
 
   await new Promise<void>((resolve) => {
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'response.create' }));     // 위브가 먼저 인사 (AI 안내 포함)
-    ws.onmessage = (ev) => {
+    let greeted = false;
+    const greet = (why: string) => {           // 위브가 먼저 인사 (AI 안내 포함) — 한 번만
+      if (greeted || ws.readyState !== 1) return; greeted = true;
+      ws.send(JSON.stringify({ type: 'response.create' }));
+      console.log('[weve-phone] greet', why, Date.now() - t0, 'ms');
+    };
+    ws.on('open', () => { console.log('[weve-phone] ws open', Date.now() - t0, 'ms'); greet('open'); });
+    ws.on('message', (raw: any) => {
       try {
-        const e = JSON.parse(String(ev.data));
-        if (e.type === 'conversation.item.input_audio_transcription.completed' && e.transcript?.trim()) tr.push({ r: 'caller', t: e.transcript.trim().slice(0, 1000) });
+        const e = JSON.parse(String(raw));
+        if (e.type === 'session.created' || e.type === 'session.updated') greet(e.type);
+        else if (e.type === 'conversation.item.input_audio_transcription.completed' && e.transcript?.trim()) tr.push({ r: 'caller', t: e.transcript.trim().slice(0, 1000) });
         else if ((e.type === 'response.output_audio_transcript.done' || e.type === 'response.audio_transcript.done') && e.transcript?.trim()) tr.push({ r: 'ai', t: e.transcript.trim().slice(0, 1000) });
         else if (e.type === 'error') console.error('[weve-phone] rt error', JSON.stringify(e.error || {}).slice(0, 200));
       } catch { /* */ }
-    };
-    ws.onerror = () => { console.error('[weve-phone] ws error'); };
-    ws.onclose = () => resolve();
+    });
+    ws.on('unexpected-response', (_req: any, res: any) => { console.error('[weve-phone] ws refused', res?.statusCode); });
+    ws.on('error', (err: any) => { console.error('[weve-phone] ws error', String(err?.message || err).slice(0, 200)); });
+    ws.on('close', (code: number) => { console.log('[weve-phone] ws close', code, Math.round((Date.now() - t0) / 1000), 's'); resolve(); });
     setTimeout(() => { try { ws.close(); } catch { /* */ } resolve(); }, (MAX_SEC + 25) * 1000);
   });
   await finish();
@@ -187,6 +197,7 @@ Deno.serve(async (req) => {
       console.error('[weve-phone] accept', r.status, t.slice(0, 300));
       return ok();
     }
+    console.log('[weve-phone] accepted');
     // 웹훅에는 바로 답하고, 통화는 뒤에서 지켜봄
     // @ts-ignore EdgeRuntime 은 Supabase 서버에 있음
     EdgeRuntime.waitUntil(watch(callId, row.id, open.session_id, owner, from).catch((e) => console.error('[weve-phone] watch', (e as Error).message)));
