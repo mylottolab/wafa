@@ -230,6 +230,56 @@ async function release(number: string) {
   return { ok: true };
 }
 
+// ── 「위브 대신 걸기」(앱 사용자)를 진짜 전화처럼: 상대 폰에 전화 알림(벨) ──
+//    alias-push-call 과 같은 모양(kind 'call')이라 앱이 전화 수신 화면을 띄우고 벨을 울립니다.
+let gTok: string | null = null, gUntil = 0;
+function b64u(bytes: Uint8Array) { let s = ''; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function googleToken(sa: any) {
+  const now = Math.floor(Date.now() / 1000);
+  if (gTok && now < gUntil) return gTok;
+  const enc = new TextEncoder();
+  const unsigned = b64u(enc.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))) + '.' +
+    b64u(enc.encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const pem = String(sa.private_key).replace('-----BEGIN PRIVATE KEY-----', '').replace('-----END PRIVATE KEY-----', '').replace(/\s+/g, '');
+  const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)).buffer, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const jwt = unsigned + '.' + b64u(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(unsigned))));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
+  const o = await r.json();
+  if (!o.access_token) throw new Error('google token ' + JSON.stringify(o).slice(0, 120));
+  gTok = o.access_token; gUntil = now + 3300; return gTok!;
+}
+async function ring(jobId: string) {
+  const { data: j } = await admin.from('weve_sched').select('*').eq('id', jobId).eq('kind', 'ai_call').eq('status', 'ringing').maybeSingle();
+  if (!j || !j.rang_at || Date.now() - new Date(j.rang_at).getTime() > 180000) return { ok: false, error: 'not_ringing' };
+  const { data: c } = await admin.from('calls').select('id, session_token, ended_at, link_id').eq('weve_job', j.id).is('ended_at', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (!c) return { ok: false, error: 'no_call' };
+  const { data: sides } = await admin.from('link_sides').select('account_id').eq('link_id', j.link_id).neq('account_id', j.owner).limit(1);
+  const callee = sides && sides[0] && sides[0].account_id;
+  if (!callee) return { ok: false, error: 'no_callee' };
+  const { data: devs } = await admin.from('devices').select('push_token').eq('account_id', callee).not('push_token', 'is', null).limit(10);
+  const toks = (devs || []).map((d: any) => d.push_token).filter(Boolean);
+  if (!toks.length) return { ok: true, sent: 0 };
+  const raw = Deno.env.get('FIREBASE_SERVICE_ACCOUNT');
+  if (!raw) return { ok: false, error: 'no_fcm' };
+  const sa = JSON.parse(raw), at = await googleToken(sa);
+  const { data: nm } = await admin.rpc('_weve_owner_name', { p_owner: j.owner, p_link: j.link_id });
+  const who = (nm ? nm + '님의 ' : '') + 'AI 비서 위브';
+  const payload = {
+    notification: { title: '📞 위브 전화', body: who },
+    data: { kind: 'call', link_id: String(j.link_id), call_id: String(c.id), session_token: String(c.session_token), call_type: 'voice', weve_job: String(j.id) },
+    android: { priority: 'HIGH', notification: { sound: 'default', channel_id: 'calls', tag: 'call-' + String(c.id), notification_priority: 'PRIORITY_MAX' } },
+  };
+  let sent = 0;
+  for (const t of toks) {
+    const r = await fetch('https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: Object.assign({ token: t }, payload) }) });
+    if (r.ok) sent++; else console.warn('[weve-phone] ring push', r.status);
+  }
+  console.log('[weve-phone] ring', j.id, 'sent', sent);
+  return { ok: true, sent };
+}
+
 async function katCallback(req: Request, url: URL) {
   const id = url.searchParams.get('job') || '', tok = url.searchParams.get('t') || '', kind = url.searchParams.get('kat');
   const { data: j } = await admin.from('weve_sched').select('*').eq('id', id).maybeSingle();
@@ -305,9 +355,10 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return ok({ ok: true, hello: 'weve-phone' });
   const body = await req.text();
   // [지금 걸기] · 1분 타이머 (서명 없음 — 이미 때가 된 예약만 걸 수 있으므로 안전)
-  if (body.startsWith('{"act"') || /"act"\s*:\s*"(dial|release)"/.test(body)) {
+  if (body.startsWith('{"act"') || /"act"\s*:\s*"(dial|release|ring)"/.test(body)) {
     let b: any = {}; try { b = JSON.parse(body); } catch { /* */ }
     if (b.act === 'dial' && /^[0-9a-f-]{36}$/.test(String(b.job || ''))) return ok(await dial(b.job).catch((e) => ({ ok: false, error: String((e as Error).message).slice(0, 80) })));
+    if (b.act === 'ring' && /^[0-9a-f-]{36}$/.test(String(b.job || ''))) return ok(await ring(b.job).catch((e) => ({ ok: false, error: String((e as Error).message).slice(0, 80) })));
     if (b.act === 'release' && /^0[0-9]{8,10}$/.test(String(b.number || ''))) return ok(await release(b.number).catch((e) => ({ ok: false, error: String((e as Error).message).slice(0, 80) })));
   }
   if (!(await verify(req, body))) { console.error('[weve-phone] 서명 확인 실패'); return ok({ ok: false }, 401); }

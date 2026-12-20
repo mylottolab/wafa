@@ -55,6 +55,8 @@ h1{font-size:22px;margin:0 0 6px;text-align:center}
   $('st').textContent = T('위브가 ' + who + '님 대신 전화했어요', 'Weve is calling on behalf of ' + who);
   $('acts').innerHTML = '<button class="big go" id="yes">📞 ' + T('받기', 'Answer') + '</button><button class="big no" id="no">' + T('거절', 'Decline') + '</button>';
   $('no').onclick = async function(){ try { await AL.sb.rpc('sched_ai_decline', { p_id: job }); } catch (e) {} back(); };
+  /* 벨(전화 수신 화면)에서 이미 받았으면 바로 시작 — alias_call.html 이 auto=1 로 넘김 */
+  if (Q.get('auto') === '1') setTimeout(function(){ var y = $('yes'); if (y) y.click(); }, 300);
   $('yes').onclick = async function(){
     $('acts').innerHTML = ''; $('cap').hidden = false;
     var native = window.AliasNative;

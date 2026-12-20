@@ -1288,6 +1288,17 @@ async function answer(opts){
   AL.stopRinging();
   stopAliveWatch();
 
+  /* 🤖 2026-12-20 위브 전화(앱 사용자에게 위브가 대신 건 전화)면 사람 통화 대신 위브 화면으로 — sql/25 weve_ring_take */
+  if (token && String(token).indexOf('weve') === 0) {
+    try {
+      var wv = await AL.sb.rpc('weve_ring_take', { p_call: callId });
+      if (wv && wv.data && wv.data.weve) {
+        location.replace('weve_aicall.html?job=' + encodeURIComponent(wv.data.job) + '&link=' + encodeURIComponent(wv.data.link) + '&auto=1');
+        return;
+      }
+    } catch (e) { console.warn('[weve] ring take', e); }
+  }
+
   /* 🔴 2026-09-09: 받기 직전에 한 번 더 봅니다.
      알림을 늦게 누르면 그 사이 A 가 끊었을 수 있습니다. */
   try {
@@ -1798,6 +1809,15 @@ function leaveCleanup(){
 }
 window.addEventListener('pagehide', leaveCleanup);
 window.addEventListener('beforeunload', leaveCleanup);
+</script>
+<script>
+/* 🤖 2026-12-20 위브 전화 벨이면 화면 위에 알림 띠 */
+(function(){ try { var q = new URLSearchParams(location.search); if (String(q.get('token') || '').indexOf('weve') !== 0) return;
+  document.title = (window.AL && AL.lang === 'en') ? 'Weve call' : '위브 전화';
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:9999;padding:12px 14px;border-radius:14px;border:2.5px solid #f5a524;background:rgba(20,24,32,.92);color:#fff;font-weight:800;font-size:15px;line-height:1.45;text-align:center';
+  d.textContent = (window.AL && AL.lang === 'en') ? '🤖 This is a call from an AI secretary, Weve. Answer and Weve will speak.' : '🤖 AI 비서 「위브」의 전화예요. 받으면 위브가 용건을 말해요.';
+  document.body.appendChild(d); } catch (e) {} })();
 </script>
 </body>
 </html>
