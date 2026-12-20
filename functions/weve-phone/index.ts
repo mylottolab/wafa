@@ -1,6 +1,10 @@
 // =====================================================================
 // 위브앱 — weve-phone  (2026-12-20 · 7일 시험) · 부름 Supabase
-//   일반 전화(010 착신전환 → 070)로 걸려 온 전화를 위브가 받습니다.
+//   ① AI 수신비서: 일반 전화(010 착신전환 → 070)로 걸려 온 전화를 위브가 받습니다.
+//   ② AI 송신비서: 손님 몫 070으로 상대에게 걸어 위브가 용건을 전합니다(sql/22 · act 'dial').
+//      [지금 걸기]/1분 타이머 → 한국AI통신 발신 API → 상대가 받으면 ?kat=vml 이 <Dial><Sip> 로 오픈AI 연결
+//      → 같은 오픈AI 웹훅이 오는데, 「건 전화」 표(bridging)와 맞춰 보고 용건 지시문으로 받음
+//      비밀값 추가: KAT_API_KEY(한국AI통신 API 키) · KAT_ACCOUNT_ID(AC… 계정 ID)
 //   흐름: 한국AI통신 070 → SIP → 오픈AI(sip:proj_…@sip.api.openai.com) → 오픈AI 웹훅이 이 함수를 부름
 //        → 걸려 온 번호로 주인 찾기(weve_lines) → 비서 켜짐 · AI 시간 확인 → 오픈AI에 「받기」(accept)
 //        → 뒤에서 통화를 지켜보며(웹소켓) 대화 받아 적기 · 20초마다 시간 빼기 · 끝나면 요약 · 주인에게 알림
@@ -67,13 +71,29 @@ function instructions(o: { name: string; greeting: string; rule: any; callerNo: 
   ].join('\n');
 }
 
-async function summarize(tr: any[]) {
+function instructionsOut(o: { name: string; topic: string; toName: string }) {
+  const who = o.name || '주인';
+  const intro = `안녕하세요, ${who}님의 AI 비서 위브입니다. ${who}님 대신 전화드렸어요. 지금 통화는 기록됩니다.`;
+  return [
+    `Your name is Weve (위브). You are the AI phone secretary of ${who}. You placed this regular phone call on ${who}'s behalf to ${o.toName || 'a person ' + who + ' asked you to call'}. The person just answered.`,
+    `ALWAYS begin your very first reply with exactly this disclosure: "${intro}" Then, if they seem unsure, add that the call shows a 070 number because it is ${who}'s Weve line.`,
+    `Default language: Korean. If the person speaks another language, reply in that language.`,
+    `${who}'S INSTRUCTIONS FOR THIS CALL (deliver it, ask what it asks, note the answers): ${o.topic}`,
+    `RULES: Keep each reply short (one or two sentences), warm and polite. Stay on the purpose above; do not sell, advertise, survey or start other topics. Never invent facts about ${who}. ` +
+      `Never confirm payments, contracts, money transfers or legal promises, and never ask for passwords, card, account or ID numbers or other sensitive personal data. ` +
+      `If asked something you were not told, say you will pass it on to ${who}. If the person is busy, annoyed or asks you to stop, apologize, say ${who} will contact them directly, and end politely. ` +
+      `If you reach voicemail or an automated answering message, leave one short message with the purpose and say ${who} will call back, then stop. ` +
+      `If asked whether you are a person, say you are Weve, an AI secretary. Do not pretend to be ${who}. When the purpose is done, summarize the answer in one sentence, thank them and say goodbye. The call ends within 3 minutes.`,
+  ].join('\n');
+}
+
+async function summarize(tr: any[], out = false) {
   if (!KEY || !tr.length) return { summary: '', flags: [] as string[], name: null as string | null };
   const text = tr.map((m: any) => (m.r === 'ai' ? 'AI: ' : 'Caller: ') + String(m.t || '').slice(0, 600)).join('\n').slice(0, 8000);
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: 'Summarize this phone call taken by an AI secretary for its owner, in Korean. Return JSON {"summary": one line under 80 characters saying who called and what they want, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": name the caller gave or null}.' },
+      messages: [{ role: 'system', content: out ? 'Summarize this phone call that an AI secretary MADE for its owner, in Korean. Return JSON {"summary": one line under 80 characters saying what the person answered or decided (or that nobody/voicemail answered), "flags": subset of ["urgent","callback","booking","spam"], "caller_name": the person\'s name if they gave it or null}.' : 'Summarize this phone call taken by an AI secretary for its owner, in Korean. Return JSON {"summary": one line under 80 characters saying who called and what they want, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": name the caller gave or null}.' },
                  { role: 'user', content: text }] }),
   });
   const j = await r.json().catch(() => ({}));
@@ -87,20 +107,26 @@ const oa = (path: string, body?: unknown) => fetch('https://api.openai.com/v1/re
   method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
 
 // ── 통화를 뒤에서 지켜보기: 대화 받아 적기 · 시간 빼기 · 끝나면 정리 ──
-async function watch(callId: string, rowId: string, sessionId: string, owner: string, callerNo: string) {
+async function watch(callId: string, rowId: string, sessionId: string, owner: string, callerNo: string, job: any = null) {
   const tr: { r: string; t: string }[] = [];
   let done = false; const t0 = Date.now(); let wrapped = false; let reason = 'end';
   const finish = async () => {
     if (done) return; done = true;
     clearInterval(tick);
     await Promise.resolve(admin.rpc('_interp_charge', { p_session: sessionId, p_close: true, p_reason: 'sec_phone_end' })).catch(() => {});
-    const s = await summarize(tr).catch(() => ({ summary: '', flags: [] as string[], name: null }));
+    const s = await summarize(tr, !!job).catch(() => ({ summary: '', flags: [] as string[], name: null }));
     await admin.from('sec_calls').update({ ended_at: new Date().toISOString(), end_reason: reason, transcript: tr,
       summary: s.summary || null, flags: s.flags, caller_said_name: s.name }).eq('id', rowId);
     const urgent = s.flags.includes('urgent');
-    await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: owner, p_link: null,
-      p_title: (urgent ? '🚨 급한 전화 · ' : '📞 위브가 받은 전화 · ') + (s.name || pretty(callerNo) || '번호 없음'),
-      p_preview: s.summary || '통화 기록을 확인해 주세요.' })).catch(() => {});
+    if (job) {
+      await admin.from('weve_sched').update({ status: 'done', note: (s.summary || '통화를 마쳤어요').slice(0, 200), done_at: new Date().toISOString() }).eq('id', job.id);
+      await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: owner, p_link: null,
+        p_title: '📤 위브가 건 전화 · ' + (job.to_name || pretty(callerNo)), p_preview: s.summary || '통화 기록을 확인해 주세요.' })).catch(() => {});
+    } else {
+      await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: owner, p_link: null,
+        p_title: (urgent ? '🚨 급한 전화 · ' : '📞 위브가 받은 전화 · ') + (s.name || pretty(callerNo) || '번호 없음'),
+        p_preview: s.summary || '통화 기록을 확인해 주세요.' })).catch(() => {});
+    }
   };
   addEventListener('beforeunload', () => { reason = reason === 'end' ? 'cut' : reason; finish(); });
 
@@ -148,9 +174,124 @@ async function watch(callId: string, rowId: string, sessionId: string, owner: st
   await finish();
 }
 
+// ── 한국AI통신 쪽 (송신비서) ─────────────────────────────────────────
+const FN_URL = (Deno.env.get('SUPABASE_URL') || '') + '/functions/v1/weve-phone';
+const KAT_KEY = Deno.env.get('KAT_API_KEY') || '';
+const KAT_ACC = Deno.env.get('KAT_ACCOUNT_ID') || '';
+const PROJ = Deno.env.get('OPENAI_PROJECT_ID') || 'proj_KxYn8lzWKqihiDwhQmNNDdCb';
+const xml = (s: string) => new Response('<?xml version="1.0" encoding="UTF-8"?>' + s, { headers: { 'Content-Type': 'application/xml' } });
+const failJob = (id: string, note: string, status = 'fail') =>
+  admin.from('weve_sched').update({ status, note, done_at: new Date().toISOString() }).eq('id', id);
+
+// [지금 걸기] · 1분 타이머: 때가 된 예약 하나를 「거는 중」으로 잡고 한국AI통신에 발신 요청
+async function dial(jobId: string) {
+  const now = new Date().toISOString();
+  const { data: j } = await admin.from('weve_sched').update({ status: 'dialing', rang_at: now })
+    .eq('id', jobId).eq('kind', 'tel_call').eq('status', 'wait').lte('run_at', new Date(Date.now() + 60000).toISOString()).select('*').maybeSingle();
+  if (!j) return { ok: false, error: 'not_due' };
+  if (!KAT_KEY || !KAT_ACC) { await failJob(j.id, '서버 준비 중(한국AI통신 키 없음)'); return { ok: false, error: 'not_ready' }; }
+  const { data: st } = await admin.from('sec_settings').select('beta').eq('account_id', j.owner).maybeSingle();
+  if (!st?.beta) { await failJob(j.id, '위브 시험 계정이 아니에요'); return { ok: false, error: 'not_beta' }; }
+  const { data: left } = await admin.rpc('_interp_left', { p_user: j.owner });
+  if (Number(left?.total ?? 0) < 60) { await failJob(j.id, 'AI 시간이 1분보다 적어 걸지 않았어요'); return { ok: false, error: 'no_balance' }; }
+  // 같은 070으로 이미 통화 중이면 1분 뒤 다시
+  const { data: busy } = await admin.from('weve_sched').select('id').eq('line_number', j.line_number).in('status', ['dialing', 'bridging', 'talking']).neq('id', j.id).limit(1);
+  if (busy && busy.length) { await admin.from('weve_sched').update({ status: 'wait', run_at: new Date(Date.now() + 60000).toISOString() }).eq('id', j.id); return { ok: false, error: 'line_busy' }; }
+  const q = '?job=' + j.id + '&t=' + j.tok;
+  const r = await fetch('https://api.koreaaitel.com/v1/accounts/' + KAT_ACC + '/calls', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + KAT_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ To: j.to_number, From: j.line_number, Url: FN_URL + q + '&kat=vml', Method: 'POST', Timeout: 30,
+      StatusCallback: FN_URL + q + '&kat=status', StatusCallbackEvent: 'initiated ringing answered completed', MachineDetection: 'Enable', Record: false }) });
+  const jr = await r.json().catch(() => ({}));
+  if (!r.ok || !jr?.callId) {
+    console.error('[weve-phone] kat dial', r.status, JSON.stringify(jr).slice(0, 300));
+    await failJob(j.id, '전화를 걸지 못했어요 (' + r.status + ')');
+    return { ok: false, error: 'kat_' + r.status };
+  }
+  await admin.from('weve_sched').update({ kat_call_id: jr.callId }).eq('id', j.id);
+  console.log('[weve-phone] dialing', j.id, jr.callId);
+  return { ok: true };
+}
+
+async function katCallback(req: Request, url: URL) {
+  const id = url.searchParams.get('job') || '', tok = url.searchParams.get('t') || '', kind = url.searchParams.get('kat');
+  const { data: j } = await admin.from('weve_sched').select('*').eq('id', id).maybeSingle();
+  if (!j || !j.tok || j.tok !== tok) return kind === 'vml' ? xml('<Response><Hangup/></Response>') : ok({ ok: false }, 403);
+  const form = await req.formData().catch(() => null);
+  const f = (k: string) => String(form?.get(k) ?? url.searchParams.get(k) ?? '');
+  if (kind === 'vml') {
+    // 상대가 받음 → 오픈AI로 연결 (위브가 용건을 말함)
+    if (!['dialing', 'bridging'].includes(j.status)) return xml('<Response><Hangup/></Response>');
+    await admin.from('weve_sched').update({ status: 'bridging', bridged_at: new Date().toISOString(), kat_call_id: j.kat_call_id || f('CallId') || null }).eq('id', j.id);
+    return xml('<Response><Dial timeLimit="200" timeout="20"><Sip>sip:' + PROJ + '@sip.api.openai.com;transport=tls</Sip></Dial></Response>');
+  }
+  // 상태 알림
+  const cs = f('CallStatus'), by = f('AnsweredBy');
+  console.log('[weve-phone] kat status', j.id, cs, by, f('HangupCause'));
+  if (['busy', 'no-answer', 'failed', 'canceled', 'rejected'].includes(cs) && ['dialing', 'bridging'].includes(j.status)) {
+    const note = cs === 'busy' ? '상대가 통화 중이었어요' : cs === 'no-answer' ? '상대가 받지 않았어요' : cs === 'rejected' ? '상대가 거절했어요' : '연결되지 않았어요';
+    await failJob(j.id, note, cs === 'busy' ? 'busy' : cs === 'no-answer' || cs === 'rejected' ? 'missed' : 'fail');
+    await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: j.owner, p_link: null, p_title: '📤 위브 전화 · ' + (j.to_name || pretty(j.to_number)), p_preview: note })).catch(() => {});
+  } else if (cs === 'completed' && ['dialing', 'bridging'].includes(j.status)) {
+    // 받았지만 오픈AI 연결 전에 끝남
+    await failJob(j.id, by === 'machine' ? '음성사서함이 받았어요' : '통화가 바로 끊겼어요', 'missed');
+  }
+  return ok();
+}
+
+// 오픈AI 웹훅이 「위브가 건 전화」의 연결인지 찾기
+async function findOutbound(hs: any[]) {
+  const since = new Date(Date.now() - 90000).toISOString();
+  const { data: js } = await admin.from('weve_sched').select('*').eq('kind', 'tel_call').eq('status', 'bridging').gte('bridged_at', since).limit(20);
+  if (!js || !js.length) return null;
+  const callIds = [hdr(hs, 'X-KAT-CallId'), hdr(hs, 'X-ClawOps-CallId')].filter(Boolean);
+  const from = num(hdr(hs, 'From'));
+  const kTo = num(hdr(hs, 'X-KAT-To')) || num(hdr(hs, 'X-ClawOps-To'));
+  console.log('[weve-phone] out-check', JSON.stringify({ n: js.length, callIds, from: from.slice(0, 3) + '…' + from.slice(-4), kTo }));
+  return js.find((j: any) => callIds.includes(j.kat_call_id)) ||
+         js.find((j: any) => from && (from === j.line_number || from === j.to_number)) ||
+         (!kTo && js.length === 1 ? js[0] : null);
+}
+
+async function acceptOutbound(callId: string, job: any, hs: any[]) {
+  const { data: st } = await admin.from('sec_settings').select('*').eq('account_id', job.owner).maybeSingle();
+  const { data: open, error: oe } = await admin.rpc('interp_open', { p_user: job.owner, p_call: 'telout:' + callId.slice(0, 40), p_langs: 'sec', p_app: 'phone' });
+  if (oe || !open?.ok) { await failJob(job.id, 'AI 시간이 부족했어요'); await oa(callId + '/reject', { status_code: 486 }).catch(() => {}); return ok(); }
+  const { data: row, error: ce } = await admin.from('sec_calls').insert({
+    owner: job.owner, caller: null, caller_number: job.to_number, caller_said_name: job.to_name || null, channel: 'phone', ext_id: callId,
+    link_id: null, session_id: open.session_id, app: 'phone', lang: 'ko', direction: 'out', job_id: job.id,
+    purge_at: new Date(Date.now() + (st?.keep_days || 30) * 86400e3).toISOString() }).select('id').single();
+  if (ce) throw new Error('call ' + ce.message);
+  const r = await oa(callId + '/accept', {
+    type: 'realtime', model: MODEL,
+    instructions: instructionsOut({ name: st?.my_name || '', topic: String(job.topic || ''), toName: job.to_name || '' }),
+    audio: { input: { transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'server_vad', silence_duration_ms: 600 } },
+             output: { voice: st?.voice || 'marin' } } });
+  if (!r.ok) {
+    const t = await r.text().catch(() => '');
+    await Promise.resolve(admin.rpc('_interp_charge', { p_session: open.session_id, p_close: true, p_reason: 'accept_fail' })).catch(() => {});
+    await admin.from('sec_calls').update({ ended_at: new Date().toISOString(), end_reason: 'accept_fail' }).eq('id', row.id);
+    await failJob(job.id, '위브 연결에 실패했어요');
+    console.error('[weve-phone] accept out', r.status, t.slice(0, 300));
+    return ok();
+  }
+  await admin.from('weve_sched').update({ status: 'talking' }).eq('id', job.id);
+  console.log('[weve-phone] accepted out', job.id);
+  // @ts-ignore EdgeRuntime 은 Supabase 서버에 있음
+  EdgeRuntime.waitUntil(watch(callId, row.id, open.session_id, job.owner, job.to_number, job).catch((e) => console.error('[weve-phone] watch', (e as Error).message)));
+  return ok();
+}
+
 Deno.serve(async (req) => {
+  const url = new URL(req.url);
+  if (url.searchParams.get('kat')) return await katCallback(req, url).catch((e) => { console.error('[weve-phone] kat', (e as Error).message); return ok({ ok: false }, 500); });
   if (req.method !== 'POST') return ok({ ok: true, hello: 'weve-phone' });
   const body = await req.text();
+  // [지금 걸기] · 1분 타이머 (서명 없음 — 이미 때가 된 예약만 걸 수 있으므로 안전)
+  if (body.startsWith('{"act"') || body.includes('"act":"dial"') || body.includes('"act": "dial"')) {
+    let b: any = {}; try { b = JSON.parse(body); } catch { /* */ }
+    if (b.act === 'dial' && /^[0-9a-f-]{36}$/.test(String(b.job || ''))) return ok(await dial(b.job).catch((e) => ({ ok: false, error: String((e as Error).message).slice(0, 80) })));
+  }
   if (!(await verify(req, body))) { console.error('[weve-phone] 서명 확인 실패'); return ok({ ok: false }, 401); }
   let ev: any; try { ev = JSON.parse(body); } catch { return ok({ ok: false }, 400); }
   if (ev?.type !== 'realtime.call.incoming') return ok();            // 다른 알림은 그냥 받기만
@@ -158,7 +299,7 @@ Deno.serve(async (req) => {
   const hs = ev?.data?.sip_headers || [];
   const from = num(hdr(hs, 'From'));
   // 착신전환으로 들어왔으면 최종 도착 번호가 X-ClawOps-To 에 실림 (없으면 To)
-  const to = num(hdr(hs, 'X-ClawOps-To')) || num(hdr(hs, 'To'));
+  const to = num(hdr(hs, 'X-KAT-To')) || num(hdr(hs, 'X-ClawOps-To')) || num(hdr(hs, 'To'));
   console.log('[weve-phone] incoming', JSON.stringify({ to, from: from ? from.slice(0, 3) + '****' + from.slice(-4) : '', heads: hs.map((h: any) => h?.name) }));
   if (!callId) return ok();
   const reject = async (code: number, why: string) => { console.log('[weve-phone] reject', why); await oa(callId + '/reject', { status_code: code }).catch(() => {}); return ok(); };
@@ -167,6 +308,9 @@ Deno.serve(async (req) => {
     // 같은 알림이 두 번 오면 한 번만
     const { data: dup } = await admin.from('sec_calls').select('id').eq('ext_id', callId).maybeSingle();
     if (dup) return ok();
+    // 위브가 건 전화(송신비서)의 연결이면 용건 지시문으로 받기
+    const outJob = await findOutbound(hs);
+    if (outJob) return await acceptOutbound(callId, outJob, hs);
 
     const { data: line } = await admin.from('weve_lines').select('owner, active').eq('number', to).maybeSingle();
     if (!line?.active) return await reject(404, 'no_line ' + to);
