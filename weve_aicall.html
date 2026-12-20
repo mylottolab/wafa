@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>위브 전화</title>
+<link rel="stylesheet" href="alias_common.css?v=20260928b">
+<link rel="stylesheet" href="alias_theme.css?v=20261021d">
+<script src="alias_config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="alias_common.js?v=20261214b"></script>
+<script src="weave_secretary.js?v=20261220b"></script>
+<!-- 🤖 2026-12-20 위브 대신 걸기 — 받는 사람이 [받기]를 누르면 여는 화면. 위브(AI)가 주인이 준 용건으로 통화합니다.
+     서버: 함수 secretary act 'ai_start' · 시간은 주인의 AI 시간에서. 와파 · 부름 · 누름 · 바로너 · 폰플러스원 공통(복사). -->
+<style>
+body{background:var(--ink,#0e1621);color:var(--text,#dde5f0);margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;
+  padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-sizing:border-box}
+.av{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:52px;background:rgba(91,143,199,.18);margin:24px 0 12px}
+h1{font-size:22px;margin:0 0 6px;text-align:center}
+#st{font-size:16px;font-weight:700;text-align:center;margin:4px 0}
+#sub{font-size:14px;opacity:.8;text-align:center;margin:2px 0 14px;line-height:1.5;max-width:420px}
+#cap{width:100%;max-width:440px;min-height:64px;padding:12px 14px;border-radius:14px;background:rgba(128,128,128,.16);font-size:15px;line-height:1.5;box-sizing:border-box}
+#acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.big{border:0;border-radius:16px;min-height:54px;padding:0 26px;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.go{background:#22a55b;color:#fff}.no{background:rgba(255,255,255,.14);color:inherit}
+.spk{border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:14px;padding:14px 20px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;margin:8px}
+.note{font-size:12.5px;opacity:.7;text-align:center;max-width:420px;line-height:1.5;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="av">🤖</div>
+<h1 id="ttl"></h1>
+<div id="st"></div>
+<div id="sub"></div>
+<div id="cap" hidden></div>
+<div id="acts"></div>
+<p class="note" id="note"></p>
+<script>
+(async function(){
+  var Q = new URLSearchParams(location.search), job = Q.get('job'), link = Q.get('link');
+  var EN = AL.lang === 'en', T = function(k, e){ return EN ? e : k; };
+  var $ = function(id){ return document.getElementById(id); };
+  var back = function(){ location.href = link ? 'alias_chat.html?link=' + encodeURIComponent(link) : 'alias_contacts.html'; };
+  var me = await AL.requireLogin(); if (!me) return;
+  var inc = null; try { var r = await AL.sb.rpc('sched_ai_incoming', { p_link: link }); inc = r && r.data; } catch (e) {}
+  var who = (inc && inc.from_name) || T('상대', 'your contact');
+  document.title = T('위브 전화', 'Weve call');
+  $('ttl').textContent = T(who + '님의 AI 비서 위브', 'Weve, ' + who + '’s AI secretary');
+  $('note').textContent = T('위브는 AI입니다. 통화 내용은 글로 기록되어 ' + who + '님께 전달돼요. 원치 않으면 [거절]을 누르세요. 「위브 · AI 전화비서」 화면에서 AI 전화를 받지 않게 할 수도 있어요.',
+                            'Weve is an AI. The conversation is written down and passed on to ' + who + '. Tap [Decline] if you prefer. You can turn off AI calls in the Weve settings.');
+  if (!inc || !inc.id || inc.id !== job) {
+    $('st').textContent = T('이 위브 전화는 끝났거나 시간이 지났어요.', 'This Weve call has ended or expired.');
+    $('acts').innerHTML = '<button class="big no" id="bk">' + T('대화방으로', 'Back to chat') + '</button>'; $('bk').onclick = back; return;
+  }
+  $('st').textContent = T('위브가 ' + who + '님 대신 전화했어요', 'Weve is calling on behalf of ' + who);
+  $('acts').innerHTML = '<button class="big go" id="yes">📞 ' + T('받기', 'Answer') + '</button><button class="big no" id="no">' + T('거절', 'Decline') + '</button>';
+  $('no').onclick = async function(){ try { await AL.sb.rpc('sched_ai_decline', { p_id: job }); } catch (e) {} back(); };
+  $('yes').onclick = async function(){
+    $('acts').innerHTML = ''; $('cap').hidden = false;
+    var native = window.AliasNative;
+    var r = await WS.run({ sb: AL.sb, fnBase: AL.SUPABASE_URL + '/functions/v1', linkId: link, app: (location.hostname.split('.')[0] || 'app'),
+      lang: EN ? 'en' : 'ko', startBody: { act: 'ai_start', job_id: job },
+      ui: {
+        status: function(s){ $('st').textContent = s; },
+        sub: function(s){ $('sub').textContent = s; },
+        acts: function(nodes){ var a = $('acts'); a.innerHTML = ''; (nodes || []).forEach(function(n){ a.appendChild(n); }); addSpk(); },
+        caption: function(w, s){ $('cap').textContent = (w === 'ai' ? '🤖 ' : '🙂 ') + s; },
+        done: function(){ try { native && native.callEnded && native.callEnded(); } catch (e) {} $('acts').innerHTML = ''; setTimeout(back, 2600); }
+      } });
+    if (!r || !r.ok || r.ring) {
+      var m = { busy: T('이미 통화 중인 위브 전화예요.', 'This Weve call is already in progress.'), ended: T('이 위브 전화는 끝났어요.', 'This Weve call has ended.'),
+                no_balance: T(who + '님의 AI 시간이 부족해 연결하지 못했어요.', 'Could not connect: ' + who + ' has no AI time left.') }[r && r.error];
+      $('st').textContent = m || T('연결하지 못했어요. 잠시 뒤 다시 눌러 주세요.', 'Could not connect. Please try again.');
+      $('acts').innerHTML = '<button class="big no" id="bk">' + T('대화방으로', 'Back to chat') + '</button>'; $('bk').onclick = back; return;
+    }
+    /* 일반 통화처럼 폰을 「통화 모드」로 — 수화기로 나오고 볼륨 단추가 통화 볼륨 */
+    try { native && native.callOngoing && native.callOngoing(who, false); } catch (e) {}
+    var spk = false;
+    function addSpk(){
+      if (!(native && typeof native.setSpeaker === 'function') || document.getElementById('spk')) return;
+      var b = document.createElement('button'); b.id = 'spk'; b.className = 'spk'; b.type = 'button';
+      var paint = function(){ b.textContent = spk ? T('🔊 스피커 켜짐', '🔊 Speaker on') : T('🔈 스피커', '🔈 Speaker'); }; paint();
+      b.onclick = function(){ spk = !spk; try { native.setSpeaker(spk); } catch (e) {} paint(); };
+      $('acts').insertBefore(b, $('acts').firstChild);
+    }
+    addSpk();
+  };
+  window.addEventListener('pagehide', function(){ try { if (window.WS && WS.active) WS.stop('leave'); } catch (e) {} });
+})();
+</script>
+</body>
+</html>

@@ -38,7 +38,7 @@
     var L = o.lang || 'ko', ui = o.ui || {};
     var say = function (k, a, b) { try { ui[k] && ui[k](a, b); } catch (x) {} };
     say('status', T(L, '🤖 AI 비서 위브에게 연결하는 중…', '🤖 Connecting to Weve, the AI secretary…'));
-    var st = await post(o.fnBase, o.sb, { act: 'start', link_id: o.linkId, lang: L, app: o.app || '' });
+    var st = await post(o.fnBase, o.sb, Object.assign({ act: 'start', link_id: o.linkId, lang: L, app: o.app || '' }, o.startBody || {}));   /* 🔴 2026-12-20 위브 대신 걸기: startBody = { act:'ai_start', job_id } */
     if (st && st.ok && st.ring) return { ok: true, ring: true };
     if (!st || !st.ok || !st.secret) return { ok: false, error: (st && st.error) || 'server' };
 

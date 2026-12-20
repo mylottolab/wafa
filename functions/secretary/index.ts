@@ -67,14 +67,29 @@ function instructions(o: { name: string; greeting: string; rule: any; callerName
   ].join('\n');
 }
 
-async function summarize(transcript: any[], ownerLang = 'Korean') {
+function instructionsOut(o: { name: string; topic: string; calleeName: string; lang: string }) {
+  const who = o.name || '주인';
+  const intro = `안녕하세요, ${who}님의 AI 비서 위브입니다. ${who}님 대신 전화드렸어요. 지금 통화는 기록됩니다.`;
+  return [
+    `Your name is Weve (위브). You are the AI phone secretary of ${who}. You are CALLING ${o.calleeName || 'a contact of ' + who} on ${who}'s behalf. The other person chose to accept this AI call.`,
+    `ALWAYS begin your very first reply with exactly this disclosure (translate it only if the person clearly speaks another language): "${intro}"`,
+    `Default language: ${LANG_NAME[o.lang] || 'Korean'}. If the person speaks another language, reply in that language.`,
+    `${who}'S INSTRUCTIONS FOR THIS CALL (the purpose — deliver it, ask what it asks, note the answers): ${o.topic}`,
+    `RULES: Keep each reply short (one or two sentences), warm and polite. Stay on the purpose above; do not start other topics. Never invent facts about ${who}. ` +
+      `Never confirm payments, contracts, money transfers or legal promises, and never ask for passwords, card or ID numbers, or other sensitive personal data. ` +
+      `If asked something you were not told, say you will pass it on to ${who}. If the person wants to end the call or is busy, thank them and end politely. ` +
+      `If asked whether you are a person, say you are Weve, an AI secretary. Do not pretend to be ${who}. When the purpose is done, summarize the answer in one sentence, thank them and say goodbye. The call ends within 3 minutes.`,
+  ].join('\n');
+}
+
+async function summarize(transcript: any[], ownerLang = 'Korean', out = false) {
   const key = Deno.env.get('OPENAI_API_KEY');
   if (!key || !transcript.length) return { summary: '', flags: [] as string[], name: null };
   const text = transcript.map((m: any) => (m.r === 'ai' ? 'AI: ' : 'Caller: ') + String(m.t || '').slice(0, 600)).join('\n').slice(0, 8000);
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: `Summarize this phone call taken by an AI secretary for its owner, in ${ownerLang}. Return JSON {"summary": one line under 80 characters saying who called and what they want, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": name the caller gave or null}.` },
+      messages: [{ role: 'system', content: out ? `Summarize this phone call that an AI secretary MADE for its owner to one of the owner's contacts, in ${ownerLang}. Return JSON {"summary": one line under 80 characters saying what the contact answered or decided, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": the contact's name if they gave it or null}.` : `Summarize this phone call taken by an AI secretary for its owner, in ${ownerLang}. Return JSON {"summary": one line under 80 characters saying who called and what they want, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": name the caller gave or null}.` },
                  { role: 'user', content: text }] }),
   });
   const j = await r.json().catch(() => ({}));
@@ -148,6 +163,52 @@ Deno.serve(async (req) => {
       return json({ ok: true, call_id: row.id, secret, model: MODEL, max_sec: MAX_SEC, owner_name: st.my_name || '' });
     }
 
+    if (act === 'ai_start') {
+      // 위브 대신 걸기 — 받는 사람(me)이 [받기]를 눌렀을 때. 시간은 주인(job.owner)의 AI 시간에서.
+      const jid = String(b.job_id || '');
+      const lang = String(b.lang || 'ko').slice(0, 2);
+      const { data: job } = await admin.from('weve_sched').select('*').eq('id', jid).maybeSingle();
+      if (!job || job.kind !== 'ai_call') return json({ ok: false, error: 'none' });
+      if (job.status !== 'ringing') return json({ ok: false, error: job.status === 'talking' ? 'busy' : 'ended' });
+      if (job.owner === me) return json({ ok: false, error: 'none' });
+      const { data: mine } = await admin.from('link_sides').select('id, account_id, persona_id, peer_label').eq('link_id', job.link_id).eq('account_id', me).maybeSingle();
+      const { data: ownerSide } = await admin.from('link_sides').select('id, peer_label').eq('link_id', job.link_id).eq('account_id', job.owner).maybeSingle();
+      if (!mine || !ownerSide) return json({ ok: false, error: 'none' });
+      const { data: st } = await admin.from('sec_settings').select('*').eq('account_id', job.owner).maybeSingle();
+      const { data: nmv } = await admin.rpc('_weve_owner_name', { p_owner: job.owner, p_link: job.link_id });
+      const ownerName = String(nmv || st?.my_name || '');
+      const { data: per } = mine.persona_id ? await admin.from('personas').select('display_name').eq('id', mine.persona_id).maybeSingle() : { data: null };
+      const calleeName = (ownerSide.peer_label || '') || (per as any)?.display_name || '';
+      const { data: open, error: oe } = await admin.rpc('interp_open', { p_user: job.owner, p_call: 'secout:' + jid, p_langs: 'sec', p_app: String(b.app || '').slice(0, 20) });
+      if (oe) throw new Error('open ' + oe.message);
+      if (!open?.ok) { await admin.from('weve_sched').update({ status: 'fail', note: 'AI 통역 시간이 부족해요', done_at: new Date().toISOString() }).eq('id', jid); return json({ ok: false, error: 'no_balance' }); }
+      const { data: row, error: ce } = await admin.from('sec_calls').insert({
+        owner: job.owner, caller: me, link_id: job.link_id, session_id: open.session_id, app: String(b.app || '').slice(0, 20), lang,
+        direction: 'out', job_id: jid, purge_at: new Date(Date.now() + (st?.keep_days || 30) * 86400e3).toISOString() }).select('id').single();
+      if (ce) throw new Error('call ' + ce.message);
+      await admin.from('weve_sched').update({ status: 'talking' }).eq('id', jid);
+      const key = Deno.env.get('OPENAI_API_KEY');
+      if (!key) throw new Error('no_openai_key');
+      const r = await fetch('https://api.openai.com/v1/realtime/client_secrets', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'OpenAI-Safety-Identifier': await sha256('weave:' + job.owner) },
+        body: JSON.stringify({ expires_after: { anchor: 'created_at', seconds: 60 }, session: {
+          type: 'realtime', model: MODEL,
+          instructions: instructionsOut({ name: ownerName, topic: String(job.topic || ''), calleeName, lang }),
+          audio: { input: { transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'server_vad', silence_duration_ms: 600 } },
+                   output: { voice: st?.voice || 'marin' } } } }),
+      });
+      const j = await r.json().catch(() => ({}));
+      const secret = j?.value || j?.client_secret?.value;
+      if (!r.ok || !secret) {
+        await Promise.resolve(admin.rpc('_interp_charge', { p_session: open.session_id, p_close: true, p_reason: 'token_fail' })).catch(() => {});
+        await admin.from('sec_calls').update({ ended_at: new Date().toISOString(), end_reason: 'token_fail' }).eq('id', row.id);
+        await admin.from('weve_sched').update({ status: 'ringing' }).eq('id', jid);
+        throw new Error('openai ' + r.status + ' ' + JSON.stringify(j).slice(0, 200));
+      }
+      return json({ ok: true, call_id: row.id, secret, model: MODEL, max_sec: MAX_SEC, owner_name: ownerName, out: true });
+    }
+
     // beat · finish: 이 통화를 건 사람만
     const id = String(b.call_id || '');
     const { data: c } = await admin.from('sec_calls').select('*').eq('id', id).maybeSingle();
@@ -166,9 +227,10 @@ Deno.serve(async (req) => {
       await Promise.resolve(admin.rpc('_interp_charge', { p_session: c.session_id, p_close: true, p_reason: 'sec_end' })).catch(() => {});
       const tr = (Array.isArray(b.transcript) ? b.transcript : []).slice(0, 200)
         .map((m: any) => ({ r: m.r === 'ai' ? 'ai' : 'caller', t: String(m.t || '').slice(0, 1000) })).filter((m: any) => m.t.trim());
-      const s = await summarize(tr);
+      const s = await summarize(tr, 'Korean', !!c.job_id);
       await admin.from('sec_calls').update({ ended_at: new Date().toISOString(), end_reason: String(b.reason || 'end').slice(0, 30),
         transcript: tr, summary: s.summary || null, flags: s.flags, caller_said_name: s.name }).eq('id', id);
+      if (c.job_id) await admin.from('weve_sched').update({ status: 'done', note: (s.summary || '').slice(0, 200) || null, done_at: new Date().toISOString() }).eq('id', c.job_id);
       if (Math.random() < 0.05) await Promise.resolve(admin.rpc('sec_purge')).catch(() => {});
       return json({ ok: true });
     }
