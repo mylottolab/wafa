@@ -53,8 +53,7 @@ begin
   if length(t) > 600 then t := left(t, 600); end if;
   if at < now() - interval '1 minute' then return jsonb_build_object('ok', false, 'error', 'past'); end if;
   if at > now() + interval '7 days' then return jsonb_build_object('ok', false, 'error', 'too_far'); end if;
-  hr := extract(hour from at at time zone 'Asia/Seoul');
-  if hr < 9 or hr >= 20 then return jsonb_build_object('ok', false, 'error', 'hours'); end if;
+  -- 시간대 제한 없음 (해외에 있는 분과의 통화 등 — 대표님 결정 2026-12-20)
   if (select count(*) from weve_sched where owner = me and kind = 'tel_call' and status <> 'cancel'
         and created_at > date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul') >= 10 then
     return jsonb_build_object('ok', false, 'error', 'day_limit'); end if;
@@ -101,11 +100,6 @@ begin
   update weve_sched set status = 'done', done_at = now()
    where kind = 'tel_call' and status = 'talking' and coalesce(bridged_at, run_at) < now() - interval '15 minutes';
   for j in select * from weve_sched where kind = 'tel_call' and status = 'wait' and run_at <= now() order by run_at limit 10 loop
-    -- 밤 · 이른 아침이 되어 버렸으면 걸지 않음
-    if extract(hour from now() at time zone 'Asia/Seoul') not between 9 and 19 then
-      update weve_sched set status = 'fail', note = '걸 수 있는 시간(9시~20시)이 지나 걸지 않았어요', done_at = now() where id = j.id;
-      continue;
-    end if;
     perform net.http_post(
       url := 'https://azredlrnvsssfjytaotb.supabase.co/functions/v1/weve-phone',
       headers := jsonb_build_object('Content-Type', 'application/json'),
