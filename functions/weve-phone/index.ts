@@ -213,6 +213,23 @@ async function dial(jobId: string) {
   return { ok: true };
 }
 
+// 21일 넘게 AI 시간이 없어 멈춘 번호를 한국AI통신에 반납 (sql/23 weve_line_tick 이 부름)
+async function release(number: string) {
+  const { data: l } = await admin.from('weve_lines').select('*').eq('number', number).maybeSingle();
+  if (!l || l.released_at || l.active || !l.suspended_at) return { ok: false, error: 'not_due' };
+  const { data: g } = await admin.from('weve_conf').select('v').eq('k', 'grace_days').maybeSingle();
+  const grace = Number(g?.v || 21);
+  if (Date.now() - new Date(l.suspended_at).getTime() < grace * 86400e3) return { ok: false, error: 'not_due' };
+  if (!KAT_KEY || !KAT_ACC) return { ok: false, error: 'not_ready' };
+  const r = await fetch('https://api.koreaaitel.com/v1/accounts/' + KAT_ACC + '/numbers/' + number, { method: 'DELETE', headers: { Authorization: 'Bearer ' + KAT_KEY } });
+  if (!r.ok && r.status !== 404) { console.error('[weve-phone] release', number, r.status, (await r.text().catch(() => '')).slice(0, 200)); return { ok: false, error: 'kat_' + r.status }; }
+  await admin.from('weve_lines').update({ released_at: new Date().toISOString(), active: false }).eq('number', number);
+  await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: l.owner, p_link: null, p_title: '위브 번호를 반납했어요',
+    p_preview: pretty(number) + ' 번호를 반납했어요. AI 시간을 채우고 위브를 다시 쓰시려면 새 번호를 받아야 해요.' })).catch(() => {});
+  console.log('[weve-phone] released', number);
+  return { ok: true };
+}
+
 async function katCallback(req: Request, url: URL) {
   const id = url.searchParams.get('job') || '', tok = url.searchParams.get('t') || '', kind = url.searchParams.get('kat');
   const { data: j } = await admin.from('weve_sched').select('*').eq('id', id).maybeSingle();
@@ -288,9 +305,10 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return ok({ ok: true, hello: 'weve-phone' });
   const body = await req.text();
   // [지금 걸기] · 1분 타이머 (서명 없음 — 이미 때가 된 예약만 걸 수 있으므로 안전)
-  if (body.startsWith('{"act"') || body.includes('"act":"dial"') || body.includes('"act": "dial"')) {
+  if (body.startsWith('{"act"') || /"act"\s*:\s*"(dial|release)"/.test(body)) {
     let b: any = {}; try { b = JSON.parse(body); } catch { /* */ }
     if (b.act === 'dial' && /^[0-9a-f-]{36}$/.test(String(b.job || ''))) return ok(await dial(b.job).catch((e) => ({ ok: false, error: String((e as Error).message).slice(0, 80) })));
+    if (b.act === 'release' && /^0[0-9]{8,10}$/.test(String(b.number || ''))) return ok(await release(b.number).catch((e) => ({ ok: false, error: String((e as Error).message).slice(0, 80) })));
   }
   if (!(await verify(req, body))) { console.error('[weve-phone] 서명 확인 실패'); return ok({ ok: false }, 401); }
   let ev: any; try { ev = JSON.parse(body); } catch { return ok({ ok: false }, 400); }
