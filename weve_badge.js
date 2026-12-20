@@ -75,12 +75,19 @@
   function refresh() {
     rpc('sec_unseen').then(function (r) {
       data = r || { n: 0 };
-      if (!data.n) { if (bar) { bar.remove(); bar = null; } return; }
+      if (!data.n && !data.beta) { if (bar) { bar.remove(); bar = null; } return; }
       if (!bar) {
         if (!document.getElementById('wvbCss')) { var s = document.createElement('style'); s.id = 'wvbCss'; s.textContent = css; document.head.appendChild(s); }
         bar = document.createElement('button'); bar.type = 'button'; bar.className = 'wvb'; bar.setAttribute('data-noi18n', '');
         bar.onclick = sheet; place(bar);
       }
+      if (!data.n) {   // 안 본 통화가 없으면 「위브 전화비서」 바로가기 (시험 계정)
+        bar.classList.remove('urg'); bar.onclick = function () { location.href = SEC; };
+        bar.innerHTML = '<span class="ic">🤖</span><span class="tx"><b>' + esc(T('위브 전화비서', 'Weve phone secretary')) + '</b><small>' +
+          esc(T('📥 받기 설정 · 📤 대신 걸기 · 기록 보기', '📥 Answering · 📤 Calls for you · Records')) + '</small></span><span style="font-size:22px;opacity:.6">›</span>';
+        return;
+      }
+      bar.onclick = sheet;
       var top = (data.items || [])[0] || {};
       bar.classList.toggle('urg', !!data.urgent);
       bar.innerHTML = '<span class="ic">🤖</span><span class="tx"><b>' + esc(T('위브가 받은 전화', 'Calls Weve took')) + (data.urgent ? ' · ' + esc(T('🚨 급함', '🚨 urgent')) : '') + '</b>' +

@@ -86,8 +86,8 @@
       if (k === 'ai_call') h = '<label>' + esc(T('위브에게 맡길 용건 · 주제', 'What Weve should say or ask')) + '</label><textarea id="wsTopic" maxlength="600" placeholder="' +
         esc(T('예: 내일 회의가 2시에서 3시로 바뀌었다고 전하고, 괜찮은지 물어봐 줘.', 'e.g. Tell them tomorrow’s meeting moved from 2 to 3 p.m. and ask if that works.')) + '"></textarea>' +
         '<label>' + esc(T('걸 시각', 'Call at')) + '</label><div class="wsrow"><input id="wsAt" type="datetime-local" value="' + localDT(d0) + '"><button type="button" class="mini" id="wsNow">' + esc(T('지금 바로', 'Now')) + '</button></div>' +
-        '<p class="note">' + esc(T('· 정한 시각에 상대에게 「AI 비서 위브 전화」 알림이 가고, 상대가 [받기]를 누르면 위브가 이 용건으로 통화해요(30분 안에).\n· 위브는 첫마디에 AI 비서이고 통화가 기록된다는 것을 꼭 밝혀요. 결제 · 계약 확정은 하지 않아요.\n· 오전 8시~밤 10시 · 하루 10번까지 · 통화한 시간만큼 내 「AI 통역 · 비서 시간」에서 빠져요.\n· 결과(요약 · 대화)는 「위브 · AI 전화비서」 화면의 비서 기록에 남아요.',
-          '· At that time the other person gets a “Weve call” notice; when they tap [Answer], Weve talks about this (within 30 minutes).\n· Weve always says first that it is an AI secretary and that the call is recorded. It never confirms payments or contracts.\n· 8 a.m.–10 p.m. · up to 10 a day · uses your AI time for the call length.\n· The result (summary and conversation) appears in the Weve secretary log.')).replace(/\n/g, '<br>') + '</p>';
+        '<p class="note">' + esc(T('· 정한 시각에 상대에게 「AI 비서 위브 전화」 알림이 가고, 상대가 [받기]를 누르면 위브가 이 용건으로 통화해요(30분 안에).\n· 위브는 첫마디에 AI 비서이고 통화가 기록된다는 것을 꼭 밝혀요. 결제 · 계약 확정은 하지 않아요.\n· 하루 10번까지 · 통화한 시간만큼 내 「AI 통역 · 비서 시간」에서 빠져요.\n· 결과(요약 · 대화)는 「위브 · AI 전화비서」 화면의 비서 기록에 남아요.',
+          '· At that time the other person gets a “Weve call” notice; when they tap [Answer], Weve talks about this (within 30 minutes).\n· Weve always says first that it is an AI secretary and that the call is recorded. It never confirms payments or contracts.\n· Up to 10 a day · uses your AI time for the call length.\n· The result (summary and conversation) appears in the Weve secretary log.')).replace(/\n/g, '<br>') + '</p>';
       h += '<button type="button" class="go" id="wsGo">' + esc(k === 'ai_call' ? T('🤖 위브에게 맡기기', '🤖 Hand it to Weve') : T('예약하기', 'Schedule')) + '</button>';
       $('wsForm').innerHTML = h; $('wsMsg').textContent = ''; $('wsMsg').className = 'msg';
       if ($('wsNow')) $('wsNow').onclick = function () { $('wsAt').value = localDT(new Date()); };
@@ -140,6 +140,9 @@
 
   function start() {
     addButton(); incoming();
+    // 위브 화면 「상대 고르고 맡기기」에서 왔으면 바로 창 열기 (?weve=ai)
+    var wq = new URLSearchParams(location.search).get('weve');
+    if (wq === 'ai') sheet('ai_call'); else if (wq === 'msg' || wq === 'remind') sheet(wq);
     setInterval(incoming, 20000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) incoming(); });
   }
