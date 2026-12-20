@@ -257,7 +257,8 @@ async function ring(jobId: string) {
   const { data: sides } = await admin.from('link_sides').select('account_id').eq('link_id', j.link_id).neq('account_id', j.owner).limit(1);
   const callee = sides && sides[0] && sides[0].account_id;
   if (!callee) return { ok: false, error: 'no_callee' };
-  const { data: devs } = await admin.from('devices').select('push_token').eq('account_id', callee).not('push_token', 'is', null).limit(10);
+  const { data: devs } = await admin.from('devices').select('push_token, last_seen_at').eq('account_id', callee).not('push_token', 'is', null).order('last_seen_at', { ascending: false }).limit(10);
+  console.log('[weve-phone] ring to', String(callee).slice(0, 8), 'devices', (devs || []).length, 'project', (() => { try { return JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT') || '{}').project_id; } catch { return '?'; } })());
   const toks = (devs || []).map((d: any) => d.push_token).filter(Boolean);
   if (!toks.length) return { ok: true, sent: 0 };
   const raw = Deno.env.get('FIREBASE_SERVICE_ACCOUNT');
@@ -274,7 +275,7 @@ async function ring(jobId: string) {
   for (const t of toks) {
     const r = await fetch('https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send', {
       method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: Object.assign({ token: t }, payload) }) });
-    if (r.ok) sent++; else console.warn('[weve-phone] ring push', r.status);
+    if (r.ok) sent++; else { const e = await r.json().catch(() => ({})); console.warn('[weve-phone] ring push', r.status, String(t).slice(0, 10) + '…', JSON.stringify(e?.error?.details || e?.error?.status || e).slice(0, 220)); }
   }
   console.log('[weve-phone] ring', j.id, 'sent', sent);
   return { ok: true, sent };
