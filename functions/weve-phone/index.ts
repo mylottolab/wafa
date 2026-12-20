@@ -5,12 +5,13 @@
 //        → 걸려 온 번호로 주인 찾기(weve_lines) → 비서 켜짐 · AI 시간 확인 → 오픈AI에 「받기」(accept)
 //        → 뒤에서 통화를 지켜보며(웹소켓) 대화 받아 적기 · 20초마다 시간 빼기 · 끝나면 요약 · 주인에게 알림
 //   Verify JWT 는 끕니다(오픈AI 서명으로 직접 확인).
-//   비밀값: OPENAI_API_KEY(이미 있음) · OPENAI_WEBHOOK_SECRET(오픈AI 웹훅 만들 때 나오는 whsec_… 값, 대표님이 직접 넣기)
+//   비밀값: OPENAI_SIP_KEY(웹훅 만든 프로젝트의 키, 없으면 OPENAI_API_KEY) · OPENAI_WEBHOOK_SECRET(오픈AI 웹훅 만들 때 나오는 whsec_… 값, 대표님이 직접 넣기)
 // =====================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-const KEY = Deno.env.get('OPENAI_API_KEY') || '';
+// 웹훅을 만든 오픈AI 프로젝트의 키여야 받기(accept)가 됩니다 — 따로 넣은 OPENAI_SIP_KEY 가 있으면 그것을 씀
+const KEY = Deno.env.get('OPENAI_SIP_KEY') || Deno.env.get('OPENAI_API_KEY') || '';
 const WH_SECRET = Deno.env.get('OPENAI_WEBHOOK_SECRET') || '';
 const MODEL = 'gpt-realtime-mini';
 const MAX_SEC = 170;            // 일반 전화도 한 번에 3분 안쪽 (서버 함수 시간 한도 안)
