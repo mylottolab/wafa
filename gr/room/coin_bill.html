@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script src="../../wafa_garim_in.js?v=20261222a"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var _t=localStorage.getItem("dt_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
+<title>공중전화 요금 고지서 — 단톡방</title>
+<meta name="theme-color" content="#1D3B5C">
+<link rel="icon" href="icon_192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<!-- 📮 공중전화 요금 고지서 (2026-12-22 · 61_dt_coins.sql) — 재미용 가상 동전. 실제 청구 · 결제는 없습니다.
+     매달 1일 10시 알림(dantok-notify cron)에서 이리로 옵니다. coin_bill.html?m=2026-12 로 그달을 볼 수 있습니다. -->
+<link rel="stylesheet" href="dt.css?v=20261117d">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="dt.js?v=20261213s"></script>
+<style>
+body{ background:var(--bg); min-height:100vh; }
+.hd{ position:sticky; top:0; z-index:20; background:var(--navy); color:#fff; padding:calc(env(safe-area-inset-top, 0px) + 8px) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); display:flex; align-items:center; gap:10px; }
+.hd a{ width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.12); color:#fff; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; font-size:19px; }
+.hd b{ font-size:17.5px; }
+.wrap{ max-width:560px; margin:0 auto; padding:16px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+.bill{ background:#FBF6E9; color:#2B2416; border-radius:6px; padding:20px 18px 24px; box-shadow:0 6px 20px rgba(0,0,0,.18); position:relative;
+  background-image:repeating-linear-gradient(0deg, transparent 0 27px, rgba(160,120,60,.10) 27px 28px); font-family:"Nanum Myeongjo","Noto Serif KR",serif; }
+.bill:before, .bill:after{ content:""; position:absolute; left:0; right:0; height:10px; background:radial-gradient(circle at 6px 0, transparent 5px, #FBF6E9 5.5px) repeat-x; background-size:12px 10px; }
+.bill:before{ top:-9px; transform:scaleY(-1); } .bill:after{ bottom:-9px; }
+.bill h1{ margin:0; text-align:center; font-size:22px; letter-spacing:6px; color:#8A2B14; border-bottom:3px double #8A2B14; padding-bottom:8px; }
+.bill .sub{ text-align:center; font-size:12.5px; margin:6px 0 14px; letter-spacing:2px; color:#6b5a3a; }
+.bill .sum{ display:grid; grid-template-columns:1fr 1fr; border:2px solid #2B2416; margin:10px 0; }
+.bill .sum div{ padding:9px 10px; border-right:1px solid #2B2416; border-bottom:1px solid #2B2416; font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+.bill .sum div:nth-child(2n){ border-right:none; } .bill .sum div:nth-last-child(-n+2){ border-bottom:none; }
+.bill .sum small{ display:block; font-size:11.5px; color:#6b5a3a; } .bill .sum b{ font-size:19px; }
+.bill .tot{ text-align:center; margin:14px 0 6px; font-size:15px; } .bill .tot b{ font-size:30px; color:#8A2B14; letter-spacing:1px; }
+.bill .paid{ position:absolute; right:14px; top:88px; transform:rotate(-14deg); border:3px solid #C0392B; color:#C0392B; border-radius:10px; padding:4px 10px; font-weight:900; font-size:16px; opacity:.8; font-family:-apple-system,"Apple SD Gothic Neo",sans-serif; }
+.bill table{ width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+.bill th, .bill td{ padding:6px 4px; border-bottom:1px dotted #a08a5c; text-align:left; }
+.bill td:last-child, .bill th:last-child{ text-align:right; white-space:nowrap; }
+.bill .note{ margin-top:14px; font-size:12px; color:#6b5a3a; line-height:1.6; font-family:-apple-system,"Apple SD Gothic Neo",sans-serif; }
+.mon{ display:flex; align-items:center; justify-content:center; gap:14px; margin:4px 0 16px; }
+.mon button{ width:40px; height:40px; border-radius:50%; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font-size:18px; cursor:pointer; }
+.mon b{ font-size:16px; min-width:110px; text-align:center; }
+.top{ margin-top:10px; text-align:center; font-size:14px; font-family:-apple-system,"Apple SD Gothic Neo",sans-serif; }
+</style>
+</head>
+<body>
+<div class="hd"><a href="javascript:history.length>1?history.back():location.href='index.html'" aria-label="뒤로">‹</a><b>📮 공중전화 요금 고지서</b></div>
+<div class="wrap">
+  <div class="mon"><button type="button" id="prev" aria-label="이전 달">‹</button><b id="mt"></b><button type="button" id="next" aria-label="다음 달">›</button></div>
+  <div id="v"><p class="hint">불러오는 중…</p></div>
+</div>
+<script>
+(function(){
+  var esc = DT.esc, q = new URLSearchParams(location.search).get('m');
+  var now = new Date(), cur;
+  if (/^\d{4}-\d{2}$/.test(q || '')) cur = new Date(+q.slice(0, 4), +q.slice(5) - 1, 1);
+  else cur = new Date(now.getFullYear(), now.getMonth() - 1, 1);   // 기본: 지난달
+  var KIND = { call: '☎ 통화 연결', extend: '⏱ 3분 넘어 더 넣음', give: '🎁 동전 줌', got: '🎁 동전 받음', bank_in: '🐷 저금통에 넣음', bank_out: '🐷 저금통에서 꺼냄', bank_give: '🐷 방장이 나눠 줌', refill: '➕ 동전 더 받음', king: '🏆 수다왕 상' };
+  function ym(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function won(n){ return (n * 50).toLocaleString('ko-KR') + '원'; }
+  async function load(){
+    document.getElementById('mt').textContent = cur.getFullYear() + '년 ' + (cur.getMonth() + 1) + '월';
+    document.getElementById('next').disabled = cur.getFullYear() === now.getFullYear() && cur.getMonth() === now.getMonth();
+    var V = document.getElementById('v'); V.innerHTML = '<p class="hint">불러오는 중…</p>';
+    var r; try { r = await DT.rpc('dt_coin_bill', { p_month: ym(cur) + '-01' }); } catch (e) { V.innerHTML = '<p class="hint">' + esc(DT.errText(e)) + '</p>'; return; }
+    if (!r || !r.ok) { V.innerHTML = '<p class="hint">로그인한 뒤 볼 수 있어요.</p>'; return; }
+    var rows = r.rows || [];
+    V.innerHTML = '<div class="bill">' +
+      '<h1>공중전화 요금 고지서</h1><div class="sub">' + cur.getFullYear() + '년 ' + (cur.getMonth() + 1) + '월분 · 구내 공중전화</div>' +
+      (r.used ? '<div class="paid">동전으로<br>납부 완료</div>' : '') +
+      '<div class="sum"><div><small>통화 횟수</small><b>' + r.calls + '통</b></div><div><small>넣은 동전</small><b>' + r.used + '개</b></div>' +
+      '<div><small>준 동전 (선물 · 저금통)</small><b>' + r.given + '개</b></div><div><small>받은 동전</small><b>' + r.got + '개</b></div></div>' +
+      '<div class="tot">이달 공중전화 요금<br><b>' + won(r.used) + '</b></div>' +
+      ((r.kings || []).length ? '<div class="top" style="font-size:16px;color:#8A2B14"><b>👑 축하해요! ' + r.kings.map(function(k){ return esc(k.room) + ' 수다왕 (' + k.calls + '통)'; }).join(' · ') + '</b></div>' : '') +
+      (r.top && r.top.room ? '<div class="top">🏆 이달 가장 많이 건 방: <b>' + esc(r.top.room) + '</b> (' + r.top.calls + '통)</div>' : '') +
+      '<table><tr><th>날짜</th><th>내용</th><th>동전</th></tr>' +
+      (rows.length ? rows.map(function(x){ var d = new Date(x.at);
+        return '<tr><td>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '</td><td>' + (KIND[x.kind] || x.kind) +
+          (x.who ? ' · ' + esc(x.who) : '') + (x.room ? '<br><small style="color:#6b5a3a">' + esc(x.room) + '</small>' : '') + '</td><td>' + (x.delta > 0 ? '+' : '') + x.delta + '</td></tr>'; }).join('')
+        : '<tr><td colspan="3" style="text-align:center;padding:16px 0">이달에는 공중전화를 쓰지 않았어요.</td></tr>') + '</table>' +
+      '<div class="note">· 지금 남은 동전: <b>' + (r.coins == null ? 20 : r.coins) + '개</b><br>· 동전 하나 = 50원으로 셈한 <b>재미용 가상 요금</b>이에요. 실제로 청구되거나 결제되는 돈은 없어요.<br>· 연결되면 1개, 3분이 지날 때마다 1개가 들어가요. 안 받은 전화는 동전이 돌아와요.</div>' +
+      '</div>';
+  }
+  document.getElementById('prev').onclick = function(){ cur = new Date(cur.getFullYear(), cur.getMonth() - 1, 1); load(); };
+  document.getElementById('next').onclick = function(){ cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1); load(); };
+  load();
+})();
+</script>
+</body>
+</html>

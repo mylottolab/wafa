@@ -60,6 +60,9 @@
     help: ['현장에서 바로 내기 어려울 때', 'When someone can\'t pay right away'],
     helpL: [['<b>방장 · 방 사람 · 방 밖의 다른 분(제3자)</b> 누구나 자기 AI 통역 시간을 「이 방 번역 지원 시간」에 넣어 줄 수 있습니다. 예: 회사가 직원 모임방에, 가이드가 여행 모임방에.', '넣어 준 시간은 <b>그 방에서만</b> 쓰이고, 누가 얼마 넣었는지 · 얼마 남았는지 방 안에서 보입니다.'],
             ['<b>The owner, anyone in the room, or someone outside it</b> can add their own AI interpreting time to the room\'s “translation support time” — e.g. a company for a staff room, a guide for a tour group.', 'Added time is used <b>only in that room</b>, and the room shows who added how much and what\'s left.']],
+    coin: ['☎ 공중전화 · 🪙 동전 (재미용)', '☎ Payphone · 🪙 coins (just for fun)'],
+    coinL: [['방 안 <b>구내 공중전화</b>로 방 사람에게 번호 없이 겁니다. 옛날처럼 <b>동전을 넣고</b> 걸어요.', '동전은 <b>가상 동전</b>이라 실제로 돈이 나가지 않아요. 처음 20개 · 연결되면 1개(50원) · 3분마다 1개 더.', '동전 주고받기 · 🐷 방 저금통(방장이 방 유지비로 씀) · 다 쓰면 하루 한 번 20개 더 받기.', '매달 1일 <b>📮 공중전화 요금 고지서</b> 알림, 방마다 <b>🏆 이달의 수다왕</b> 발표(상: 동전 10개).'],
+            ['Call people in the room with the <b>in-room payphone</b>, no numbers shared — and like the old days, <b>insert a coin</b>.', 'Coins are <b>virtual</b>; no real money is charged. 20 to start · 1 coin (₩50) when connected · 1 more every 3 minutes.', 'Give coins to each other · 🐷 room piggy bank (the owner can use it for room upkeep) · when you run out, get 20 more once a day.', 'A <b>📮 payphone bill</b> notice on the 1st of each month, and each room\'s <b>🏆 Chatterbox of the Month</b> (prize: 10 coins).']],
     both: ['③ 둘 다 쓰려면', '③ Using both'],
     bothD: ['단톡방과 AI 번역을 함께 쓰시려면 상품 두 가지를 따로 사셔야 합니다.', 'To use rooms and AI translation together, you buy two separate products.'],
     b1: [['방 이용권', '방마다 1년 · 방 사람 누구나 결제'], ['Room pass', 'Per room · 1 year · anyone in the room can pay']],
@@ -80,6 +83,7 @@
   h += '<div class="card" id="ai"><h2>' + K.fee2[i] + '<span class="tag">' + K.soon[i] + '</span></h2>' + ul(K.fee2L[i]) +
        '<h3 style="margin:14px 0 2px;font-size:15px">' + K.order[i] + '</h3>' + ol(K.orderL[i]) + '<p class="say">' + K.empty[i] + '</p>' +
        '<h3 style="margin:14px 0 2px;font-size:15px">' + K.help[i] + '</h3>' + ul(K.helpL[i]) + '</div>';
+  h += '<div class="card"><h2>' + K.coin[i] + '</h2>' + ul(K.coinL[i]) + '</div>';
   h += '<div class="card"><h2>' + K.both[i] + '</h2><p class="muted" style="margin:0">' + K.bothD[i] + '</p><div class="two">' +
        '<div><b>' + K.b1[i][0] + '</b><span class="muted">' + K.b1[i][1] + '</span></div><div><b>' + K.b2[i][0] + '</b><span class="muted">' + K.b2[i][1] + '</span></div></div>' +
        '<a class="btn ghost" href="interp_buy.html" style="margin-top:12px;display:block;text-align:center;text-decoration:none">' + K.buyAI[i] + '</a></div>';

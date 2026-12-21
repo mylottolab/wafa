@@ -25,8 +25,9 @@
 <script src="aliascall_store.js?v=20261117"></script>
 <script src="aliascall_web_pay.js?v=20261117"></script>
 <script src="dt_pay.js?v=20261211a"></script>
-<script src="dt_call.js?v=20261212a"></script>
+<script src="dt_call.js?v=20261222a"></script>
 <script src="dt_phone.js?v=20261212a"></script>
+<script src="dt_coin.js?v=20261222a"></script>   <!-- 🪙 2026-12-22 공중전화 동전(가상) -->
 <script src="dm_cloud.js?v=20261211c"></script>
 <link rel="stylesheet" href="dt_phone.css?v=20261212a">
 <style>
@@ -200,6 +201,7 @@ label.ck{ display:flex !important; flex-direction:row !important; gap:8px; align
 (function(){
 var $ = DT.$, esc = DT.esc;
 var ROOM = new URLSearchParams(location.search).get('r');
+try { if (ROOM && window.DTCoin) DTCoin.init(ROOM); } catch (e) {}   // 🪙 공중전화 동전
 if (!ROOM) { location.replace('./'); return; }
 var R = null, ME = null, MSGS = [], FIRST = null, LAST = 0, READS = [], URLS = {}, busy = false, poll = null, CH = null, LIVE = false;
 var replyTo = null, editing = null, TTL = null;
@@ -761,6 +763,7 @@ setInterval(function(){ if (!document.hidden && R) loadLog(); }, 60000);
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && R) loadLog(); });
 function extOf(uid){ if (!PB) return null; var x = (PB.list || []).filter(function(b){ return b.uid === uid; })[0]; return x ? x.ext : null; }
 async function callTo(uid, video, nick){
+  if (window.DTCoin && DTCoin.coins() === 0) return DTCoin.short();   // 🪙 동전이 없으면 먼저 받기 · 부탁하기
   try { var c = await DT.rpc('dt_call_check', { p_room: ROOM, p_to: uid, p_video: !!video }); if (!c.ok) return callErr(c.error);
     var ex = extOf(uid), go = function(v){ DTCall.call({ room: ROOM, to: uid, video: v, who: (ex ? '☎ ' + ex + ' · ' : '') + nick }); };
     if (video) vWarn(nick, c.left, go); else go(false);
@@ -802,11 +805,13 @@ async function card(uid){
     (c.call_ok ? '' : '<p class="hint">이분은 이 방에서 통화 받기를 꺼 두었어요.</p>') +
     '<button class="btn g" type="button" data-a="dm"' + ((c.dm_ok || th) && !off ? '' : ' disabled') + '>' + dmLabel + '</button>' + (c.dm_ok || th ? '' : '<p class="hint">이분은 쪽지 받기를 꺼 두었어요.</p>') +
     '<p class="hint">번호는 서로 보이지 않아요. 통화는 방 통화 시간에서 써요(음성 ' + c.voice_left + '분 · 영상 ' + c.video_left + '분 남음).</p>' +
+    '<button class="btn g" type="button" data-a="coin"' + (off ? ' disabled' : '') + '>🪙 공중전화 동전 주기</button>' +
     '<div class="row"><button class="btn g" type="button" data-a="gal">🖼 갤러리</button><button class="btn g" type="button" data-a="block">' + (c.blocked ? '차단 풀기' : '🚫 차단') + '</button><button class="btn g" type="button" data-a="report" style="color:var(--red)">🚩 신고</button></div>'));
   s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = async function(){
     if (b.disabled) return; var a = b.getAttribute('data-a');
     try {
       if (a === 'gal') return gal(uid);
+      if (a === 'coin') { s.close(); return window.DTCoin && DTCoin.give(uid, c.nick); }   // 🪙
       if (a === 'call' || a === 'vcall') { s.close(); return callTo(uid, a === 'vcall', c.nick); }
       if (a === 'dm') { s.close(); if (th) return DMCloud.openThread(th.id); return DMCloud.compose(uid, c.nick, DT.av(c.nick, c.color, 54, c.avatar)); }   // ☁️ 구름 쪽지
       if (a === 'block') { await DT.rpc('dt_block', { p_user: uid, p_on: !c.blocked }); s.close(); await loadRoom(); reloadShown(); return DT.toast(c.blocked ? '차단을 풀었어요.' : '차단했어요. 글 · 통화 · 쪽지가 모두 막혀요.'); }

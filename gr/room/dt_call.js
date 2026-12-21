@@ -179,7 +179,7 @@
   var ERRS = { call_plan: '이용 기간이 남아 있는 방에서 통화할 수 있어요.', call_used_up: '이 방의 통화 시간을 다 썼어요. 메뉴(☰) → 통화에서 보충하거나 1년 연장을 하면 더해져요.',
     call_off: '이분은 지금 통화를 받지 않아요. 쪽지를 보내 보세요.',
     line_busy: '지금 다른 통화 중이에요. 잠시 뒤 다시 걸어 주세요.', too_many: '잠시 뒤에 다시 걸어 주세요.', dm_blocked: '통화할 수 없는 사람이에요.',
-    not_member: '방에 들어간 뒤 걸 수 있어요.', not_found: '받을 사람을 찾지 못했어요.', self: '나에게는 걸 수 없어요.' };
+    not_member: '방에 들어간 뒤 걸 수 있어요.', no_coin: '🪙 공중전화 동전이 모자라요. ☎ 공중전화 → 🪙 동전에서 받을 수 있어요.', not_found: '받을 사람을 찾지 못했어요.', self: '나에게는 걸 수 없어요.' };
 
   /* ── 걸기 ── */
   async function call(a){
@@ -189,9 +189,12 @@
     o.view.state('마이크를 준비하는 중…');
     var E = Engine(o), ring = null, gotReady = false, offerSdp = null, offerIv = null;
     o.onEnd = function(){ busy = false; };
+    /* 🪙 2026-12-22 공중전화 동전: 연결되면 짤랑 · 3분마다 뚜— (dt_coin.js) */
+    var lv0 = o.view.live; o.view.live = function(){ lv0.apply(this, arguments); try { window.DTCoin && DTCoin.callLive(E); } catch (e) {} };
     o.view.buttons([{ icon: '✕', label: '취소', cls: 'kend', on: function(){ E.end('me'); } }]);
     try { await E.media(); } catch (e) { o.view.close(); busy = false; D.toast(micError(o, e)); return; }
-    var r; try { r = await D.rpc('dt_call_start', { p_room: a.room, p_to: a.to, p_video: o.video }); } catch (e) { r = { ok: false, error: D.errText(e) }; }
+    var r; try { r = await D.rpc('dt_call_start', { p_room: a.room, p_to: a.to, p_video: o.video }); } catch (e) { r = { ok: false, error: /no_coin/.test(String(e && e.message)) ? 'no_coin' : D.errText(e) }; }
+    if (r && r.error === 'no_coin') { E.ended = true; E.local.getTracks().forEach(function(t){ t.stop(); }); o.view.close(); busy = false; if (window.DTCoin) DTCoin.short(); else D.toast('🪙 공중전화 동전이 모자라요.'); return; }
     if (E.ended) return;
     if (!r || !r.ok) { E.local.getTracks().forEach(function(t){ t.stop(); }); o.view.close(); busy = false; D.toast(ERRS[r && r.error] || D.errText((r && r.error) || 'fail')); return; }
     o.call = r.call; o.maxMin = r.max_min || 30; if (r.who) o.view.el.querySelector('.kwho').textContent = r.who;
