@@ -1,0 +1,21 @@
+{
+ "name": "단톡방 DanTokBang",
+ "short_name": "단톡방",
+ "start_url": "/",
+ "display": "standalone",
+ "background_color": "#1D3B5C",
+ "theme_color": "#1D3B5C",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "icon_192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon_512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

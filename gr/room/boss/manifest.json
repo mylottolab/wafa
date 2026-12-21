@@ -1,0 +1,22 @@
+{
+ "name": "BOSS공화국",
+ "short_name": "BOSS공화국",
+ "start_url": "/boss/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#141210",
+ "theme_color": "#141210",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "icon_192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon_512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

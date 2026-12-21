@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>와파 단톡방 안내</title>
+<meta name="theme-color" content="#0F6E68">
+<link rel="stylesheet" href="wafa.css?v=20261214c">
+<script src="alias_config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="alias_common.js?v=20261214b"></script>
+<script src="wafa.js?v=20261214b"></script>
+<style>
+.ri h2{margin:0 0 8px;font-size:18px}
+.ri ul{margin:6px 0 0;padding-left:20px;line-height:1.6}
+.ri li{margin:3px 0}
+.ri table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+.ri td{padding:9px 6px;border-top:1px solid rgba(128,128,128,.25);vertical-align:top}
+.ri td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.ri .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:800;background:rgba(20,184,166,.18);color:#14b8a6;margin-left:6px;vertical-align:2px}
+.ri .say{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1.5px dashed rgba(245,165,36,.7);font-weight:800}
+.ri .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.ri .two div{border:1px solid rgba(128,128,128,.3);border-radius:14px;padding:12px}
+.ri .two b{display:block;font-size:15px;margin-bottom:4px}
+.ri ol{margin:6px 0 0;padding-left:22px;line-height:1.6}
+</style>
+</head>
+<body>
+<!-- 💬 와파 단톡방 안내 (2026-12-22)
+     ① 무엇인지 ② 몇 개 · 몇 명 ③ 요금 1: 방 이용료 ④ 요금 2: 🌐 AI 번역(선택) ⑤ 둘 다 쓰면 ⑥ #pay 결제 안내
+     와파 첫 화면 「단톡방」 타일 · 단톡방 목록 위 안내 띠 · 사용설명서에서 이리로 옵니다. -->
+<div class="wf ri">
+  <div class="wf-top"></div>
+  <div id="v"></div>
+</div>
+<script>
+(function(){
+  var en = !!(window.WF && WF.en);
+  WF.header(en ? 'WAFA group rooms' : '와파 단톡방 안내', 'wafa_start.html');
+  var K = {
+    what: ['💬 단톡방이란', '💬 What a group room is'],
+    whatL: [['와파 안에서 여러 사람이 함께 쓰는 대화방입니다. 초대 코드나 링크로 사람을 부릅니다.', '서로 전화번호가 보이지 않습니다. 방에서 쓰는 이름(닉네임)만 보입니다.', '글 · 사진 · 파일, 방 안 음성 · 영상 통화를 쓸 수 있습니다.'],
+            ['A chat room many people share inside WAFA. Invite people with a code or link.', 'Nobody sees anyone\'s phone number — only the nickname used in the room.', 'Messages, photos, files and in-room voice and video calls.']],
+    size: ['👥 몇 개 · 몇 명', '👥 How many'],
+    sizeL: [['한 사람이 열어 둘 수 있는 방: <b>5개까지</b> (방을 닫으면 그만큼 새로 열 수 있어요)', '방 하나에 들어올 수 있는 사람: <b>300명까지</b>', '방에 들어오는 사람은 따로 내는 돈이 없습니다.'],
+            ['Rooms one person can keep open: <b>up to 5</b> (close one to open another)', 'People in one room: <b>up to 300</b>', 'Joining a room is free for members.']],
+    fee1: ['① 방 이용료', '① Room fee'],
+    fee1L: [['처음 만든 방 하나는 <b>7일 체험</b>(한 사람당 한 번)', '그 뒤에는 <b>방마다 1년 이용권</b>을 사면 열립니다. 자동 결제는 없습니다.', '<b>방장뿐 아니라 방 사람 누구나</b> 이용권을 사서 방을 이어 갈 수 있습니다.', '기간이 끝나면 이용권을 살 때까지 새 글 · 통화가 멈춥니다. 지난 대화는 남아 있습니다.'],
+            ['Your first room has a <b>7-day trial</b> (once per person).', 'After that, each room opens with a <b>1-year room pass</b>. No automatic renewal.', '<b>Anyone in the room</b>, not just the owner, can buy the pass to keep it going.', 'When the period ends, new messages and calls pause until a pass is bought. Past chats stay.']],
+    fee1T: [[['방 이용권 1년', '9,900원'], ['방 저장 공간 +10GB · 1년 (선택)', '7,900원'], ['방 음성 통화 +300분 (선택)', '3,300원'], ['방 영상 통화 +100분 (선택)', '3,300원']],
+            [['Room pass · 1 year', '₩9,900'], ['Room storage +10GB · 1 year (optional)', '₩7,900'], ['Room voice calls +300 min (optional)', '₩3,300'], ['Room video calls +100 min (optional)', '₩3,300']]],
+    fee2: ['② 🌐 AI 번역 (선택)', '② 🌐 AI translation (optional)'],
+    soon: ['곧 열려요', 'Coming soon'],
+    fee2L: [['단톡방 글을 <b>내가 고른 언어로 번역</b>해 보여 줍니다. 켜고 끄는 것은 <b>각자</b> 정합니다.', '와파 요금제에는 AI 번역이 들어 있지 않아, 별도의 상품인 <b>「AI 통역 시간」</b>을 구매하셔야 합니다. 번역할 때 이 시간에서 차감됩니다.', '번역을 켜지 않은 분은 아무 돈도 들지 않습니다.'],
+            ['Shows the room\'s messages <b>in the language you choose</b>. <b>Each person</b> turns it on or off.', 'WAFA plans don\'t include AI translation, so it uses the separate <b>“AI interpreting time”</b> product. Time is deducted as messages are translated.', 'If you don\'t turn it on, it costs you nothing.']],
+    order: ['번역 시간은 이 순서로 씁니다', 'Translation time is used in this order'],
+    orderL: [['<b>내 AI 통역 시간</b>에서 먼저', '내 시간이 없으면 <b>「이 방 번역 지원 시간」</b>에서', '둘 다 비면 원문 그대로 보이고 이렇게 알려 드립니다:'],
+             ['From <b>your own AI interpreting time</b> first', 'If you have none, from <b>this room\'s “translation support time”</b>', 'If both are empty, messages show as written and you\'ll see:']],
+    empty: ['「번역 서비스가 소진되었어요, 충전해 주세요 · 채우기」', '“Translation time is used up. Please top up · Top up”'],
+    help: ['현장에서 바로 내기 어려울 때', 'When someone can\'t pay right away'],
+    helpL: [['<b>방장 · 방 사람 · 방 밖의 다른 분(제3자)</b> 누구나 자기 AI 통역 시간을 「이 방 번역 지원 시간」에 넣어 줄 수 있습니다. 예: 회사가 직원 모임방에, 가이드가 여행 모임방에.', '넣어 준 시간은 <b>그 방에서만</b> 쓰이고, 누가 얼마 넣었는지 · 얼마 남았는지 방 안에서 보입니다.'],
+            ['<b>The owner, anyone in the room, or someone outside it</b> can add their own AI interpreting time to the room\'s “translation support time” — e.g. a company for a staff room, a guide for a tour group.', 'Added time is used <b>only in that room</b>, and the room shows who added how much and what\'s left.']],
+    both: ['③ 둘 다 쓰려면', '③ Using both'],
+    bothD: ['단톡방과 AI 번역을 함께 쓰시려면 상품 두 가지를 따로 사셔야 합니다.', 'To use rooms and AI translation together, you buy two separate products.'],
+    b1: [['방 이용권', '방마다 1년 · 방 사람 누구나 결제'], ['Room pass', 'Per room · 1 year · anyone in the room can pay']],
+    b2: [['AI 통역 시간', '번역을 켠 사람 · 또는 지원해 주는 분'], ['AI interpreting time', 'Whoever turns translation on, or a supporter']],
+    buyAI: ['AI 통역 시간 보기', 'See AI interpreting time'],
+    pay: ['💳 결제 안내', '💳 Paying'],
+    payL: [['와파 앱 안에서 방 이용권을 사는 기능은 <b>준비 중</b>입니다. 열리면 이 화면과 단톡방 ☰ 메뉴에서 바로 사실 수 있어요.', '그 전까지는 처음 만든 방의 7일 체험을 쓰실 수 있습니다.'],
+            ['Buying room passes inside the WAFA app is <b>being prepared</b>. Once it opens you can buy from here and from the room\'s ☰ menu.', 'Until then you can use the 7-day trial of your first room.']],
+    go: ['💬 단톡방 열기', '💬 Open group rooms'],
+  };
+  var i = en ? 1 : 0;
+  function ul(a){ return '<ul>' + a.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>'; }
+  function ol(a){ return '<ol>' + a.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ol>'; }
+  var h = '';
+  h += '<div class="card"><h2>' + K.what[i] + '</h2>' + ul(K.whatL[i]) + '</div>';
+  h += '<div class="card"><h2>' + K.size[i] + '</h2>' + ul(K.sizeL[i]) + '</div>';
+  h += '<div class="card"><h2>' + K.fee1[i] + '</h2>' + ul(K.fee1L[i]) + '<table>' + K.fee1T[i].map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table></div>';
+  h += '<div class="card" id="ai"><h2>' + K.fee2[i] + '<span class="tag">' + K.soon[i] + '</span></h2>' + ul(K.fee2L[i]) +
+       '<h3 style="margin:14px 0 2px;font-size:15px">' + K.order[i] + '</h3>' + ol(K.orderL[i]) + '<p class="say">' + K.empty[i] + '</p>' +
+       '<h3 style="margin:14px 0 2px;font-size:15px">' + K.help[i] + '</h3>' + ul(K.helpL[i]) + '</div>';
+  h += '<div class="card"><h2>' + K.both[i] + '</h2><p class="muted" style="margin:0">' + K.bothD[i] + '</p><div class="two">' +
+       '<div><b>' + K.b1[i][0] + '</b><span class="muted">' + K.b1[i][1] + '</span></div><div><b>' + K.b2[i][0] + '</b><span class="muted">' + K.b2[i][1] + '</span></div></div>' +
+       '<a class="btn ghost" href="interp_buy.html" style="margin-top:12px;display:block;text-align:center;text-decoration:none">' + K.buyAI[i] + '</a></div>';
+  h += '<div class="card" id="pay"><h2>' + K.pay[i] + '</h2>' + ul(K.payL[i]) + '</div>';
+  h += '<a class="btn" href="wafa_garim.html?go=room" style="display:block;text-align:center;text-decoration:none;margin:6px 0 24px">' + K.go[i] + '</a>';
+  document.getElementById('v').innerHTML = h;
+  if (location.hash) { var t = document.querySelector(location.hash); if (t) setTimeout(function(){ t.scrollIntoView({ block: 'start' }); }, 50); }
+})();
+</script>
+</body>
+</html>

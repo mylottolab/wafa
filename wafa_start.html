@@ -64,6 +64,8 @@
   var privTile = '<a class="tile' + (main === 'private' ? ' main' : '') + '" href="alias_contacts.html"><span class="ic">💬</span><b>' + WF.t('privN').replace('💬 ', '') +
                  (main === 'private' ? ' · ' + WF.t('mainTag') : '') + '</b><span>' + WF.t('contactsD') + '</span></a>';
   var tiles = (main === 'open' ? openTile + privTile : privTile + openTile) +
+    /* 💬 2026-12-22 단톡방 — 가림 서버 단톡방을 와파 계정으로 (한 사람 5개 · 방 300명 · 방 이용권 · AI 번역 선택) */
+    '<a class="tile" href="wafa_garim.html?go=room"><span class="ic">👥</span><b>' + (WF.en ? 'Group rooms' : '단톡방') + ' <span style="font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;background:#0f766e;color:#fff;vertical-align:2px">NEW</span></b><span>' + (WF.en ? 'Up to 5 rooms · 300 people each' : '방 5개까지 · 방마다 300명') + '</span></a>' +
     '<a class="tile" href="wafa_dial.html"><span class="ic">☎️</span><b>' + WF.t('dialN').replace('☎️ ', '') + '</b><span>' + WF.t('dialD') + '</span></a>' +
     '<a class="tile" href="wafa_plan.html"><span class="ic">💳</span><b>' + WF.t('planN').replace('💳 ', '') + '</b><span>' + WF.t('planD') + '</span></a>' +
     '<a class="tile" href="wafa_usage.html"><span class="ic">📊</span><b>' + WF.t('usageN').replace('📊 ', '') + '</b><span>' + WF.t('usageD') + '</span></a>' +

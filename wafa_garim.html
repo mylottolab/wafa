@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1726">
+<link rel="stylesheet" href="wafa.css?v=20261214c">
+<script src="alias_config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<title>와파 · 단톡방</title>
+</head>
+<body>
+<!-- 🔗 2026-12-22 와파 → 단톡방(가림 서버) 다리 (폰플러스원 다리를 본뜸)
+     wafa_garim.html?go=room[&to=gr/room/…]
+     ① 와파 로그인으로 확인서(wafa-garim-ticket, 부름 서버) ② 가림 짝 계정 로그인(wafa-garim-login, 가림 서버)
+     ③ 가림 로그인을 이 기기에 저장 ④ 가림 프로필이 없으면 만들기 ⑤ 단톡방 화면으로 -->
+<main class="wf" style="min-height:70vh;justify-content:center;align-items:center;text-align:center">
+  <div style="font-size:40px" id="ic">⏳</div>
+  <p id="msg" style="margin:0;font-weight:700">연결하고 있어요…</p>
+  <p id="sub" class="muted" style="margin:0;opacity:.7"></p>
+  <div id="act" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div>
+</main>
+<script>
+(async function () {
+  'use strict';
+  var EN = /^en/.test((function () { try { return localStorage.getItem('alias_lang_v1') || ''; } catch (e) { return ''; } })());
+  var T = EN
+    ? { wait: 'Connecting…', fail: 'Could not connect.', retry: 'Try again', home: 'Home', login: 'Please sign in first.', net: 'Check your internet connection.' }
+    : { wait: '연결하고 있어요…', fail: '연결하지 못했어요.', retry: '다시 해 보기', home: '홈으로', login: '먼저 로그인해 주세요.', net: '인터넷 연결을 확인해 주세요.' };
+  var $ = function (i) { return document.getElementById(i); };
+  $('msg').textContent = T.wait;
+  var GURL = 'https://qmwaraittiurkynszjts.supabase.co';
+  var GANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFtd2FyYWl0dGl1cmt5bnN6anRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3ODQ5OTUsImV4cCI6MjEwMjM2MDk5NX0.9Qr2vFzDCSKS54N6C5QN44BvCzIPTMQyVz7nX3GqT9Y';
+  var ENTRY = { room: 'gr/room/index.html' };
+  var q = new URLSearchParams(location.search), go = q.get('go'), to = q.get('to') || '';
+  if (!ENTRY[go]) { location.replace('wafa_start.html'); return; }
+  if (to.indexOf('gr/' + go + '/') !== 0 || /\/\/|:|\.\./.test(to)) to = ENTRY[go];
+  var GKEY = 'dantok-auth';
+
+  function fail(why) {
+    $('ic').textContent = '⚠️'; $('msg').textContent = T.fail; $('sub').textContent = why || '';
+    $('act').innerHTML = '<button class="btn" type="button" id="re">' + T.retry + '</button><a class="btn ghost" href="wafa_start.html" style="text-decoration:none;display:flex;align-items:center;justify-content:center;margin-top:8px">' + T.home + '</a>';
+    $('re').onclick = function () { location.reload(); };
+  }
+  try {
+    var B = window.supabase.createClient(AL.SUPABASE_URL, AL.SUPABASE_ANON);
+    var bs = (await B.auth.getSession()).data.session;
+    if (!bs) { location.replace('wafa_start.html'); return; }
+
+    // ① 확인서
+    var tk = await B.functions.invoke('wafa-garim-ticket', { body: {} });
+    if (tk.error || !tk.data || !tk.data.ticket) { console.warn('[wafa-garim] ticket', tk.error); return fail(T.net); }
+
+    // ② 가림 짝 계정 로그인
+    var r = await fetch(GURL + '/functions/v1/wafa-garim-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: GANON, Authorization: 'Bearer ' + GANON },
+      body: JSON.stringify({ ticket: tk.data.ticket }),
+    });
+    var j = await r.json().catch(function () { return {}; });
+    if (!j.ok || !j.access_token) { console.warn('[wafa-garim] login', r.status, j); return fail(T.net); }
+
+    // ③ 이 기기에 가림 로그인 저장 (해당 화면이 쓰는 칸에)
+    var G = window.supabase.createClient(GURL, GANON, { auth: { persistSession: true, autoRefreshToken: false, storageKey: GKEY } });
+    var ss = await G.auth.setSession({ access_token: j.access_token, refresh_token: j.refresh_token });
+    if (ss.error || !ss.data.session) { console.warn('[wafa-garim] setSession', ss.error); return fail(); }
+    var gu = ss.data.session.user;
+
+    // ④ 가림 프로필 (가림콜 · 바로카 · 단골창구가 닉네임을 여기서 읽음)
+    try {
+      var pf = await G.from('profiles').select('id').eq('id', gu.id).maybeSingle();
+      if (!pf.data) {
+        var md = bs.user.user_metadata || {};
+        var base = String(md.nickname || md.nick || (EN ? 'WAFA' : '와파')).slice(0, 16);
+        var nick = base, ins;
+        for (var i = 0; i < 3; i++) {
+          ins = await G.from('profiles').insert({ id: gu.id, nickname: nick, country_code: 'KR', preferred_lang: EN ? 'en' : 'ko', is_guest: true });
+          if (!ins.error) break;
+          nick = base + (Math.floor(Math.random() * 9000) + 1000);
+        }
+        if (ins && ins.error) console.warn('[wafa-garim] profiles', ins.error.message);
+      }
+    } catch (e) { console.warn('[wafa-garim] profiles', e); }
+
+    try {
+      localStorage.setItem('wafa_garim_for:' + GKEY, bs.user.id);
+      localStorage.setItem('wafa_garim_at:' + GKEY, String(Date.now()));
+    } catch (e) {}
+    location.replace(to);
+  } catch (e) {
+    console.warn('[wafa-garim]', e);
+    fail(T.net);
+  }
+})();
+</script>
+</body>
+</html>

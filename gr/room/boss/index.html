@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script src="../../../wafa_garim_in.js?v=20261222a"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var _t=localStorage.getItem("dt_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
+<title>BOSS공화국 — 니 맘대로 단톡방</title>
+<meta name="description" content="보스 맘대로 정하는 단톡방. 국호 · 직책 · 포고령 · 말투까지 보스가 정하고, 맘에 안 들면 국민이 탄핵!">
+<meta name="theme-color" content="#141210">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon_192.png"><link rel="apple-touch-icon" href="icon_512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="../dt.css?v=20261117d">
+<link rel="stylesheet" href="../rep_home.css?v=20261207b">
+<style>
+:root{ --rp:#C9962B; --rpon:#1A1205; --rp2:#141210; --rp2on:#F3E3B5; --rpsoft:#F4E9CC; --rpbg:#141210; --rpink:#F3E3B5; --rpfont:'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; --bg:#F6F2E8; --tint:#ECE4D0; --line:#E0D6BF; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --rp:#E0B04A; --rpon:#1A1205; --rp2:#F3E3B5; --rp2on:#141210; --rpsoft:#2E2615; --rpbg:#0B0A08; --rpink:#F3E3B5; --bg:#12100C; --card:#1C1912; --tint:#221D14; --line:#352D1E; color-scheme:dark; } }
+:root[data-theme="dark"]{ --rp:#E0B04A; --rpon:#1A1205; --rp2:#F3E3B5; --rp2on:#141210; --rpsoft:#2E2615; --rpbg:#0B0A08; --rpink:#F3E3B5; --bg:#12100C; --card:#1C1912; --tint:#221D14; --line:#352D1E; color-scheme:dark; }
+.hero{ border:2px solid #C9962B; }
+.hero::after{ content:"♛"; position:absolute; right:10px; top:-8px; font-size:110px; line-height:1; color:rgba(201,150,43,.18); pointer-events:none; }
+.hero .ttl{ color:#E0B04A; }
+.seal{ align-self:flex-start; margin-top:8px; display:inline-flex; gap:6px; align-items:center; background:#C9962B; color:#1A1205; border-radius:999px; padding:5px 12px; font-weight:900; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><span class="logo">👑 BOSS공화국</span><span class="sp" style="flex:1"></span><span id="themeHere"></span></div>
+  <div id="dtStore" hidden></div>
+  <section class="card joincard" id="join" hidden></section>
+
+  <section class="hero">
+    <span class="sub">니 맘대로 단톡방</span>
+    <h1 class="ttl">BOSS공화국</h1>
+    <p>국호 · 직책 · 포고령 · 말투까지 <b>보스 맘대로</b>. 단, 맘에 안 들면 국민이 <b>탄핵</b>할 수 있어요.</p>
+    <span class="seal">♛ 오늘부터 내가 보스</span>
+  </section>
+
+  <section class="card">
+    <h2>👑 내 나라</h2>
+    <div id="rooms"><p class="hint">불러오는 중…</p></div>
+  </section>
+  <div class="row">
+    <button class="btn sun" id="bNew" type="button">＋ 나라 세우기</button>
+    <button class="btn main2" id="bCode" type="button">🔑 초대 코드로 입국</button>
+  </div>
+
+  <section class="rules" id="intro">
+    <div><span class="e">🏛</span><span><b>건국</b>방을 만든 사람이 보스. 국호와 국기를 정해요.</span></div>
+    <div><span class="e">🎖</span><span><b>임명장</b>간식부 장관 · 분위기 담당관 … 직책은 보스가 맘대로.</span></div>
+    <div><span class="e">📜</span><span><b>포고령 · 관보</b>「금요일은 치킨의 날」 같은 법을 선포하고 관보에 쌓아요.</span></div>
+    <div><span class="e">🗣</span><span><b>말투 명령</b>오늘은 반말, 회의 땐 존댓말 — 말투도 보스가 정해요. 어기면 딱지!</span></div>
+    <div><span class="e">⚖</span><span><b>탄핵</b>국민 누구나 탄핵안을 낼 수 있어요. 과반 찬성이면 발의자가 새 보스!</span></div>
+    <div><span class="e">🛡</span><span><b>망명 · 신고 · 차단은 자유</b>보스도 이것만은 막을 수 없어요. 실제 정치인 · 정당 이름은 쓸 수 없어요.</span></div>
+  </section>
+
+  <a class="btn main2" href="guide.html" style="text-decoration:none">📘 이용 안내 — 실제 대화 예시로 보기</a>
+  <button class="linkbtn" id="bRestore" type="button">📲 다른 휴대폰에서 쓰던 방 가져오기</button>
+  <p class="foot"><a href="../terms.html">이용약관</a> · <a href="../privacy.html">개인정보처리방침</a> · <a href="../delete.html">계정 삭제</a><br>만 14세 이상 이용 · 위브앱솔루션 · 대표 이미화 · 사업자등록번호 206-08-71754 · weapps.kr@gmail.com</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../dt.js?v=20261213s"></script>
+<script src="../dt_call.js?v=20261212a"></script>
+<script>
+window.REP = { kind: 'boss', icon: '🏛', ownerIcon: '👑', ownerWord: '보스', empty: '아직 나라가 없어요. 직접 세우거나 초대 코드로 입국하세요!',
+  newTitle: '👑 나라 세우기', roomLabel: '방 이름', roomPh: '예) 우리 동아리 · 3반 · 주말 등산팀', nickPh: '예) 대장 · 총무 · 막내',
+  newHint: '방을 만든 사람이 보스예요. 들어가서 위 띠의 「🏛 나라」로 국호 · 국기를 정하고 건국을 선포하세요.', newGo: '👑 세우기',
+  joinLine: '지금 국민 {n}명이 있어요.', joinGo: '입국하기',
+  appstore: 'https://apps.apple.com/kr/app/id6843042565', play: 'https://play.google.com/store/apps/details?id=com.weaveapp.bossrepublic' };   // 🔴 앱 받기 단추: App Store · Google Play 주소를 넣으면 웹에서만 보여요
+</script>
+<script src="../rep_home.js?v=20261208e"></script>
+</body>
+</html>

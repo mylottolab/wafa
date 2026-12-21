@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script src="../../wafa_garim_in.js?v=20261222a"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var _t=localStorage.getItem("dt_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
+<title>쪽지함 — 단톡방</title>
+<meta name="theme-color" content="#1D3B5C">
+<link rel="icon" href="icon_192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<!-- ✉️ 단톡방 · 야자 · BOSS 쪽지: 같은 방 사람끼리 둘만 보는 글. 첫 쪽지는 받은 사람이 수락해야 열림 · 돈 말 주의 · 신고 · 차단.
+     dm.html = 쪽지함, dm.html?t=대화번호 = 그 대화. 서버: 53_dantok_calls.sql · 2026-12-11 -->
+<link rel="stylesheet" href="dt.css?v=20261117d">
+<link rel="stylesheet" href="dt_phone.css?v=20261212a">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="dt.js?v=20261213s"></script>
+<script src="dt_call.js?v=20261212a"></script>
+<style>
+body{ display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; background:var(--bg); }
+.hd{ position:sticky; top:0; z-index:20; background:var(--navy); color:#fff; padding:calc(env(safe-area-inset-top, 0px) + 8px) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)); display:flex; align-items:center; gap:8px; }
+.hd a, .hd button{ flex:none; width:40px; height:40px; border-radius:50%; border:none; background:rgba(255,255,255,.12); color:#fff; font-size:19px; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; cursor:pointer; padding:0; }
+.hd .tt{ flex:1; min-width:0; } .hd .tt b{ display:block; font-size:17.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .hd .tt small{ opacity:.85; font-size:13px; }
+.wrap{ max-width:620px; width:100%; margin:0 auto; flex:1; display:flex; flex-direction:column; }
+.th{ display:flex; gap:12px; align-items:center; padding:12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); border-bottom:1px solid var(--line); text-decoration:none; color:var(--ink); background:var(--card); }
+.th .mid{ flex:1; min-width:0; } .th .nm{ font-weight:800; font-size:16px; } .th .nm small{ font-weight:600; color:var(--sub); font-size:12.5px; }
+.th .lt{ font-size:13.5px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cnt{ flex:none; min-width:22px; height:22px; border-radius:11px; background:#E05252; color:#fff; font-size:12px; font-weight:900; display:inline-flex; align-items:center; justify-content:center; padding:0 6px; }
+.chat{ flex:1; padding:12px 14px; display:flex; flex-direction:column; gap:6px; }
+.bb{ max-width:78%; padding:9px 12px; border-radius:4px 16px 16px 16px; background:var(--their); border:1px solid var(--line); font-size:16px; white-space:pre-wrap; overflow-wrap:anywhere; align-self:flex-start; color:var(--ink); }
+.bb.me{ align-self:flex-end; background:var(--mine); color:var(--mineInk); border-color:transparent; border-radius:16px 4px 16px 16px; }
+.tm{ font-size:11px; color:var(--sub); } .tm.me{ align-self:flex-end; }
+.warnl{ font-size:12px; font-weight:800; color:var(--red); }
+.note{ background:var(--warnbg); color:var(--warn); border-radius:12px; padding:9px 12px; font-size:13.5px; line-height:1.5; }
+.gate{ margin:12px 14px; }
+.cmp{ position:sticky; bottom:0; background:var(--card); border-top:1.5px solid var(--line); padding:8px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left)); display:flex; align-items:flex-end; gap:6px; }
+.cmp textarea{ flex:1; min-height:46px; max-height:130px; resize:none; border-radius:22px; padding:11px 14px; line-height:1.45; }
+.cmp button{ flex:none; width:46px; height:46px; border-radius:50%; border:none; background:var(--navy); color:#fff; font-size:19px; cursor:pointer; }
+.empty{ text-align:center; color:var(--sub); font-size:15px; padding:36px 16px; line-height:1.6; }
+.opt{ display:flex; align-items:center; min-height:48px; padding:0 4px; border:0; border-bottom:1px solid var(--line); background:none; font:inherit; font-size:16px; font-weight:700; color:var(--ink); cursor:pointer; width:100%; text-align:left; text-decoration:none; }
+.opt:last-child{ border-bottom:0; }
+</style>
+</head>
+<body>
+<header class="hd">
+  <a id="back" href="./" aria-label="뒤로">‹</a>
+  <div class="tt"><b id="title">✉️ 쪽지함</b><small id="sub">같은 방 사람과 둘만 보는 글</small></div>
+  <button type="button" id="call" aria-label="통화" hidden>📞</button>
+  <button type="button" id="more" aria-label="메뉴" hidden>⋯</button>
+</header>
+<div class="wrap">
+  <div id="list"></div>
+  <div id="gate" class="gate" hidden></div>
+  <div class="chat" id="chat" hidden aria-live="polite"></div>
+  <div class="cmp" id="bar" hidden>
+    <textarea id="txt" rows="1" maxlength="1000" placeholder="쪽지 보내기" aria-label="쪽지"></textarea>
+    <button type="button" id="send" aria-label="보내기">➤</button>
+  </div>
+</div>
+<script>
+(function(){
+  var D = DT, esc = D.esc, $ = D.$, T = +new URLSearchParams(location.search).get('t') || 0, TH = null, sig = '';
+  var KIND = { yaja: '🗣', boss: '👑' };
+  function notify(id){ try { D.sb.auth.getSession().then(function(x){ var s = x.data.session; if (!s) return;
+    fetch(D.URL0 + '/functions/v1/dantok-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: D.sb.supabaseKey, Authorization: 'Bearer ' + s.access_token }, body: JSON.stringify({ dm: id }) }).catch(function(){}); }); } catch (e) {} }
+  async function list(){
+    try {
+      var l = await D.rpc('dt_dm_list');
+      $('list').innerHTML = l.length ? l.map(function(x){
+        var st = x.state === 'pending' ? (x.starter_me ? '수락 기다리는 중' : '새 쪽지 · 수락하면 대화가 열려요') : x.state === 'declined' ? '상대가 거절했어요' : '';
+        return '<a class="th" href="dm.html?t=' + x.id + '">' + D.av(x.nick, x.color, 44, x.avatar) + '<div class="mid"><div class="nm">' + esc(x.nick) + (x.is_owner ? ' 👑' : '') +
+          ' <small>' + (x.ext ? '☎ ' + x.ext + ' · ' : '') + (KIND[x.kind] || '💬') + ' ' + esc(x.room_name) + '</small></div><div class="lt">' + esc(st || x.last || '') + '</div></div>' +
+          (x.unread ? '<span class="cnt">' + x.unread + '</span>' : '') + '</a>'; }).join('')
+        : '<div class="empty">아직 쪽지가 없어요.<br>방에서 사람의 동그란 얼굴을 누르면<br>통화하거나 쪽지를 보낼 수 있어요.</div>';
+    } catch (e) { $('list').innerHTML = '<div class="empty">' + esc(D.errText(e)) + '</div>'; }
+  }
+  async function load(first){
+    try {
+      var r = await D.rpc('dt_dm_msgs', { p_thread: T });
+      if (!r.ok) { $('chat').hidden = false; $('chat').innerHTML = '<div class="empty">' + esc(D.errText(r.error)) + '</div>'; return; }
+      TH = r; $('title').textContent = r.nick + (r.is_owner ? ' 👑' : ''); $('sub').textContent = (r.ext ? '☎ ' + r.ext + ' · ' : '') + r.room_name + ' · 둘만 보는 쪽지';
+      $('back').href = 'room.html?r=' + r.room; $('more').hidden = false; $('call').hidden = !!r.blocked;
+      var s = r.state + ':' + r.msgs.map(function(m){ return m.id; }).join(',');
+      if (!first && s === sig) return; sig = s;
+      $('chat').hidden = false;
+      $('chat').innerHTML = '<div class="note">쪽지에서도 돈 · 계좌 이야기는 조심해 주세요. 입금을 요구하면 사기일 수 있어요. 이상하면 오른쪽 위 ⋯ 에서 신고 · 차단하세요.</div>' +
+        r.msgs.map(function(m){ return '<div class="bb' + (m.mine ? ' me' : '') + '">' + esc(m.body) + '</div>' + (m.warn ? '<div class="warnl" style="align-self:' + (m.mine ? 'flex-end' : 'flex-start') + '">⚠ 금전 요구는 사기일 수 있어요</div>' : '') +
+          '<div class="tm' + (m.mine ? ' me' : '') + '">' + D.hm(m.at) + '</div>'; }).join('');
+      var g = $('gate'); g.hidden = true; $('bar').hidden = true;
+      if (r.blocked) { g.hidden = false; g.innerHTML = '<div class="card"><b>차단한 분이에요</b><p>⋯ 에서 차단을 풀면 다시 쪽지를 주고받을 수 있어요.</p></div>'; }
+      else if (r.state === 'pending' && !r.starter_me) {
+        g.hidden = false; g.innerHTML = '<div class="card"><b>' + esc(r.nick) + '님이 쪽지를 보냈어요</b><p>수락하면 둘이 쪽지를 주고받을 수 있어요. 거절하면 상대는 더 보낼 수 없어요.</p><div class="row"><button class="btn sun" type="button" id="yes">수락</button><button class="btn g" type="button" id="no">거절</button></div></div>';
+        $('yes').onclick = function(){ answer(true); }; $('no').onclick = function(){ answer(false); };
+      } else if (r.state === 'pending') { g.hidden = false; g.innerHTML = '<div class="card"><b>수락을 기다리고 있어요</b><p>' + esc(r.nick) + '님이 수락하면 이어서 보낼 수 있어요.</p></div>'; }
+      else if (r.state === 'declined') { g.hidden = false; g.innerHTML = '<div class="card"><b>상대가 쪽지 대화를 거절했어요</b></div>'; }
+      else $('bar').hidden = false;
+      if (first) window.scrollTo(0, document.body.scrollHeight);
+    } catch (e) { D.toast(D.errText(e)); }
+  }
+  async function answer(y){ try { var r = await D.rpc('dt_dm_answer', { p_thread: T, p_accept: y }); if (!r.ok) return D.toast(D.errText(r.error)); D.toast(y ? '수락했어요.' : '거절했어요.'); load(true); } catch (e) { D.toast(D.errText(e)); } }
+  async function send(){
+    var t = $('txt').value.trim(); if (!t) return;
+    $('send').disabled = true;
+    try { var r = await D.rpc('dt_dm_reply', { p_thread: T, p_body: t }); if (!r.ok) return D.toast(D.errText(r.error));
+      $('txt').value = ''; $('txt').style.height = 'auto'; notify(r.id); load(false); if (r.warn) D.toast('돈 · 계좌 이야기는 조심해 주세요.');
+    } catch (e) { D.toast(D.errText(e)); } finally { $('send').disabled = false; }
+  }
+  $('send').onclick = send;
+  $('txt').addEventListener('input', function(){ this.style.height = 'auto'; this.style.height = Math.min(130, this.scrollHeight) + 'px'; });
+  $('call').onclick = async function(){
+    if (!TH) return;
+    try { var c = await D.rpc('dt_call_check', { p_room: TH.room, p_to: TH.uid, p_video: false }); if (!c.ok) return D.toast(DTCall.ERRS[c.error] || D.errText(c.error));
+      DTCall.call({ room: TH.room, to: TH.uid, video: false, who: (TH.ext ? '☎ ' + TH.ext + ' · ' : '') + TH.nick }); } catch (e) { D.toast(D.errText(e)); }
+  };
+  $('more').onclick = function(){
+    if (!TH) return;
+    var s = D.sheet('<h3>' + esc(TH.nick) + '님</h3><div class="card" style="padding:0 12px"><button class="opt" type="button" data-a="report" style="color:var(--red)">🚩 이 쪽지 대화 신고하기</button><button class="opt" type="button" data-a="block">' + (TH.blocked ? '차단 풀기' : '🚫 차단하기') + '</button><a class="opt" href="room.html?r=' + TH.room + '">💬 ' + esc(TH.room_name) + ' 방으로</a></div>');
+    s.el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = async function(){ var a = b.getAttribute('data-a'); s.close();
+      try {
+        if (a === 'report') { var r = await D.rpc('dt_report', { p_room: TH.room, p_msg: null, p_target: TH.uid, p_reason: '쪽지 신고 · 대화 ' + T }); return D.toast(r.ok ? '신고했어요. 운영팀이 살펴볼게요.' : D.errText(r.error)); }
+        await D.rpc('dt_block', { p_user: TH.uid, p_on: !TH.blocked }); D.toast(TH.blocked ? '차단을 풀었어요.' : '차단했어요.'); load(true);
+      } catch (e) { D.toast(D.errText(e)); } }; });
+  };
+  if (T) { $('list').hidden = true; load(true); setInterval(function(){ if (!document.hidden) load(false); }, 4000); } else list();
+})();
+</script>
+</body>
+</html>

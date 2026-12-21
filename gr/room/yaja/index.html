@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script src="../../../wafa_garim_in.js?v=20261222a"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var _t=localStorage.getItem("dt_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
+<title>야자타임공화국 — 야자타임단톡방</title>
+<meta name="description" content="나이 · 직급 없이 모두 반말하는 단톡방. 존댓말은 방장이 정한 「존댓말 타임」에만, 어기면 딱지!">
+<meta name="theme-color" content="#E8453C">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon_192.png"><link rel="apple-touch-icon" href="icon_512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap">
+<link rel="stylesheet" href="../dt.css?v=20261117d">
+<link rel="stylesheet" href="../rep_home.css?v=20261207b">
+<style>
+:root{ --rp:#E8453C; --rpon:#fff; --rp2:#1E1A17; --rp2on:#FFF7EC; --rpsoft:#FDE3DF; --rpbg:#E8453C; --rpink:#FFF7EC; --rpfont:'Black Han Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; --bg:#FFF7EC; --tint:#FBEBDD; --line:#EEDCCB; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --rp:#FF6B5F; --rpon:#1E0806; --rp2:#FFF7EC; --rp2on:#1E1A17; --rpsoft:#3A1C19; --rpbg:#B9322A; --rpink:#FFF7EC; --bg:#17120F; --card:#221A16; --tint:#2A201A; --line:#3A2D24; color-scheme:dark; } }
+:root[data-theme="dark"]{ --rp:#FF6B5F; --rpon:#1E0806; --rp2:#FFF7EC; --rp2on:#1E1A17; --rpsoft:#3A1C19; --rpbg:#B9322A; --rpink:#FFF7EC; --bg:#17120F; --card:#221A16; --tint:#2A201A; --line:#3A2D24; color-scheme:dark; }
+.hero::after{ content:"반말"; position:absolute; right:-6px; bottom:-10px; font-family:var(--rpfont); font-size:96px; line-height:1; color:rgba(255,247,236,.13); transform:rotate(-8deg); pointer-events:none; }
+.stamp{ align-self:flex-start; margin-top:8px; border:3px solid currentColor; border-radius:8px; padding:3px 10px; font-weight:900; font-size:13px; letter-spacing:.08em; transform:rotate(-4deg); }
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><span class="logo">🗣 야자타임공화국</span><span class="sp" style="flex:1"></span><span id="themeHere"></span></div>
+  <div id="dtStore" hidden></div>
+  <section class="card joincard" id="join" hidden></section>
+
+  <section class="hero">
+    <span class="sub">야자타임단톡방</span>
+    <h1 class="ttl">야자타임공화국</h1>
+    <p>나이 · 직급 · 학년 상관없이 <b>여기선 모두 반말</b>. 존댓말은 방장이 정한 「존댓말 타임」에만!</p>
+    <span class="stamp">🏷 존댓말 쓰면 딱지</span>
+  </section>
+
+  <section class="card">
+    <h2>🗣 내 공화국</h2>
+    <div id="rooms"><p class="hint">불러오는 중…</p></div>
+  </section>
+  <div class="row">
+    <button class="btn sun" id="bNew" type="button">＋ 공화국 세우기</button>
+    <button class="btn main2" id="bCode" type="button">🔑 초대 코드로 입국</button>
+  </div>
+
+  <section class="rules" id="intro">
+    <div><span class="e">🗣</span><span><b>기본은 반말</b>선배 · 후배 · 부장님도 여기선 반말. 별명만 보이고 나이 · 직급은 안 보여.</span></div>
+    <div><span class="e">🎩</span><span><b>존댓말 타임</b>방장이 가끔 시간을 정하면 그동안만 평소처럼 존댓말.</span></div>
+    <div><span class="e">🏷</span><span><b>딱지만 붙어</b>규칙과 다른 말투는 막지 않고 딱지만 붙여. 오늘의 적발판에서 누가 제일 많이 걸렸는지 봐!</span></div>
+    <div><span class="e">🪄</span><span><b>반말로 바꿔 보내기</b>존댓말이 습관이라면 AI가 반말로 바꿔 줘.</span></div>
+    <div><span class="e">🤝</span><span><b>뒤끝 금지 조약</b>여기서 한 반말로 밖에서 뒤끝 없기. 욕 · 비하는 안 돼. 신고 · 차단은 언제나.</span></div>
+  </section>
+
+  <a class="btn main2" href="guide.html" style="text-decoration:none">📘 이용 안내 — 실제 대화 예시로 보기</a>
+  <button class="linkbtn" id="bRestore" type="button">📲 다른 휴대폰에서 쓰던 방 가져오기</button>
+  <p class="foot"><a href="../terms.html">이용약관</a> · <a href="../privacy.html">개인정보처리방침</a> · <a href="../delete.html">계정 삭제</a><br>만 14세 이상 이용 · 위브앱솔루션 · 대표 이미화 · 사업자등록번호 206-08-71754 · weapps.kr@gmail.com</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../dt.js?v=20261213s"></script>
+<script src="../dt_call.js?v=20261212a"></script>
+<script>
+window.REP = { kind: 'yaja', icon: '🗣', ownerIcon: '🗣', ownerWord: '방장', empty: '아직 공화국이 없어. 하나 세우거나 초대 코드로 들어와!',
+  newTitle: '🗣 공화국 세우기', roomLabel: '공화국(방) 이름', roomPh: '예) 3반 야자타임 · 우리팀 반말방', nickPh: '예) 막내 · 김대리 말고 그냥 민수',
+  newHint: '방을 만들면 기본 말투가 「반말」이 돼. 메뉴 ☰ 또는 위 띠의 ⏱ 로 존댓말 타임을 정할 수 있어.', newGo: '🗣 세우기',
+  joinLine: '지금 {n}명이 있어. 여기선 모두 반말이야!', joinGo: '입국하기',
+  appstore: 'https://apps.apple.com/kr/app/id6843041684', play: 'https://play.google.com/store/apps/details?id=com.weaveapp.yajatime' };   // 🔴 앱 받기 단추: App Store · Google Play 주소를 넣으면 웹에서만 보여요
+</script>
+<script src="../rep_home.js?v=20261208e"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+ "name": "야자타임공화국",
+ "short_name": "야자타임공화국",
+ "start_url": "/yaja/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#E8453C",
+ "theme_color": "#E8453C",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "icon_192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon_512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
