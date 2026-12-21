@@ -83,14 +83,14 @@
       }
       if (!data.n) {   // 안 본 통화가 없으면 「위브 전화비서」 바로가기 (시험 계정)
         bar.classList.remove('urg'); bar.onclick = function () { location.href = SEC; };
-        bar.innerHTML = '<span class="ic">🤖</span><span class="tx"><b>' + esc(T('위브 전화비서', 'Weve phone secretary')) + '</b><small>' +
+        bar.innerHTML = '<span class="ic"><img src="weve_symbol_96.png" alt="" style="width:34px;height:34px;display:block"></span><span class="tx"><b>' + esc(T('위브 전화비서', 'Weve phone secretary')) + '</b><small>' +
           esc(T('📥 받기 설정 · 📤 대신 걸기 · 기록 보기', '📥 Answering · 📤 Calls for you · Records')) + '</small></span><span style="font-size:22px;opacity:.6">›</span>';
         return;
       }
       bar.onclick = sheet;
       var top = (data.items || [])[0] || {};
       bar.classList.toggle('urg', !!data.urgent);
-      bar.innerHTML = '<span class="ic">🤖</span><span class="tx"><b>' + esc(T('위브가 받은 전화', 'Calls Weve took')) + (data.urgent ? ' · ' + esc(T('🚨 급함', '🚨 urgent')) : '') + '</b>' +
+      bar.innerHTML = '<span class="ic"><img src="weve_symbol_96.png" alt="" style="width:34px;height:34px;display:block"></span><span class="tx"><b>' + esc(T('위브가 받은 전화', 'Calls Weve took')) + (data.urgent ? ' · ' + esc(T('🚨 급함', '🚨 urgent')) : '') + '</b>' +
         '<small>' + esc((pretty(top.name) ? pretty(top.name) + ': ' : '') + (top.summary || T('눌러서 요약 보기', 'Tap to see summaries'))) + '</small></span>' +
         '<span class="n">' + esc(T(data.n + '통', String(data.n))) + '</span>';
     }).catch(function () { /* 로그인 전 · 서버 준비 전에는 조용히 */ });
