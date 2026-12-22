@@ -49,7 +49,11 @@
 
     // ① 확인서
     var tk = await B.functions.invoke('wafa-garim-ticket', { body: {} });
-    if (tk.error || !tk.data || !tk.data.ticket) { console.warn('[wafa-garim] ticket', tk.error); return fail(T.net); }
+    if (tk.error || !tk.data || !tk.data.ticket) {
+      console.warn('[wafa-garim] ticket', tk.error);
+      var st = tk.error && tk.error.context && tk.error.context.status;   // 2026-12-22 어느 단계에서 막혔는지 작은 글씨로
+      return fail(T.net + ' (' + (EN ? 'ticket' : '확인서') + ' · ' + (st || (tk.error && tk.error.name) || '?') + ')');
+    }
 
     // ② 가림 짝 계정 로그인
     var r = await fetch(GURL + '/functions/v1/wafa-garim-login', {
@@ -58,7 +62,7 @@
       body: JSON.stringify({ ticket: tk.data.ticket }),
     });
     var j = await r.json().catch(function () { return {}; });
-    if (!j.ok || !j.access_token) { console.warn('[wafa-garim] login', r.status, j); return fail(T.net); }
+    if (!j.ok || !j.access_token) { console.warn('[wafa-garim] login', r.status, j); return fail(T.net + ' (' + (EN ? 'login' : '방 서버') + ' · ' + r.status + (j && j.error ? ' ' + j.error : '') + ')'); }
 
     // ③ 이 기기에 가림 로그인 저장 (해당 화면이 쓰는 칸에)
     var G = window.supabase.createClient(GURL, GANON, { auth: { persistSession: true, autoRefreshToken: false, storageKey: GKEY } });
