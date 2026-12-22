@@ -30,6 +30,21 @@
       });
     } catch (e) {}
   }
+  /* 달그락 — 반환구로 동전이 떨어지는 소리 */
+  function rattle() {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      var t = AC.currentTime;
+      [0, .09, .16, .21, .25].forEach(function (d, i) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'triangle'; o.frequency.value = 1800 - i * 180;
+        g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.07 / (i + 1), t + d + .003);
+        g.gain.exponentialRampToValueAtTime(.0001, t + d + .12);
+        o.connect(g); g.connect(AC.destination); o.start(t + d); o.stop(t + d + .14);
+      });
+    } catch (e) {}
+  }
   /* 뚜— (동전을 더 넣으라는 옛날 공중전화 소리) */
   function beep() {
     try {
@@ -50,7 +65,12 @@
         '.dtc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dtc-grid .btn{font-size:15px;padding:13px 8px}' +
         '.dtc-p{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto}.dtc-p button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}' +
         '.dtc-p button.on{border-color:#E8A317;background:rgba(232,163,23,.12)}.dtc-p .e{font-weight:800;opacity:.7;min-width:34px}' +
-      '.pp-tabs{grid-template-columns:repeat(3,1fr)!important}';
+      '.pp-tabs{grid-template-columns:repeat(3,1fr)!important}' +
+      '@keyframes dtcRet{0%{transform:translateY(0)}60%{transform:translateY(34px)}80%{transform:translateY(26px)}100%{transform:translateY(32px)}}' +
+      '@keyframes dtcBlink{0%,100%{box-shadow:inset 0 2px 2px rgba(0,0,0,.6),0 0 0 0 rgba(255,214,10,0)}50%{box-shadow:inset 0 2px 2px rgba(0,0,0,.6),0 0 0 6px rgba(255,214,10,.9)}}' +
+      '.pp-coin{gap:10px!important;cursor:pointer}.pp-coin span{width:52px!important;height:10px!important}.pp-coin span.dtc-near,.pp-coin span.dtc-blink{animation:dtcBlink .4s 3}' +
+      '.dtc-tray{display:inline-flex;align-items:center;gap:2px;border:0;border-radius:99px;padding:3px 9px 3px 6px;background:linear-gradient(180deg,#FFE27A,#E8A317);box-shadow:0 2px 0 #9A6A0C;font:inherit;font-size:18px;cursor:grab;touch-action:none;color:#3A2600}' +
+      '.dtc-tray b{font-size:12px}.pp-wrap.dtc-has .pp-coin small{color:#1D7C3F}.pp-wrap:not(.dtc-has) .pp-go{filter:saturate(.6)}';
     (document.head || document.documentElement).appendChild(s);
   }
   /* 동전이 떨어지는 그림 */
@@ -136,15 +156,14 @@
   /* 🪙 동전 칸 (공중전화 · 메뉴에서) */
   async function sheet() {
     await me(); if (!ME) return D.toast('잠시 뒤에 다시 눌러 주세요.');
-    var zero = ME.coins === 0;
-    var s = D.sheet('<h3>🪙 공중전화 동전</h3>' +
+        var s = D.sheet('<h3>🪙 공중전화 동전</h3>' +
       '<div class="dtc-big"><b>' + ME.coins + '개</b><div><small>내 동전 (' + won(ME.coins) + '어치)</small><small>이번 달 ' + ME.month_calls + '통화 · 동전 ' + ME.month_used + '개</small></div></div>' +
       '<p class="hint">☎ 공중전화로 건 전화가 연결되면 동전 1개(50원), 3분이 지날 때마다 1개가 더 들어가요. 안 받으면 동전은 돌아와요. 모두 재미용 가상 동전이고 실제로 돈이 나가지 않아요.</p>' +
-      (zero ? '<div class="dtc-grid">' + (ME.can_refill ? '<button class="btn sun" type="button" id="dtcRef">➕ 동전 20개 더 받기</button>' : '<button class="btn g" type="button" disabled>➕ 내일 다시 받을 수 있어요</button>') +
-              '<button class="btn g" type="button" id="dtcAsk">🙏 방에 동전 부탁하기</button></div>' : '') +
+      '<div class="dtc-grid"><button class="btn sun" type="button" id="dtcRef">➕ 동전 20개 더 받기</button>' +
+      (ME.coins <= 2 ? '<button class="btn g" type="button" id="dtcAsk">🙏 방에 동전 부탁하기</button>' : '<button class="btn g" type="button" id="dtcHow">🪙 동전 넣는 법</button>') + '</div>' +
       '<div class="dtc-grid"><button class="btn g" type="button" id="dtcGive">🎁 동전 주기</button><button class="btn g" type="button" id="dtcBank">🐷 방 저금통 ' + (ME.bank || 0) + '개</button></div>' +
-      (!zero && ME.coins <= 2 ? '<button class="btn g" type="button" id="dtcAsk">🙏 방에 동전 부탁하기</button>' : '') +
       '<div id="dtcRank"></div>' +
+      '<p class="hint" style="padding:10px 12px;border-radius:12px;background:var(--tint)">💡 <b>회비 팁</b> — 매달 오는 「공중전화 요금 고지서」 금액만큼 회비로 내기로 방 사람들끼리 정해 두면, 방 유지비(방 이용권)를 함께 마련할 수 있어요. 앱은 돈을 받지 않으니 모으는 방법은 방에서 자율로 정해 주세요.</p>' +
       '<a class="btn g" href="coin_bill.html" style="text-decoration:none">📮 공중전화 요금 고지서</a>');
     /* 🏆 이달의 수다왕 (이 방 · 지금까지) */
     D.rpc('dt_coin_rank', { p_room: ROOM }).then(function (r) {
@@ -159,14 +178,16 @@
     var q = function (id) { return s.el.querySelector(id); };
     if (q('#dtcRef')) q('#dtcRef').onclick = async function () { if (await refill()) s.close(); };
     if (q('#dtcAsk')) q('#dtcAsk').onclick = function () { s.close(); ask(); };
+    if (q('#dtcHow')) q('#dtcHow').onclick = function () { s.close(); howTo(); };
     q('#dtcGive').onclick = function () { s.close(); give(); };
     q('#dtcBank').onclick = function () { s.close(); bank(); };
   }
   /* 동전이 없어 못 걸 때 */
   async function short() {
+    PENDING = false;
     await me();
     var s = D.sheet('<h3>🪙 동전이 모자라요</h3><p class="hint">공중전화는 동전 1개(50원)를 넣어야 걸려요. 재미용 가상 동전이에요.</p>' +
-      '<div class="dtc-grid">' + (ME && ME.can_refill ? '<button class="btn sun" type="button" id="dtcRef">➕ 동전 20개 더 받기</button>' : '<button class="btn g" type="button" disabled>➕ 내일 다시 받을 수 있어요</button>') +
+      '<div class="dtc-grid"><button class="btn sun" type="button" id="dtcRef">➕ 동전 20개 더 받기</button>' +
       '<button class="btn g" type="button" id="dtcAsk">🙏 방에 동전 부탁하기</button></div>' +
       (ME && ME.owner && ME.bank ? '<button class="btn g" type="button" id="dtcBank">🐷 방 저금통에서 꺼내기 (' + ME.bank + '개)</button>' : ''));
     if (s.el.querySelector('#dtcRef')) s.el.querySelector('#dtcRef').onclick = async function () { if (await refill()) s.close(); };
@@ -174,17 +195,94 @@
     if (s.el.querySelector('#dtcBank')) s.el.querySelector('#dtcBank').onclick = function () { s.close(); bank(); };
   }
 
-  /* ☎ 공중전화 꾸미기: 동전 넣는 곳에 내 동전 · 아래 「🪙 동전」 칸 */
+  /* ☎ 공중전화: 동전을 손으로 넣어야 걸려요 (톡 누르거나 끌어다 넣기) · 안 받으면 반환구로 */
+  var IN = 0, DIALING = false, PENDING = false;
+  function howTo() {
+    D.sheet('<h3>🪙 동전 넣는 법</h3><ol style="margin:0;padding-left:20px;line-height:1.8">' +
+      '<li>☎ 공중전화 위쪽 <b>동전 넣는 곳</b>을 톡 누르거나, 옆의 🪙 를 끌어다 넣어요. 「짤랑」</li>' +
+      '<li>구내번호 세 자리를 누르고 <b>📞 수화기 들고 걸기</b></li>' +
+      '<li>상대가 받으면 넣은 동전이 들어가요(50원). 3분이 지날 때마다 「뚜—」 하고 1개가 저절로 더 들어가요.</li>' +
+      '<li>상대가 안 받거나 거절하면 동전이 <b>반환구로 「달그락」</b> 돌아와요.</li></ol>' +
+      '<p class="hint">동전이 모자라면 「🪙 동전 → ➕ 동전 20개 더 받기」를 언제든 누르세요. 모두 재미용 가상 동전이에요.</p>');
+  }
+  function setIn(n) {
+    IN = n;
+    var w = document.querySelector('.pp-wrap'); if (!w) return;
+    var lab = w.querySelector('.pp-coin small'); if (lab) lab.textContent = n ? '넣은 동전 ' + n + ' · 50원' : '🪙 동전을 넣으세요';
+    w.classList.toggle('dtc-has', !!n);
+  }
+  function flyIn(from) {
+    var w = document.querySelector('.pp-wrap'), slot = w && w.querySelector('.pp-coin span'); if (!slot) return;
+    var a = from.getBoundingClientRect(), b = slot.getBoundingClientRect();
+    var c = document.createElement('div'); c.textContent = '🪙';
+    c.style.cssText = 'position:fixed;z-index:2147483100;font-size:30px;left:' + (a.left + a.width / 2 - 15) + 'px;top:' + (a.top + a.height / 2 - 18) + 'px;transition:transform .45s cubic-bezier(.5,0,.6,1),opacity .2s .4s;pointer-events:none';
+    document.body.appendChild(c);
+    requestAnimationFrame(function () { c.style.transform = 'translate(' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px,' + (b.top - a.top - a.height / 2 + 4) + 'px) rotateY(80deg) scale(.55)'; c.style.opacity = '0'; });
+    setTimeout(function () { c.remove(); }, 800);
+  }
+  function insert(from) {
+    if (!ME) return;
+    if (IN) { D.toast('동전은 하나면 돼요. 3분마다 저절로 더 들어가요.'); return; }
+    if (ME.coins - IN < 1) return short();
+    flyIn(from || document.querySelector('.dtc-tray') || document.body);
+    setTimeout(function () { clink(2); setIn(1); var who = document.querySelector('.pp-who'); if (who && /동전/.test(who.textContent)) who.textContent = '구내번호 세 자리를 누르세요'; }, 430);
+  }
+  function returned(msg) {
+    PENDING = false;
+    rattle(); setTimeout(rattle, 260);
+    var c = document.createElement('div');
+    c.style.cssText = 'position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483100;pointer-events:none;text-align:center;font:800 14px/1.3 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#fff';
+    c.innerHTML = '<div style="width:92px;height:44px;margin:0 auto;border-radius:8px 8px 18px 18px;background:#2B211C;box-shadow:inset 0 6px 8px rgba(0,0,0,.7);position:relative;overflow:hidden">' +
+      '<span style="position:absolute;left:30px;top:-30px;font-size:28px;animation:dtcRet .7s cubic-bezier(.3,1.4,.5,1) forwards">🪙</span></div>' +
+      '<div style="margin-top:6px;padding:6px 12px;border-radius:99px;background:rgba(0,0,0,.65)">' + esc(msg || '동전이 반환구로 돌아왔어요 · 달그락') + '</div>';
+    document.body.appendChild(c); setTimeout(function () { c.remove(); }, 2200);
+  }
   function paintPhone() {
     var w = document.querySelector('.pp-wrap'); if (!w || !ME) return;
     var slot = w.querySelector('.pp-coin');
-    if (slot) { slot.innerHTML = '<span></span><small>🪙 ' + ME.coins + '개</small>'; slot.style.cursor = 'pointer'; slot.onclick = sheet; slot.title = '내 동전'; }
+    if (slot && !slot.querySelector('.dtc-tray')) {
+      slot.innerHTML = '<button type="button" class="dtc-tray" aria-label="동전 넣기" title="톡 누르거나 끌어서 넣기">🪙<b></b></button><span title="동전 넣는 곳"></span><small></small>';
+      var tray = slot.querySelector('.dtc-tray'), hole = slot.querySelector('span');
+      tray.onclick = function () { insert(tray); };
+      hole.onclick = function () { insert(tray); };
+      slot.querySelector('small').onclick = function () { insert(tray); };
+      /* 끌어서 넣기 */
+      var ghost = null, ok = false;
+      tray.addEventListener('pointerdown', function (e) {
+        ok = false; try { tray.setPointerCapture(e.pointerId); } catch (x) {}
+        ghost = document.createElement('div'); ghost.textContent = '🪙';
+        ghost.style.cssText = 'position:fixed;z-index:2147483100;font-size:34px;pointer-events:none;left:' + (e.clientX - 17) + 'px;top:' + (e.clientY - 20) + 'px';
+        document.body.appendChild(ghost);
+      });
+      tray.addEventListener('pointermove', function (e) {
+        if (!ghost) return; ghost.style.left = (e.clientX - 17) + 'px'; ghost.style.top = (e.clientY - 20) + 'px';
+        var r = hole.getBoundingClientRect(); ok = e.clientX > r.left - 24 && e.clientX < r.right + 24 && e.clientY > r.top - 26 && e.clientY < r.bottom + 26;
+        hole.classList.toggle('dtc-near', ok);
+      });
+      tray.addEventListener('pointerup', function () {
+        if (ghost) { ghost.remove(); ghost = null; } hole.classList.remove('dtc-near');
+        if (ok) { ok = false; tray.__dragged = true; clink(2); setIn(1); setTimeout(function () { tray.__dragged = false; }, 50); }
+      });
+      tray.addEventListener('click', function (e) { if (tray.__dragged) { e.stopImmediatePropagation(); } }, true);
+      /* 동전을 넣기 전에는 걸기 · 영상 걸기 · 수화기가 안 됩니다 */
+      ['.pp-go', '.pp-vid', '.pp-hs'].forEach(function (sel) {
+        var b = w.querySelector(sel); if (!b) return;
+        b.addEventListener('click', function (e) {
+          if (IN) { DIALING = true; return; }
+          e.stopImmediatePropagation(); e.preventDefault(); beep();
+          var who = w.querySelector('.pp-who'); if (who) { who.textContent = '🪙 동전을 먼저 넣어 주세요 (넣는 곳을 톡)'; who.className = 'pp-who err'; }
+          hole.classList.add('dtc-blink'); setTimeout(function () { hole.classList.remove('dtc-blink'); }, 1200);
+        }, true);
+      });
+      setIn(0);
+    }
+    var t = slot && slot.querySelector('.dtc-tray b'); if (t) t.textContent = '×' + ME.coins;
     var tabs = w.querySelector('.pp-tabs');
     if (tabs && !tabs.querySelector('[data-coin]')) {
       var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-coin', '1'); b.onclick = sheet; tabs.appendChild(b);
     }
     if (tabs) tabs.querySelector('[data-coin]').textContent = '🪙 동전 ' + ME.coins;
-    var foot = w.querySelector('.pp-foot small'); if (foot) foot.textContent = '번호는 서로 보이지 않아요 · 연결되면 동전 1개(50원) · 3분마다 1개';
+    var foot = w.querySelector('.pp-foot small'); if (foot) foot.textContent = '↑ 동전 넣고 걸기 · 연결되면 1개(50원) · 3분마다 1개 · 안 받으면 ↓ 반환구로';
   }
   function hookPhone() {
     if (!window.DTPhone || DTPhone.__coin) return;
@@ -193,17 +291,30 @@
       o = o || {};
       var dial0 = o.onDial;
       o.onDial = function (who, video) {
-        if (ME && ME.coins < 1) return short();
-        clink(1); dial0 && dial0(who, video);
+        if (!IN) return;                                   // 동전 없이는 안 걸림(위에서 막음)
+        PENDING = true; IN = 0; DIALING = false;
+        dial0 && dial0(who, video);
       };
+      IN = 0; DIALING = false;
       show0(o); paintPhone(); me().then(paintPhone);
+      /* 동전을 넣고 걸지 않은 채 닫으면 → 반환구로 */
+      var bg = document.querySelector('.pp-bg');
+      if (bg && window.MutationObserver) {
+        var mo = new MutationObserver(function () {
+          if (document.body.contains(bg)) return;
+          mo.disconnect();
+          if (IN && !DIALING) returned('걸지 않아서 동전이 반환구로 돌아왔어요 · 달그락');
+          IN = 0;
+        });
+        mo.observe(document.body, { childList: true });
+      }
     };
     DTPhone.__coin = true;
   }
 
   /* 📞 통화 중: 연결되면 짤랑 1개 · 3분마다 뚜— 1개 더 (실제 차감은 서버가 끝날 때 셈) */
   function callLive(E) {
-    clink(3); dropAnim('짤랑! 동전 1개를 넣었어요');
+    PENDING = false; clink(3); dropAnim('연결됐어요 · 넣은 동전 1개가 들어갔어요');
     var n = 0, iv = setInterval(function () {
       if (E && E.ended) return clearInterval(iv);
       n++; beep(); setTimeout(function () { clink(2); }, 700);
@@ -215,7 +326,9 @@
 
   window.DTCoin = {
     init: function (room) { ROOM = room; css(); hookPhone(); me(); },
-    sheet: sheet, give: give, bank: bank, short: short, callLive: callLive, me: me,
+    sheet: sheet, give: give, bank: bank, short: short, callLive: callLive, me: me, howTo: howTo,
+    /* dt_call.js: 공중전화로 건 전화가 연결 없이 끝나면 */
+    notConnected: function () { if (PENDING) returned('상대가 받지 않아 동전이 반환구로 돌아왔어요 · 달그락'); },
     coins: function () { return ME ? ME.coins : null; }
   };
 })();

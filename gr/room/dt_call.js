@@ -188,7 +188,7 @@
     o.view = ui({ video: o.video, who: o.who, t: o.t, icon: o.video ? '🎥' : '📞' });
     o.view.state('마이크를 준비하는 중…');
     var E = Engine(o), ring = null, gotReady = false, offerSdp = null, offerIv = null;
-    o.onEnd = function(){ busy = false; };
+    o.onEnd = function(){ busy = false; if (!E.startAt) { try { window.DTCoin && DTCoin.notConnected && DTCoin.notConnected(); } catch (e) {} } };   // 🪙 안 받으면 동전이 반환구로
     /* 🪙 2026-12-22 공중전화 동전: 연결되면 짤랑 · 3분마다 뚜— (dt_coin.js) */
     var lv0 = o.view.live; o.view.live = function(){ lv0.apply(this, arguments); try { window.DTCoin && DTCoin.callLive(E); } catch (e) {} };
     o.view.buttons([{ icon: '✕', label: '취소', cls: 'kend', on: function(){ E.end('me'); } }]);

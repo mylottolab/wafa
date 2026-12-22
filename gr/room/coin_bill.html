@@ -76,7 +76,7 @@ body{ background:var(--bg); min-height:100vh; }
         return '<tr><td>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '</td><td>' + (KIND[x.kind] || x.kind) +
           (x.who ? ' · ' + esc(x.who) : '') + (x.room ? '<br><small style="color:#6b5a3a">' + esc(x.room) + '</small>' : '') + '</td><td>' + (x.delta > 0 ? '+' : '') + x.delta + '</td></tr>'; }).join('')
         : '<tr><td colspan="3" style="text-align:center;padding:16px 0">이달에는 공중전화를 쓰지 않았어요.</td></tr>') + '</table>' +
-      '<div class="note">· 지금 남은 동전: <b>' + (r.coins == null ? 20 : r.coins) + '개</b><br>· 동전 하나 = 50원으로 셈한 <b>재미용 가상 요금</b>이에요. 실제로 청구되거나 결제되는 돈은 없어요.<br>· 연결되면 1개, 3분이 지날 때마다 1개가 들어가요. 안 받은 전화는 동전이 돌아와요.</div>' +
+      '<div class="note">· 지금 남은 동전: <b>' + (r.coins == null ? 20 : r.coins) + '개</b><br>· 동전 하나 = 50원으로 셈한 <b>재미용 가상 요금</b>이에요. 실제로 청구되거나 결제되는 돈은 없어요.<br>· 연결되면 1개, 3분이 지날 때마다 1개가 들어가요. 안 받은 전화는 동전이 돌아와요.<br>💡 <b>회비 팁</b>: 이 금액만큼 회비로 내기로 방에서 정해 두면 방 이용권 비용을 함께 마련할 수 있어요. 앱은 돈을 받지 않으니 방에서 자율로 정해 주세요.</div>' +
       '</div>';
   }
   document.getElementById('prev').onclick = function(){ cur = new Date(cur.getFullYear(), cur.getMonth() - 1, 1); load(); };
