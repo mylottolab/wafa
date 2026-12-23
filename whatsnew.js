@@ -116,6 +116,14 @@
                             '↩ [See the new first screen] from the old one', LANG_EN, REPLY_EN] }
   ];
   NEWS.dangol = [
+    { d: '2026.12.12', ko: ['🔗 단골창구 ↔ 단골방 서로 보여 주기 — 연결 코드로 이으면 손님이 「이 가게 단골방도 있어요」를 봐요',
+                            '🏷 특가 · 오늘의 요리 — 손님 화면 맨 위에 꼬리표로',
+                            '📞 세 요금제 모두 통화 · 영상 · 사진 · 추가 구입 · 상품마다 음성 · 영상 · 보관 양을 크게',
+                            '📌 가게 바로가기 — 바탕화면에 가게 이름 · 사진 아이콘으로'],
+                       en: ['🔗 Link your Dangol desk and Dangol room with a code: customers see “This shop has a Dangol room too”',
+                            '🏷 Specials and today’s dish shown as a tag at the top of the customer screen',
+                            '📞 Calls, video, photos and add-ons in all three plans · voice, video and storage shown big for each item',
+                            '📌 Shop shortcut: a home-screen icon with your shop name and photo'] },
     { d: '2026.11.27', ko: ['📜 12월 4일부터 이용약관이 바뀌었어요 — 범죄 · 불법 이용 금지와 수사 협조, 부정 이용 방지 조항이 더해집니다(약관 · 개인정보처리방침에서 볼 수 있어요)'], en: ['📜 Our Terms changed on December 4: new clauses banning criminal or illegal use, on cooperation with lawful investigations, and on preventing abuse (see Terms and Privacy Policy)'] },
     { d: '2026.11.22', ko: ['🏪 새 첫 화면 — 「가게에 묻기」 · 「내 가게」 두 갈래, 가게 간판 카드, 처음 설정 3단계(시험 문의)',
                             '🌐 사장님 화면 영어 전환 · 첫 화면 한/EN 단추',
