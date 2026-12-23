@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>🎁 와파 선물 · 웹에서 사기</title>
+<meta name="theme-color" content="#0F6E68">
+<meta property="og:title" content="🎁 와파 선물이 도착했어요">
+<meta property="og:description" content="와이파이로 걸고 받는 비상폰 와파 — 링크를 열고 로그인한 뒤 「내 와파에 붙이기」를 누르면 끝.">
+<link rel="stylesheet" href="wafa.css?v=20261214c">
+<!-- 🎁 2026-12-24 와파 웹에서 사기 · 선물 (함수 wafa-web-pay · SQL wafa 26)
+     (주소 그대로)  사기 — 요금제 기간권 1 · 3 · 6 · 12개월 · 보충권, 받는 곳: 내 계정 · @아이디 · 선물 번호 · 🛠 위브에 맡기기
+     ?made=주문번호  결제 뒤 결과 · 번호 보내기     ?c=번호  선물 받기     ?got  번호 넣기
+     ⚠ 앱 안에서는 사지 않고 받지도 않습니다(스토어 규칙) — 앱 안에서 열면 인터넷에서 열어 달라고 안내합니다. -->
+<style>
+.w{max-width:560px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px}
+.cd{background:var(--card,#fff);border:1px solid var(--line,#dde4e3);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.cd h2{font-size:18px;margin:0}
+.cv{font-size:14.5px;color:var(--sub,#5b6765);margin:0;line-height:1.65}.cv b{color:var(--ink,#13201f)}
+#view{display:flex;flex-direction:column;gap:12px}
+.bt{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;border:0;padding:0 16px;font-weight:800;font-size:16px;font-family:inherit;text-decoration:none;cursor:pointer;background:var(--brand,#0F6E68);color:#fff}
+.bt.g{background:transparent;color:var(--ink,#13201f);border:1.5px solid var(--line,#dde4e3)}
+.bt.gift{background:#7C3AED;color:#fff}
+.bt:disabled{opacity:.55}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 30%;min-height:44px;border-radius:12px;border:1.5px solid var(--line,#dde4e3);background:transparent;color:var(--ink,#13201f);font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
+.seg button.on{border:2.5px solid var(--brand,#0F6E68);background:var(--soft,#eef6f5)}
+.pr{display:flex;flex-direction:column;gap:8px}
+.pr button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:54px;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line,#dde4e3);background:transparent;color:var(--ink,#13201f);font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+.pr button small{display:block;font-weight:500;color:var(--sub,#5b6765);font-size:12.5px}
+.pr button.on{border:2.5px solid var(--brand,#0F6E68)}
+input.t,textarea.t{width:100%;box-sizing:border-box;font:inherit;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line,#dde4e3);background:var(--card,#fff);color:var(--ink,#13201f)}
+label.easy{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;border:2px solid #7C3AED;cursor:pointer}
+label.easy input{flex:none;margin-top:4px;transform:scale(1.3)}
+.gc{display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:20px;background:linear-gradient(135deg,#0F6E68,#7C3AED);color:#fff}
+.gc .big{font-size:44px;line-height:1}.gc h2{margin:0;font-size:21px;color:#fff}.gc .msg{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;white-space:pre-wrap}
+.code{font:800 23px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;padding:12px;border-radius:14px;border:2px dashed var(--line,#dde4e3);user-select:all}
+.qty{display:flex;justify-content:space-between;align-items:center}.qty span{display:flex;align-items:center;gap:8px}.qty button{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--line,#dde4e3);background:transparent;color:var(--ink,#13201f);font-size:20px;cursor:pointer}
+#tst{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);transform:translateX(-50%);background:rgba(20,22,28,.92);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;max-width:86vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+</style>
+<script src="alias_config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="alias_common.js?v=20261224a"></script>
+<script src="weave_share.js?v=20261205"></script>
+</head>
+<body>
+<div class="w">
+  <div style="display:flex;align-items:center;gap:10px"><a class="bt g" href="wafa_start.html" style="min-height:40px;padding:0 12px;width:auto;flex:none">‹</a><h1 style="font-size:21px;margin:0">🎁 와파 선물 · 웹에서 사기</h1></div>
+  <div id="view"><section class="cd"><p class="cv">불러오는 중…</p></section></div>
+</div>
+<div id="tst"></div>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); }, V = $('view'), q = new URLSearchParams(location.search);
+  var FN = AL.SUPABASE_URL + '/functions/v1/wafa-web-pay', SITE = 'https://wafa.kr/';
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(m){ var t = $('tst'); t.textContent = m; t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(function(){ t.style.opacity = '0'; }, 2800); }
+  var IN_APP = !!window.AliasNative;
+  var P = {
+    wafa_web_1m:  ['와파 요금제 1개월', 1500, '달마다 음성 300분 · 영상 100분 · 보관 1GB · 문자 무제한'],
+    wafa_web_3m:  ['와파 요금제 3개월', 3300, '1개월과 같은 양 · 3개월'],
+    wafa_web_6m:  ['와파 요금제 6개월', 5500, '1개월과 같은 양 · 6개월'],
+    wafa_web_12m: ['와파 요금제 12개월', 9900, '1개월과 같은 양 · 12개월 (한 달 825원꼴)'],
+    wafa_addon:   ['보충권 1장', 1100, '음성 330분 · 영상 110분 · 보관 1.1GB 중 골라 담기']
+  };
+  function won(n){ return Number(n).toLocaleString('ko-KR') + '원'; }
+  function fmt(c){ c = String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); return c.replace(/(.{4})(?=.)/g, '$1-'); }
+  function link(c){ return SITE + 'wafa_gift.html?c=' + String(c || '').replace(/[^0-9A-Za-z]/g, ''); }
+  async function session(){ try { return (await AL.sb.auth.getSession()).data.session; } catch (e) { return null; } }
+  function loginGo(){ location.href = 'alias_auth.html?next=' + encodeURIComponent('wafa_gift.html' + location.search); }
+  async function rpc(n, a){ var r = await AL.sb.rpc(n, a || {}); if (r.error) throw r.error; return r.data; }
+  var ERR = { no_gift: '선물 번호를 찾지 못했어요. 번호를 다시 확인해 주세요.', used: '이미 받은 선물이에요.', canceled: '취소된 선물이에요.', login: '먼저 로그인해 주세요.' };
+  if (IN_APP) {
+    V.innerHTML = '<section class="cd"><h2>🎁 선물 · 웹 구매는 인터넷에서</h2><p class="cv">앱 안에서는 웹 결제와 선물 받기를 할 수 없어요. 휴대폰 인터넷(크롬 · 사파리)에서 <b>wafa.kr/wafa_gift.html</b> 을 열고 와파와 같은 아이디로 로그인해 주세요.</p><button class="bt g" id="cp">주소 복사</button></section>';
+    $('cp').onclick = function(){ copy(SITE + 'wafa_gift.html' + location.search); };
+    return;
+  }
+  async function copy(t){ try { await navigator.clipboard.writeText(t); toast('복사했어요.'); } catch (e) { prompt('길게 눌러 복사해 주세요', t); } }
+  function share(code, sku, sender){
+    var text = '🎁 ' + (sender ? sender + '님이 ' : '') + '와파 「' + P[sku][0] + '」을 선물했어요.\n링크를 열고 와파 아이디로 로그인한 뒤 「내 와파에 붙이기」를 누르세요.\n선물 번호: ' + fmt(code);
+    if (window.WShare) WShare.open({ title: '선물 보내기', text: text, url: link(code) }); else copy(text + '\n' + link(code));
+  }
+  function loadIni(){
+    if (window.INIPayPro) return Promise.resolve();
+    return new Promise(function(ok, no){ var s = document.createElement('script'); s.src = 'https://paypro.inicis.com/std/payment/js/INIPayPro_v2.js'; s.charset = 'UTF-8'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  }
+
+  /* ── 사기 ── */
+  async function buyView(){
+    loadIni().catch(function(){});
+    var s = await session();
+    var S = { way: s ? 'me' : 'link', sku: P[q.get('sku')] ? q.get('sku') : 'wafa_web_12m', qty: 1, to: '', from: '', msg: '', email: '', easy: false, memo: '', who: '' };
+    if (q.get('way') === 'gift') S.way = 'link';
+    function keep(){ ['to', 'from', 'msg', 'email', 'memo', 'who'].forEach(function(k){ var e = $('w_' + k); if (e) S[k] = e.value; }); var ez = $('w_easy'); if (ez) S.easy = ez.checked; }
+    function draw(){
+      var ways = (s ? [['me', '내 와파에']] : []).concat([['id', '@아이디로 선물'], ['link', '선물 번호 · 링크']]);
+      var max = S.sku === 'wafa_addon' ? 10 : 1; if (S.qty > max) S.qty = max;
+      V.innerHTML = '<section class="cd"><h2>1 · 누구에게</h2><div class="seg">' + ways.map(function(w){ return '<button data-w="' + w[0] + '" class="' + (S.way === w[0] ? 'on' : '') + '">' + w[1] + '</button>'; }).join('') + '</div>' +
+        (S.way === 'me' ? '<p class="cv">결제하면 바로 내 와파에 붙어요. 앱에서 자동 갱신 구독 중이면, 그 구독이 끝난 뒤 이어서 시작돼요.</p>'
+         : S.way === 'id' ? '<input class="t" id="w_to" placeholder="@받는 분 와파(부름) 아이디" value="' + esc(S.to) + '" autocapitalize="off"><p class="cv">결제하면 바로 그분 와파에 붙어요.</p>'
+         : '<p class="cv">결제하면 선물 번호와 링크가 나와요. 카카오톡 · 문자로 보내면 받는 분이 wafa.kr 에서 로그인해 붙여요.</p>' +
+           '<label class="easy"><input type="checkbox" id="w_easy"' + (S.easy ? ' checked' : '') + '><span><b>🛠 받는 분이 휴대폰을 잘 못 다루세요</b><br><span class="cv">체크하면 결제 뒤 위브 고객센터가 받는 분 와파에 <b>대신 붙여 드려요</b>.</span></span></label>' +
+           (S.easy ? '<textarea class="t" id="w_memo" rows="3" maxlength="200" placeholder="받는 분이 누구신지 · 와파 아이디(아시면)">' + esc(S.memo) + '</textarea>' +
+                     '<input class="t" id="w_who" maxlength="60" placeholder="확인이 필요할 때 연락받을 내 이메일 · 카카오톡 아이디 (선택)" value="' + esc(S.who) + '"><p class="cv" style="font-size:13px">받는 분의 전화번호 · 주민번호는 적지 마세요.</p>' : '')) + '</section>' +
+        '<section class="cd"><h2>2 · 무엇을</h2><div class="pr">' + Object.keys(P).map(function(k){
+          return '<button data-s="' + k + '" class="' + (k === S.sku ? 'on' : '') + '"><span>' + esc(P[k][0]) + '<small>' + esc(P[k][2]) + '</small></span><b>' + won(P[k][1]) + '</b></button>'; }).join('') + '</div>' +
+        (max > 1 ? '<div class="qty"><b>몇 장?</b><span><button id="w_m">−</button><b>' + S.qty + '</b><button id="w_p">+</button></span></div>' : '') + '</section>' +
+        (S.way !== 'me' ? '<section class="cd"><h2>3 · 카드</h2><input class="t" id="w_from" maxlength="30" placeholder="받는 분에게 보이는 내 이름" value="' + esc(S.from) + '"><input class="t" id="w_msg" maxlength="200" placeholder="전할 말 (선택)" value="' + esc(S.msg) + '"></section>' : '') +
+        (!s ? '<section class="cd"><h2>' + (S.way !== 'me' ? '4' : '3') + ' · 비회원 주문</h2><input class="t" id="w_email" type="email" placeholder="이메일 (주문 확인 · 취소용)" value="' + esc(S.email) + '">' +
+              '<p class="cv" style="font-size:13px">와파 아이디가 있으면 <a href="#" id="w_li">로그인</a>하면 「내 와파에」도 고를 수 있어요. 비회원은 한 번에 10만 원까지.</p></section>' : '') +
+        '<button class="bt" id="w_go">💳 ' + esc(P[S.sku][0]) + (S.qty > 1 ? ' × ' + S.qty : '') + ' · ' + won(P[S.sku][1] * S.qty) + ' 카드 결제</button>' +
+        '<p class="cv" style="font-size:13px">웹에서 산 요금제는 정해진 기간만 쓰고 자동 결제되지 않아요. 받기 전 취소는 고객센터(weapps.kr@gmail.com)로.</p>' +
+        '<a class="bt g" href="wafa_gift.html?got=1">🎟 받은 선물 번호 넣기</a>';
+      V.querySelectorAll('[data-w]').forEach(function(b){ b.onclick = function(){ keep(); S.way = b.dataset.w; draw(); }; });
+      V.querySelectorAll('[data-s]').forEach(function(b){ b.onclick = function(){ keep(); S.sku = b.dataset.s; S.qty = 1; draw(); }; });
+      var ez = $('w_easy'); if (ez) ez.onchange = function(){ keep(); draw(); };
+      if ($('w_m')) { $('w_m').onclick = function(){ keep(); S.qty = Math.max(1, S.qty - 1); draw(); }; $('w_p').onclick = function(){ keep(); S.qty = Math.min(max, S.qty + 1); draw(); }; }
+      if ($('w_li')) $('w_li').onclick = function(e){ e.preventDefault(); loginGo(); };
+      $('w_go').onclick = async function(){
+        keep();
+        if (S.way === 'id' && !S.to.trim()) return toast('받는 분 아이디를 넣어 주세요.');
+        if (S.way === 'link' && S.easy && !S.memo.trim()) return toast('받는 분이 누구신지 한 줄 적어 주세요.');
+        if (!s && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email.trim())) return toast('이메일을 확인해 주세요.');
+        var b = this; b.disabled = true;
+        try {
+          var to = S.way === 'me' ? s.user.id : S.way === 'id' ? S.to.trim() : '';
+          var memo = S.way === 'link' && S.easy ? S.memo.trim() + (S.who.trim() ? ' [연락: ' + S.who.trim() + ']' : '') : '';
+          var h = { 'Content-Type': 'application/json', apikey: AL.SUPABASE_ANON }; if (s) h.Authorization = 'Bearer ' + s.access_token;
+          var res = await fetch(FN, { method: 'POST', headers: h, body: JSON.stringify({ action: 'prepare', sku: S.sku, qty: S.qty, to: to, message: S.msg.trim(), sender: S.from.trim(), email: S.email.trim(), memo: memo }) });
+          var d = await res.json().catch(function(){ return {}; });
+          if (!d.ok) { toast(d.error || '결제를 준비하지 못했어요.'); b.disabled = false; return; }
+          try { localStorage.setItem('wafa_web_order', JSON.stringify({ oid: d.oid, key: d.key, at: Date.now() })); } catch (e) {}
+          await loadIni();
+          var device = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'MOBILE' : 'WEB';
+          window.INIPayPro.requestPayment({ P_MID: d.mid, P_OID: d.oid, P_PAY_TYPE: 'CARD', P_DEVICE_TYPE: device, P_IDCCODE: 'Y', P_AMT: d.amt, P_GOODS: d.goodname,
+            P_UNAME: d.buyername, P_MOBILE: '', P_EMAIL: d.buyeremail || '', P_NEXT_URL: d.nextUrl, P_NOTI_URL: d.notiUrl, P_CLOSE_URL: d.closeUrl,
+            P_CHARSET: 'UTF-8', P_TIMESTAMP: d.timestamp, P_CHKFAKE: d.chkfake });
+        } catch (e) { toast('결제 창을 열지 못했어요. 다시 눌러 주세요.'); }
+        b.disabled = false;
+      };
+    }
+    draw();
+  }
+
+  /* ── 결제 뒤 ── */
+  async function madeView(oid){
+    var k = null; try { var o = JSON.parse(localStorage.getItem('wafa_web_order') || 'null'); if (o && o.oid === oid) k = o.key; } catch (e) {}
+    if (!k) { V.innerHTML = '<section class="cd"><p class="cv">결제를 마치셨어요. 이 브라우저에서 결제한 주문이 아니라 결과를 보여 드릴 수 없어요. 선물 번호는 고객센터(weapps.kr@gmail.com)에서 확인해 드려요.</p></section>'; return; }
+    var r = null; try { r = await rpc('wafa_web_order_result', { p_oid: oid, p_key: k }); } catch (e) {}
+    if (!r || !r.ok || r.status !== 'completed') {
+      V.innerHTML = '<section class="cd"><p class="cv">' + (r && r.status === 'failed' ? '결제는 됐지만 붙이지 못했어요. 고객센터(weapps.kr@gmail.com)로 주문번호 <b>' + esc(oid) + '</b> 를 알려 주시면 바로 도와드릴게요.' : '⏳ 결제를 확인하는 중이에요. 잠시 뒤 새로 고쳐 주세요.') + '</p></section>'; return;
+    }
+    var what = P[r.sku][0] + (r.qty > 1 ? ' × ' + r.qty : '');
+    if (r.applied) {
+      V.innerHTML = '<section class="cd" style="text-align:center;align-items:center"><div style="font-size:52px">🎉</div><h2>' + esc(what) + '</h2><p class="cv">' +
+        (r.banked ? '앱 구독이 끝난 뒤 이어서 시작돼요(와파를 열면 저절로).' : r.sku === 'wafa_addon' ? '보충권이 들어왔어요. 💳 요금 → 보충권에서 「모두 담기」를 눌러 쓰세요.' : '와파에 붙었어요' + (r.until ? ' · ' + new Date(r.until).toLocaleDateString('ko-KR') + '까지' : '') + '.') +
+        '</p><a class="bt" href="wafa_start.html" style="align-self:stretch">와파로</a></section>'; return;
+    }
+    V.innerHTML = '<section class="gc"><div class="big">🎁</div><h2>선물이 준비됐어요</h2><div>' + esc(what) + '</div></section>' +
+      (r.asked ? '<section class="cd" style="border:2px solid #7C3AED"><h2>🛠 위브에 맡겼어요</h2><p class="cv">고객센터가 받는 분을 확인해서 <b>대신 붙여 드릴게요</b>. 받는 분께 링크를 따로 보내지 않으셔도 돼요.</p></section>' : '') +
+      '<section class="cd"><div class="code">' + esc(fmt(r.code)) + '</div><button class="bt gift" id="sh">📤 카카오톡 · 문자로 보내기</button><button class="bt g" id="cp">🔗 링크 복사</button>' +
+      '<p class="cv" style="font-size:13px">받는 분은 링크를 열고 와파 아이디로 로그인(처음이면 가입)해서 「내 와파에 붙이기」를 누르면 돼요. 번호를 아는 사람은 누구나 받을 수 있으니 받을 분께만 보내 주세요.</p></section>';
+    $('sh').onclick = function(){ share(r.code, r.sku, r.sender); };
+    $('cp').onclick = function(){ copy(link(r.code)); };
+  }
+
+  /* ── 받기 ── */
+  async function getView(code){
+    var g = null; try { g = await rpc('wafa_gift_peek', { p_code: code }); } catch (e) {}
+    if (!g || !g.ok) { V.innerHTML = '<section class="cd"><h2>🔎 ' + esc(ERR.no_gift) + '</h2>' + codeBox() + '</section>'; wireCode(); return; }
+    var what = P[g.sku][0] + (g.qty > 1 ? ' × ' + g.qty : '');
+    var head = '<section class="gc"><div class="big">🎁</div><h2>' + esc(g.sender ? g.sender + '님의 선물' : '와파 선물') + '</h2><div style="font-weight:800;font-size:17px">' + esc(what) + '</div>' + (g.message ? '<div class="msg">' + esc(g.message) + '</div>' : '') + '</section>';
+    if (g.status === 'redeemed') { V.innerHTML = head + '<section class="cd"><h2>' + (g.got ? '✅ 이미 받으셨어요' : '이미 받은 선물이에요') + '</h2></section>'; return; }
+    if (g.status !== 'paid') { V.innerHTML = head + '<section class="cd"><h2>' + esc(ERR.canceled) + '</h2></section>'; return; }
+    var s = await session();
+    if (!s) { V.innerHTML = head + '<section class="cd"><p class="cv">' + esc(P[g.sku][2]) + '</p><p class="cv">와파(부름)에서 쓰시는 <b>아이디 · 비밀번호로 로그인</b>하면 그 계정에 붙어요.</p><button class="bt" id="li">🔑 로그인하고 받기</button><p class="cv" style="font-size:13px">처음이시면 로그인 화면에서 가입하실 수 있어요(전화번호 · 이메일은 받지 않아요).</p></section>'; $('li').onclick = loginGo; return; }
+    V.innerHTML = head + '<section class="cd"><p class="cv">' + esc(P[g.sku][2]) + '</p>' + (g.sku !== 'wafa_addon' ? '<p class="cv">앱에서 자동 갱신 구독 중이면, 그 구독이 끝난 뒤 이어서 시작돼요.</p>' : '') +
+      '<button class="bt gift" id="take">🎁 내 와파에 붙이기</button><p class="cv" style="font-size:13px">받는 계정: ' + esc(String(s.user.email || '').split('@')[0]) + '</p></section>';
+    $('take').onclick = async function(){
+      var b = this; b.disabled = true;
+      try {
+        var r = await rpc('wafa_gift_redeem', { p_code: code });
+        if (!r || !r.ok) { toast(ERR[r && r.error] || '받지 못했어요.'); b.disabled = false; return; }
+        V.innerHTML = head + '<section class="cd" style="text-align:center;align-items:center"><div style="font-size:52px">🎉</div><h2>받았어요!</h2><p class="cv">' +
+          (r.banked ? '지금 쓰는 앱 구독이 끝나면 저절로 이어져요.' : r.kind === 'addon' ? '보충권이 들어왔어요. 💳 요금 → 보충권에서 담아 쓰세요.' : '와파 요금제가 시작됐어요' + (r.until ? ' · ' + new Date(r.until).toLocaleDateString('ko-KR') + '까지' : '') + '.') +
+          '</p><a class="bt" href="wafa_start.html" style="align-self:stretch">와파로</a></section>';
+      } catch (e) { toast(String(e.message || e)); b.disabled = false; }
+    };
+  }
+  function codeBox(){ return '<input class="t" id="cin" maxlength="20" autocapitalize="characters" placeholder="선물 번호 예: ABCD-EFGH-JKMN"><button class="bt" id="cgo">선물 열기</button>'; }
+  function wireCode(){ $('cgo').onclick = function(){ var c = $('cin').value.replace(/[^0-9A-Za-z]/g, ''); if (c.length < 12) return toast('번호 12자리를 넣어 주세요.'); location.href = link(c); }; }
+
+  if (q.get('webpaid') === '0') V.innerHTML = '<section class="cd" style="text-align:center;align-items:center"><div style="font-size:52px">😥</div><h2>결제를 마치지 못했어요</h2><p class="cv">' + esc(q.get('msg') || '다시 시도해 주세요.') + '</p><a class="bt" href="wafa_gift.html" style="align-self:stretch">다시 고르기</a></section>';
+  else if (q.get('made')) madeView(q.get('made'));
+  else if (q.get('c')) getView(q.get('c'));
+  else if (q.has('got')) { V.innerHTML = '<section class="cd"><h2>🎟 선물 번호 넣기</h2>' + codeBox() + '</section>'; wireCode(); }
+  else buyView();
+})();
+</script>
+</body>
+</html>

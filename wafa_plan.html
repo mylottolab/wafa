@@ -198,5 +198,15 @@ if (WF.en) {
 WF.legal(document.querySelector('.wf'));
 WF.nav('plan');   /* 🔴 2026-12-07 공통 아래 메뉴 */
 </script>
+<script>
+/* 🎁 2026-12-24 웹(브라우저)에서 열었을 때만: 웹에서 사기 · 선물하기 (앱 안에서는 보이지 않음 — 스토어 규칙) */
+(function(){
+  if (window.AliasNative) return;
+  var g = document.querySelector('.goals'); if (!g) return;
+  var a = document.createElement('a'); a.className = 'gl'; a.href = 'wafa_gift.html';
+  a.innerHTML = '<span class="gi">🎁</span><span class="gt"><span class="g1">웹에서 사기 · 선물하기</span><span class="g2">✓ 요금제 1 · 3 · 6 · 12개월(자동 결제 없음) · 보충권을 카드로<br>✓ 가족에게 선물 — 받기 어려워하시면 위브가 대신 붙여 드려요</span></span><span class="ar">›</span>';
+  g.insertBefore(a, g.firstChild);
+})();
+</script>
 </body>
 </html>
