@@ -120,6 +120,13 @@ $('bNew').onclick = function(){
   $('nNick').value = lastNick();
   var t = new Date(); $('nEnd').min = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
   $('nName').focus();
+  /* 🎫 2026-12-24 미리 산 이용권이 있으면 알려 드림 — 이 방에 바로 붙고 1년은 오늘부터 */
+  DT.rpc('dt_my_credits').then(function(n){
+    if (!(n > 0) || !$('nName')) return;
+    var p = document.createElement('p'); p.className = 'hint'; p.style.cssText = 'font-weight:700;color:var(--ink)';
+    p.textContent = '🎫 미리 산 이용권 ' + n + '장이 있어요. 이 방에 바로 붙고, 1년은 오늘(방을 만든 날)부터 셉니다.';
+    var lb = $('nName').closest('label'); if (lb && lb.parentNode) lb.parentNode.insertBefore(p, lb);
+  }).catch(function(){});
   $('nGo').onclick = async function(){
     var b = this; b.disabled = true; $('nErr').hidden = true;
     try {

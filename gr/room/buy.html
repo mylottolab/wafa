@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script src="../../wafa_garim_in.js?v=20261224a"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var _t=localStorage.getItem("dt_theme");if(_t==="dark"||_t==="light")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
+<link rel="icon" href="icon_192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<title>이용권 사기 — 단톡방</title>
+<!-- 💬 2026-12-24 이용권을 한 화면에서 — 내 방마다 [1년 연장 · +10GB · 음성 · 영상], 내 갤러리 [5GB · 15GB].
+     전에는 방에 들어가 ☰ 메뉴를 열어야만 살 수 있었습니다. 결제는 방 안과 똑같이 DT.buy(dt_pay.js) 를 씁니다. -->
+<link rel="stylesheet" href="dt.css?v=20261117d">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="dt.js?v=20261213s"></script>
+<script src="aliascall_store.js?v=20261117"></script>
+<script src="aliascall_web_pay.js?v=20261117"></script>
+<script src="dt_pay.js?v=20261223a"></script>
+<style>
+.rm{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;border:1.5px solid var(--line,rgba(128,128,128,.25))}
+.rm .nm{font-weight:800;font-size:16px}
+.rm .st{font-size:13px;opacity:.75}
+.rm .bt{display:grid;grid-template-columns:1fr;gap:8px}
+.rm .bt .btn{justify-content:space-between;font-size:14px;padding:11px 12px}
+.rm .bt .btn small{font-weight:800;opacity:.85}
+.cov{font-size:13.5px;line-height:1.75;opacity:.9}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top" style="display:flex;align-items:center;gap:10px">
+    <a class="btn g" href="./" style="padding:8px 12px" id="back">‹</a>
+    <h1 style="font-size:22px;margin:0" id="ttl">🎫 이용권 사기</h1>
+  </div>
+
+  <section class="card">
+    <p class="cov" id="lead">방 이용권은 <b>방마다</b> 붙습니다. 살 방을 고르고 필요한 것을 누르세요. 자동 결제는 없어요. 방 사람 누구나 살 수 있고, 산 것은 방 전체가 함께 씁니다.</p>
+  </section>
+
+  <!-- 🎫 2026-12-24 방을 만들기 전에 미리 사기 — 다음에 만드는 방에 바로 붙고, 1년은 방을 만든 날부터 -->
+  <section class="card">
+    <h2 id="hPre">🆕 방 만들기 전에 미리 사기</h2>
+    <p class="cov" id="preLead">지금 사 두면 <b>다음에 만드는 방</b>에 바로 붙습니다. 1년은 산 날이 아니라 <b>방을 만든 날</b>부터 셉니다. 통화 시간(음성 600분 · 영상 60분)도 함께 생겨요.</p>
+    <p class="cov" id="preHave" hidden></p>
+    <div class="rm" style="border:none;padding:0"><div class="bt" id="pre"></div></div>
+  </section>
+
+  <section class="card">
+    <h2 id="hRooms">🚪 내 방</h2>
+    <div id="rooms" style="display:flex;flex-direction:column;gap:12px"><p class="hint">불러오는 중…</p></div>
+  </section>
+
+  <section class="card">
+    <h2 id="hGal">📦 내 갤러리</h2>
+    <p class="cov" id="galLead">내 갤러리는 방 저장 공간과 따로예요. 사진 200장 · 500MB까지는 무료이고, 이용권이 있으면 정한 용량까지 사진과 동영상(한 개 100MB까지)을 올려요.</p>
+    <div class="rm" style="border:none;padding:0"><div class="bt" id="gal"></div></div>
+  </section>
+</div>
+<script>
+(function(){
+  var $ = DT.$, esc = DT.esc, EN = document.documentElement.lang === 'en' || /^en/.test(localStorage.getItem('dt_lang') || '');
+  var P = DT.PLANS || {};
+  function btn(sku, label, target, cls){
+    return '<button type="button" class="btn ' + (cls || 'g') + '" data-k="' + sku + '"' + (target ? ' data-t="' + esc(target) + '"' : '') + '><span>' + label + '</span><small>' + esc((P[sku] && P[sku].price) || '') + '</small></button>';
+  }
+  function wire(box, after){
+    box.querySelectorAll('[data-k]').forEach(function(b){
+      b.onclick = function(){ DT.buy(b.getAttribute('data-k'), b.getAttribute('data-t') || null, after); };
+    });
+  }
+  if (EN) {
+    $('ttl').textContent = '🎫 Buy passes';
+    $('lead').innerHTML = 'Room passes belong to <b>one room</b>. Pick the room and tap what you need. Nothing renews automatically. Anyone in the room can buy, and everyone shares it.';
+    $('hRooms').textContent = '🚪 My rooms'; $('hGal').textContent = '📦 My gallery';
+    $('galLead').textContent = 'Your gallery is separate from room storage. Up to 200 photos · 500 MB is free; with a pass you can store photos and videos (up to 100 MB each) up to your size.';
+  }
+
+  async function load(){
+    var list;
+    try { list = await DT.rpc('dt_my'); }
+    catch (e) { $('rooms').innerHTML = '<p class="err">' + esc(DT.errText(e)) + '</p>'; return; }
+    if (!list || !list.length) {
+      $('rooms').innerHTML = '<p class="hint">' + (EN ? 'You have no rooms yet. Your first room comes with a 7-day trial.' : '아직 방이 없어요. 방을 만들면 첫 방은 7일 동안 체험할 수 있어요.') + '</p>' +
+        '<a class="btn sun" href="./">' + (EN ? '+ Create a room' : '+ 방 만들기') + '</a>';
+      return;
+    }
+    $('rooms').innerHTML = list.map(function(r){
+      var st = r.live ? (EN ? 'In use' : '이용 중') + (r.until ? ' · ' + (EN ? 'until ' : '') + new Date(r.until).toLocaleDateString(EN ? 'en-CA' : 'ko-KR') + (EN ? '' : '까지') : '')
+                      : (EN ? '⏸ The plan has ended' : '⏸ 이용 기간이 끝났어요');
+      return '<div class="rm"><div><div class="nm">' + (r.owner ? '👑 ' : '💬 ') + esc(r.name) + ' <small style="font-weight:600;opacity:.7">' + r.count + (EN ? ' people' : '명') + '</small></div>' +
+        '<div class="st">' + esc(st) + '</div></div><div class="bt">' +
+        btn('dantok_room_1y', EN ? '📅 1 more year' : '📅 1년 연장', r.id, 'sun') +
+        btn('dantok_room_10g', EN ? '💾 +10GB' : '💾 저장 +10GB', r.id) +
+        (r.live ? btn('dantok_voice_300', EN ? '📞 Voice +300 min' : '📞 음성 +300분', r.id) +
+                  btn('dantok_video_100', EN ? '🎥 Video +100 min' : '🎥 영상 +100분', r.id) : '') +   // 통화 시간은 이용 중인 방만
+        '</div></div>';
+    }).join('');
+    wire($('rooms'), function(){ load(); });
+  }
+  async function credits(){
+    try { var n = await DT.rpc('dt_my_credits'); if (n > 0) { $('preHave').hidden = false; $('preHave').innerHTML = (EN ? '🎫 You have <b>' + n + '</b> pass(es) waiting for a new room.' : '🎫 미리 산 이용권 <b>' + n + '장</b>이 새 방을 기다리고 있어요.'); } } catch (e) {}
+  }
+  $('pre').innerHTML = btn('dantok_room_1y', EN ? '📅 Room pass · 1 year (for a new room)' : '📅 방 이용 1년 (새 방용)', 'new', 'sun');
+  wire($('pre'), function(){ credits(); DT.toast(EN ? 'Saved. It will be attached to the next room you create.' : '미리 산 이용권이 생겼어요. 다음에 만드는 방에 바로 붙어요.'); });
+  if (EN) { $('hPre').textContent = '🆕 Buy before creating a room'; $('preLead').innerHTML = 'Buy now and it attaches to <b>the next room you create</b>. The year starts on <b>the day you create the room</b>, not the day you buy. Call time (600 voice min · 60 video min) comes with it.'; }
+  credits();
+  $('gal').innerHTML = btn('dantok_gal_5g', EN ? '📦 5GB · 1 year' : '📦 5GB · 1년', null, 'sun') + btn('dantok_gal_15g', EN ? '📦 15GB · 1 year' : '📦 15GB · 1년', null);
+  wire($('gal'), function(){ DT.toast(EN ? 'Your gallery has grown.' : '내 갤러리가 늘었어요.'); });
+  /* 와파 안에서 열면: 요금 · AI 번역 안내로 가는 줄 */
+  if (window.WAFA_GARIM) {
+    var w = document.createElement('a'); w.className = 'btn g'; w.href = '../../wafa_room_info.html';
+    w.textContent = EN ? 'Room prices · 🌐 AI translation (optional) ›' : '방 요금 · 🌐 AI 번역(선택) 요금 안내 ›';
+    document.querySelector('.w').appendChild(w);
+    $('back').href = './';
+  }
+  load();
+})();
+</script>
+</body>
+</html>

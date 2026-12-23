@@ -68,9 +68,10 @@
     b1: [['방 이용권', '방마다 1년 · 방 사람 누구나 결제'], ['Room pass', 'Per room · 1 year · anyone in the room can pay']],
     b2: [['AI 통역 시간', '번역을 켠 사람 · 또는 지원해 주는 분'], ['AI interpreting time', 'Whoever turns translation on, or a supporter']],
     buyAI: ['AI 통역 시간 보기', 'See AI interpreting time'],
-    pay: ['💳 결제 안내', '💳 Paying'],
-    payL: [['방 이용권은 단톡방 안 <b>☰ 메뉴 › 「저장 공간 · 이용 기간」 › 📅 1년 연장</b>에서 바로 사실 수 있어요(구글 · 애플 결제). 자동 결제는 없습니다.', '처음 만든 방 하나는 7일 동안 체험할 수 있습니다.'],
-            ['You can buy a room pass right in the room\'s <b>☰ menu</b> (Google · Apple payment). Nothing renews automatically.', 'Your first room comes with a 7-day trial.']],
+    pay: ['💳 결제 안내 및 이용권 구매', '💳 Paying & buying passes'],
+    buy: ['🎫 이용권 사기 — 내 방 고르기 ›', '🎫 Buy passes — pick your room ›'],
+    payL: [['아래 단추를 누르면 내 방을 골라 바로 사실 수 있어요(구글 · 애플 결제). 방 안 <b>☰ 메뉴 › 「저장 공간 · 이용 기간」</b>에서도 삽니다. 자동 결제는 없습니다.', '처음 만든 방 하나는 7일 동안 체험할 수 있습니다.'],
+            ['Tap the button below to pick your room and buy (Google · Apple payment). You can also buy in the room\'s <b>☰ menu › Storage · plan</b>. Nothing renews automatically.', 'Your first room comes with a 7-day trial.']],
     go: ['💬 단톡방 열기', '💬 Open group rooms'],
   };
   var i = en ? 1 : 0;
@@ -87,7 +88,9 @@
   h += '<div class="card"><h2>' + K.both[i] + '</h2><p class="muted" style="margin:0">' + K.bothD[i] + '</p><div class="two">' +
        '<div><b>' + K.b1[i][0] + '</b><span class="muted">' + K.b1[i][1] + '</span></div><div><b>' + K.b2[i][0] + '</b><span class="muted">' + K.b2[i][1] + '</span></div></div>' +
        '<a class="btn ghost" href="interp_buy.html" style="margin-top:12px;display:block;text-align:center;text-decoration:none">' + K.buyAI[i] + '</a></div>';
-  h += '<div class="card" id="pay"><h2>' + K.pay[i] + '</h2>' + ul(K.payL[i]) + '</div>';
+  /* 💬 2026-12-24 결제 안내 카드를 누르면 바로 이용권 사는 화면(내 방 고르기)으로 */
+  h += '<a class="card" id="pay" href="wafa_garim.html?go=room&to=' + encodeURIComponent('gr/room/buy.html') + '" style="display:block;text-decoration:none;color:inherit"><h2>' + K.pay[i] + '</h2>' + ul(K.payL[i]) +
+       '<span class="btn" style="display:block;text-align:center;margin-top:10px">' + K.buy[i] + '</span></a>';
   h += '<a class="btn" href="wafa_garim.html?go=room" style="display:block;text-align:center;text-decoration:none;margin:6px 0 24px">' + K.go[i] + '</a>';
   document.getElementById('v').innerHTML = h;
   if (location.hash) { var t = document.querySelector(location.hash); if (t) setTimeout(function(){ t.scrollIntoView({ block: 'start' }); }, 50); }

@@ -88,10 +88,10 @@
     /* 단톡방 첫 화면(방 목록)에만: 요금 · 인원 안내 띠 */
     if (/\/gr\/room\/(index|home)\.html$|\/gr\/room\/$/.test(location.pathname)) {
       var b = document.createElement('a');
-      b.id = 'wafaInfo'; b.href = ROOT + 'wafa_room_info.html';
+      b.id = 'wafaInfo'; b.href = 'buy.html';   // 💬 2026-12-24 누르면 이용권 사는 화면(요금 안내는 그 화면 맨 아래)
       b.innerHTML = EN
-        ? '💬 <b>WAFA group rooms</b> — up to 5 rooms per person · up to 300 people per room. Buy a room pass inside the room: <b>☰ menu › Storage · plan</b>. See prices ›'
-        : '💬 <b>와파 단톡방</b> — 한 사람 방 5개까지 · 방 하나에 300명까지. 방 이용권은 방 안 <b>☰ 메뉴 › 저장 공간 · 이용 기간</b>에서 삽니다. 요금 안내 보기 ›';
+        ? '💬 <b>WAFA group rooms</b> — up to 5 rooms per person · up to 300 people per room. Room prices · 🌐 AI translation (optional) and <b>buy passes</b> ›'
+        : '💬 <b>와파 단톡방</b> — 한 사람 방 5개까지 · 방 하나에 300명까지. 방 요금과 🌐 AI 번역(선택) 요금 보기 및 <b>이용권 구매</b> ›';
       var host = document.querySelector('.top') || document.body.firstElementChild;
       if (host && host.parentNode) host.parentNode.insertBefore(b, host.nextSibling); else document.body.insertBefore(b, document.body.firstChild);
     }

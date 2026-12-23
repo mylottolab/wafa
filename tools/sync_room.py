@@ -14,10 +14,10 @@ SRC = os.path.join(HOME, 'dantok')
 DST = os.path.join(HOME, 'wafa', 'gr', 'room')
 SKIP_DIR = {'.git', '.github', 'sql', 'functions', 'node_modules', 'tools'}
 SKIP_FILE = re.compile(r'^(CNAME|README.*|.*\.md|sw\.js|.*admin.*|.*\.sql|.*\.py|.*\.sh|404\.html)$', re.I)
-VER = '20261222a'
+VER = '20261224a'
 
 def inject(html, depth):
-    tag = '<script src="%swafa_garim_in.js?v=20261224a%s"></script>' % ('../' * depth, VER)
+    tag = '<script src="%swafa_garim_in.js?v=%s"></script>' % ('../' * depth, VER)
     if 'wafa_garim_in.js' in html: return html
     m = re.search(r'<head[^>]*>', html, re.I)
     return html[:m.end()] + '\n' + tag + html[m.end():] if m else tag + '\n' + html
