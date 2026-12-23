@@ -27,7 +27,7 @@
     return;
   }
   var EN = /^en/.test(get('alias_lang_v1') || '');
-  var STORE_READY = false;   // 2단계에서 와파 앱에 「단톡방 1년」 상품이 등록되면 true
+  var STORE_READY = true;    // 💬 2026-12-24 와파 앱 스토어 상품(wafa_room_1y …) 등록 완료 → 방 안 결제 단추가 바로 결제창을 엽니다
 
   /* ② 결제 → 와파 상품이 열리기 전까지는 요금 안내 */
   function payInfo() { location.href = ROOT + 'wafa_room_info.html#pay'; }
@@ -90,8 +90,8 @@
       var b = document.createElement('a');
       b.id = 'wafaInfo'; b.href = ROOT + 'wafa_room_info.html';
       b.innerHTML = EN
-        ? '💬 <b>WAFA group rooms</b> — up to 5 rooms per person · up to 300 people per room. See how rooms and the 🌐 AI translation option are charged ›'
-        : '💬 <b>와파 단톡방</b> — 한 사람 방 5개까지 · 방 하나에 300명까지. 방 요금과 🌐 AI 번역(선택) 요금 안내 보기 ›';
+        ? '💬 <b>WAFA group rooms</b> — up to 5 rooms per person · up to 300 people per room. Buy a room pass inside the room: <b>☰ menu › Storage · plan</b>. See prices ›'
+        : '💬 <b>와파 단톡방</b> — 한 사람 방 5개까지 · 방 하나에 300명까지. 방 이용권은 방 안 <b>☰ 메뉴 › 저장 공간 · 이용 기간</b>에서 삽니다. 요금 안내 보기 ›';
       var host = document.querySelector('.top') || document.body.firstElementChild;
       if (host && host.parentNode) host.parentNode.insertBefore(b, host.nextSibling); else document.body.insertBefore(b, document.body.firstChild);
     }
