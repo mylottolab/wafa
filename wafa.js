@@ -270,6 +270,9 @@
     if (ev.kind === 'storePending') return done({ ok:false, pending:true });
     if (ev.kind === 'storeError' || ev.kind === 'storeOwned') return done({ ok:false, error: ev.a || ev.code || '' });
     if (ev.kind !== 'storePurchase') return;
+    /* 💬 2026-12-23 단톡방 방 이용권(wafa_room_1y …)은 단톡방 화면(가림 서버)이 확인합니다. 여기서는 건드리지 않고 두면
+       단톡방 화면을 열 때 스토어가 다시 알려 줍니다(정리하지 않았으므로 사라지지 않음) */
+    if (/^wafa_(room|gal|voice|video)_/.test(ev.sku || '')) return;
     try {
       var sess = await AL.sb.auth.getSession();
       if (!sess.data.session) throw new Error('login');

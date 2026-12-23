@@ -13,6 +13,10 @@
     dantok_video_100: { price: '3,300원', name: '방 영상 통화 +100분', who: 'room' },
   };
   var BACK = 'dt_pay_back', onDone = null;
+  /* 💬 2026-12-23 와파 앱 안(wafa.kr/gr/room)에서도 방 이용권을 삽니다 — 스토어 상품 번호만 wafa_… (값 · 내용은 단톡방과 같음).
+     안드로이드 와파 앱은 결제 결과를 AL.onStoreEvent 로 알려 주므로, 이 화면에는 그 이름으로 받는 자리를 만들어 둡니다 */
+  var IN_WAFA = /(^|\.)wafa\.kr$/.test(location.hostname) && !!window.AliasNative;
+  if (IN_WAFA && !window.AL) window.AL = { sb: DT.sb, onStoreEvent: function(ev){ if (window.acStoreEvent) window.acStoreEvent(ev); } };
   function finish(r){
     r = r || {};
     if (r.ok) {
@@ -33,8 +37,8 @@
     if (window.ACStore && ACStore.oldApp && ACStore.oldApp()) return DT.toast('앱을 최신으로 업데이트한 뒤 다시 눌러 주세요.');
     await DT.ready();
     /* 2026-12-04 야자타임공화국 · BOSS공화국 앱: 스토어 상품 번호만 yaja_ · boss_ 로 (값 · 내용은 단톡방과 같음). 앱이 DT_STORE_PREFIX 를 알려 줌 */
-    var pre = String(window.DT_STORE_PREFIX || (navigator.userAgent.match(/DTApp\/(yaja|boss)/) || [])[1] || '');   // 아이폰: 앱이 넣어 줌 · 안드로이드: 앱 이름표(DTApp/yaja)
-    if (window.ACStore && ACStore.inApp()) { ACStore.onDone = finish; await ACStore.buy(/^(yaja|boss)$/.test(pre) ? sku.replace(/^dantok_/, pre + '_') : sku, { usageKind: 'dantok', usageTargetId: target || null }); return; }
+    var pre = String(window.DT_STORE_PREFIX || (navigator.userAgent.match(/DTApp\/(yaja|boss)/) || [])[1] || (IN_WAFA ? 'wafa' : ''));   // 아이폰: 앱이 넣어 줌 · 안드로이드: 앱 이름표(DTApp/yaja)
+    if (window.ACStore && ACStore.inApp()) { ACStore.onDone = finish; await ACStore.buy(/^(yaja|boss|wafa)$/.test(pre) ? sku.replace(/^dantok_/, pre + '_') : sku, { usageKind: 'dantok', usageTargetId: target || null }); return; }
     if (!window.ACWeb) return DT.toast('결제 창을 열지 못했어요. 새로 고친 뒤 다시 눌러 주세요.');
     try { localStorage.setItem(BACK, location.href); } catch (e) {}
     await ACWeb.inicis(DT.sb, sku, { usageKind: 'dantok', usageTargetId: target || null }, { buyername: '단톡방 회원', buyertel: '', buyeremail: '' });

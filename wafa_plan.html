@@ -30,7 +30,7 @@
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="alias_common.js?v=20261214b"></script>
-<script src="wafa.js?v=20261214b"></script>
+<script src="wafa.js?v=20261223a"></script>
 </head>
 <body>
 <!-- 와파 요금 · 보충
@@ -47,7 +47,7 @@
     <button type="button" class="gl" data-go="addonSect"><span class="gi">➕</span><span class="gt"><span class="g1" id="gA1">이번 달 모자랄 때 · 보충권</span><span class="g2" id="gA2">✓ 음성 330분 · 영상 110분 · 보관 1.1GB 중 골라 담기</span></span><span class="gp" id="gAP">1장<br>1,100원</span><span class="ar">▾</span></button>
     <a class="gl" href="wafa_number.html"><span class="gi">🔢</span><span class="gt"><span class="g1" id="gN1">번호 하나 더 · 좋은 번호</span><span class="g2" id="gN2">✓ 와파 번호를 하나 더 받거나, 외우기 쉬운 번호 고르기</span></span><span class="gp" id="gNP">3,300원~</span><span class="ar">›</span></a>
     <a class="gl" href="interp_buy.html"><span class="gi">🤖</span><span class="gt"><span class="g1" id="gI1">AI 시간 · 통역 · 위브</span><span class="g2" id="gI2">✓ AI 전화비서 위브가 대신 받기<br>✓ 통화 중 · 마주 보고 AI 통역 (요금제와 따로)</span></span><span class="gp" id="gIP">30분<br>6,600원~</span><span class="ar">›</span></a>
-    <a class="gl" href="wafa_room_info.html"><span class="gi">💬</span><span class="gt"><span class="g1" id="gR1">단톡방 · 여럿이 함께</span><span class="g2" id="gR2">✓ 번호 없이 최대 300명 대화 · 통화<br>처음 방 하나는 7일 체험 · 방 이용권은 곧 앱에서</span></span><span class="gp" id="gRP">방마다<br>1년 9,900원</span><span class="ar">›</span></a>
+    <a class="gl" href="wafa_room_info.html"><span class="gi">💬</span><span class="gt"><span class="g1" id="gR1">단톡방 · 여럿이 함께</span><span class="g2" id="gR2">✓ 번호 없이 최대 300명 대화 · 통화<br>처음 방 하나는 7일 체험 · 방 안 ☰ 메뉴에서 이용권 구매</span></span><span class="gp" id="gRP">방마다<br>1년 9,900원</span><span class="ar">›</span></a>
   </div>
   <a class="dg" href="dangol.html" id="gDg">🏪 가게를 하세요? 손님 문의 창구 「단골창구」 ›</a>
 
@@ -189,7 +189,7 @@ if (WF.en) {
     gA1:'Running short this month · top-up', gA2:'✓ Choose 330 voice min · 110 video min · 1.1 GB', gAP:'1 top-up<br>₩1,100',
     gN1:'Another number · a nice number', gN2:'✓ Get one more WAFA number, or pick an easy one', gNP:'from ₩3,300',
     gI1:'AI time · interpreting · Weve', gI2:'✓ Weve, the AI phone secretary, answers for you<br>✓ AI interpreting on calls and face to face (separate from the plan)', gIP:'30 min<br>from ₩6,600',
-    gR1:'Group rooms · together', gR2:'✓ Chat and call with up to 300 people, no numbers<br>First room: 7-day trial · room pass coming to the app soon', gRP:'per room<br>₩9,900 / yr',
+    gR1:'Group rooms · together', gR2:'✓ Chat and call with up to 300 people, no numbers<br>First room: 7-day trial · buy a pass in the room’s ☰ menu', gRP:'per room<br>₩9,900 / yr',
     gDg:'🏪 Run a shop? Customer inquiry desk “Dangol” ›', planSect:'📞 Calls & texts plan', addonSect:'➕ Top-up', manualT:'Split it yourself ›' };
   Object.keys(T).forEach(function(k){ var e = document.getElementById(k); if (e) e.innerHTML = T[k]; });
   document.getElementById('gCov').innerHTML = '<b>✓ What the plan covers (monthly)</b><br>✓ Calls over Wi-Fi — 300 voice min · 100 video min<br>✓ Unlimited texts<br>✓ 1 GB for photos and files<br>✓ One WAFA number (standard)<br>✓ Unused voice and video carry over to next month<span class="free">Texting and answering calls always work without a plan. Usage from all your numbers is counted together.</span>';
