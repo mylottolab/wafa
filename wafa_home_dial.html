@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="wafa.css?v=20261214c">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261214b"></script>
-<script src="wafa.js?v=20261223a"></script>
+<script src="alias_common.js?v=20261224a"></script>
+<script src="wafa.js?v=20261224a"></script>
 <script src="dialhome.js?v=20261207w"></script>
 <script src="wafa_home_mode.js?v=20261122b"></script>
 <style>
@@ -101,8 +101,8 @@
            steps:[T('받고 싶은 번호를 고르세요', 'Choose a number'), T('★ 좋은 번호는 따로 결제, 일반 번호는 이용권으로 받습니다', '★ Premium numbers are paid; regular ones come with a plan'), T('받는 즉시 그 번호로 걸고 받을 수 있어요', 'Call and receive on it right away')] },
     '5': { ico:'💬', t:T('별칭 전화', 'Alias calls'), d:T('번호 대신 별칭으로 연결', 'Connect by alias, not number'),
            go:function(){ try { sessionStorage.setItem('wafa_pl', String(Date.now())); } catch (e) {} location.href = 'alias_contacts.html'; },
-           info:T('내 번호를 알려 주지 않고 별칭(닉네임)으로 통화 · 대화합니다. 상대가 수락해야 이어집니다.', 'Talk by nickname without sharing your number. Connects after the other side accepts.'),
-           steps:[T('내 별칭(닉네임)을 정하세요', 'Set your nickname'), T('상대에게 초대를 보내거나 연결을 요청하세요', 'Send an invite or a connect request'), T('수락되면 번호 없이 전화 · 대화합니다', 'Once accepted, call and chat without numbers')] },
+           info:T('내 번호를 알려 주지 않고 별칭(상대에게 보일 이름)으로 통화 · 대화합니다. 상대가 수락해야 이어집니다.', 'Talk by nickname without sharing your number. Connects after the other side accepts.'),
+           steps:[T('상대에게 보일 내 이름(별칭)을 정하세요', 'Choose the name people will see'), T('상대에게 초대를 보내거나 연결을 요청하세요', 'Send an invite or a connect request'), T('수락되면 번호 없이 전화 · 대화합니다', 'Once accepted, call and chat without numbers')] },
     '6': { ico:'📲', t:T('통화 설정', 'Call settings'), d:T('벨 · 착신전환 · 음성사서함', 'Ring, forwarding, voicemail'), url:'wafa_callset.html', pic:PIC6,
            info:T('벨소리, 다른 번호로 돌려받기(착신전환), 음성사서함을 정합니다.', 'Set ringtone, call forwarding and voicemail.'),
            steps:[T('벨소리를 고르세요', 'Pick a ringtone'), T('못 받을 때 돌려받을 번호를 정하세요 (착신전환)', 'Set a number to forward to when you miss calls'), T('음성사서함을 켜 두면 메시지를 남겨 줍니다', 'Turn on voicemail to get messages')] },
@@ -168,7 +168,7 @@
   WF.legal(document.querySelector('.wf'));
 })();
 </script>
-<script src="whatsnew.js?v=20261220a" data-app="wafa" data-after=".wf-top" defer></script>
+<script src="whatsnew.js?v=20261224a" data-app="wafa" data-after=".wf-top" defer></script>
 <script src="weve_badge.js?v=20261221a" data-sec="wafa_secretary.html" data-after=".wf-top" defer></script>
 <script src="wafa_room_entry.js?v=20261222a" data-after=".wf-top" defer></script>   <!-- 👥 2026-12-22 단톡방 NEW 띠 -->   <!-- 🤖 2026-12-20 위브가 받은 전화 N통 띠 -->
 <script src="weave_interp_entry.js?v=20261220a" charset="utf-8" defer data-url="https://azredlrnvsssfjytaotb.supabase.co" data-key="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF6cmVkbHJudnNzc2ZqeXRhb3RiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg0MDg1MjgsImV4cCI6MjEwMzk4NDUyOH0.2gTxzr54vRSZzFnyhLSd1Imv3OnwRBQs925CYeXdonI" data-after="#dial"></script>

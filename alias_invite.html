@@ -9,7 +9,7 @@
 <script src="alias_qrlib.js"></script>
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261214b"></script>
+<script src="alias_common.js?v=20261224a"></script>
 <script src="alias_qr.js?v=20261123a"></script>
 <script>
 /* ⚠ alias_common.js 를 못 읽으면 화면이 텅 빕니다. 글씨를 채우는 것이
@@ -196,6 +196,9 @@ document.addEventListener("DOMContentLoaded", function(){
       <p class="hint" id="facePreview"></p>
     </div>
 
+    <!-- 🔴 2026-12-24 처음에는 「초대 링크 만들기」 하나만 — 메모 · 몇 명 · 언제까지는 「더 정하기」 안에(부름과 같이) -->
+    <details id="moreOpts" style="margin:4px 0 14px">
+      <summary id="moreOptsT" style="cursor:pointer;font-weight:800;font-size:14px;padding:8px 2px;opacity:.85">더 정하기 (메모 · 몇 명 · 언제까지) ›</summary>
     <div class="field">
       <label for="memo" data-t="invMemoLbl"></label>
       <input id="memo" type="text" maxlength="60" autocomplete="off">
@@ -220,8 +223,9 @@ document.addEventListener("DOMContentLoaded", function(){
         <option value="0" data-t="invExpNever"></option>
       </select>
     </div>
+    </details>
 
-    <button class="btn" id="make" data-t="invMake"></button>
+    <button class="btn" id="make" data-t="invMake" style="font-size:17px;padding:16px 0"></button>
     <div id="err" class="err"></div>
   </div>
 
@@ -874,6 +878,11 @@ document.getElementById('prPvGo').textContent = AL.t('prDoIt');
   try {
     aliases = await AL.loadAliases();
   } catch (e) { console.error(e); }
+  /* 🔴 2026-12-24 이름(별칭)이 하나뿐이면 고르는 단추는 숨기고 「보일 내 이름」 한 줄만 */
+  try {
+    if (aliases.length === 1) { const fb = document.getElementById('face'); const lb = document.querySelector('label[for="face"]'); if (fb) fb.style.display = 'none'; if (lb) lb.style.display = 'none'; }
+    if (AL.lang === 'en') document.getElementById('moreOptsT').textContent = 'More options (note · how many · how long) ›';
+  } catch (e) {}
   if (!aliases.length) {
     showErr(AL.t('errNoAlias'));
     document.getElementById('make').disabled = true;

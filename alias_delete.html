@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261214b"></script>
+<script src="alias_common.js?v=20261224a"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function(){
   if (typeof AL === "undefined" || typeof AL.t !== "function") {
@@ -121,7 +121,7 @@ document.addEventListener("DOMContentLoaded", function(){
    ⚠ 곧바로 지우지 않습니다. 7일 뒤 새벽 청소 때 지웁니다(alias-sweep).
      그 사이 [삭제 취소] 를 누르면 아무 일 없던 것처럼 돌아옵니다.
 
-   ⚠ 확인으로 **닉네임을 직접 적게** 합니다. 단추 한 번으로 모든 것이
+   ⚠ 확인으로 **아이디를 직접 적게** 합니다. 단추 한 번으로 모든 것이
      사라지면 안 됩니다.
    ===================================================================== */
 function el(id){ return document.getElementById(id); }
@@ -186,7 +186,7 @@ el('cancelBtn').addEventListener('click', async function(){
   AL.setBack('alias_me.html');
   if (!await AL.requireLogin()) return;
 
-  /* 닉네임은 로그인 주소 앞부분입니다 (nick@u.alias.internal). */
+  /* 아이디는 로그인 주소 앞부분입니다 (nick@u.alias.internal). */
   try {
     const s = await AL.sb.auth.getSession();
     const email = (s.data.session && s.data.session.user.email) || '';

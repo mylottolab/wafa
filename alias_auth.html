@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261214b"></script>
+<script src="alias_common.js?v=20261224a"></script>
 <script src="burum_partner_ref.js?v=20261029"></script>
 <script>
 /* ⚠ alias_common.js 를 못 읽으면 화면이 텅 빕니다. 글씨를 채우는 것이
@@ -71,7 +71,7 @@ html[data-mode="light"] .hl-p{background:#E3F1EF !important;border-color:#7DB8B2
   <!-- ── 처음 오신 분께 ───────────────────────────────────
        🔴 2026-09-15 신설
        ⚠ 첫인상이 "가입하세요" 가 아니라 "이런 앱입니다" 여야 합니다.
-         모르는 앱에서 갑자기 닉네임과 비밀번호를 만나면 아무도 안 씁니다.
+         모르는 앱에서 갑자기 아이디와 비밀번호를 만나면 아무도 안 씁니다.
        ⚠ 한 번 본 분께는 다시 안 보입니다. 다만 아래에 "소개 다시 보기" 를
          남겨둡니다. 되돌아갈 길이 없으면 갇힌 느낌이 듭니다. -->
   <div id="stepHello" class="step">
@@ -125,7 +125,7 @@ html[data-mode="light"] .hl-p{background:#E3F1EF !important;border-color:#7DB8B2
     <div class="field">
       <label for="nick" data-t="nickLabel"></label>
       <!-- ⚠ autocomplete="username" 을 쓰면 브라우저가 이메일 주소를 밀어넣습니다.
-           여기 닉네임은 이메일이 아니라서 손님이 지우고 다시 써야 했습니다. -->
+           여기 아이디는 이메일이 아니라서 손님이 지우고 다시 써야 했습니다. -->
       <input id="nick" type="text" name="alias-nick" autocomplete="off"
              autocapitalize="off" autocorrect="off" spellcheck="false">
       <p class="hint" data-t="nickHint"></p>
@@ -330,7 +330,7 @@ AL.paintText();
 document.getElementById('helloBack').textContent = AL.t('hlAgain');
 
 // 초대를 받고 처음 온 사람이면 이 앱이 무엇인지부터 알려줍니다.
-// ⚠ 모르는 앱에서 갑자기 "닉네임과 비밀번호" 를 만나면 아무도 안 씁니다.
+// ⚠ 모르는 앱에서 갑자기 "아이디와 비밀번호" 를 만나면 아무도 안 씁니다.
 if (NEXT && NEXT.indexOf('alias_join') === 0) {
   document.getElementById('invited').style.display = '';
   document.getElementById('plain').style.display = 'none';

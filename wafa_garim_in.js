@@ -88,6 +88,7 @@
     /* 단톡방 첫 화면(방 목록)에만: 요금 · 인원 안내 띠 */
     if (/\/gr\/room\/(index|home)\.html$|\/gr\/room\/$/.test(location.pathname)) {
       var b = document.createElement('a');
+      try { var bb = document.getElementById('bBuy'); if (bb) bb.style.display = 'none'; } catch (e) {}   // 💬 2026-12-24 와파는 위 안내 띠가 같은 일을 하므로 겹치는 단추는 숨김
       b.id = 'wafaInfo'; b.href = 'buy.html';   // 💬 2026-12-24 누르면 이용권 사는 화면(요금 안내는 그 화면 맨 아래)
       b.innerHTML = EN
         ? '💬 <b>WAFA group rooms</b> — up to 5 rooms per person · up to 300 people per room. Room prices · 🌐 AI translation (optional) and <b>buy passes</b> ›'

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261214b"></script>
+<script src="alias_common.js?v=20261224a"></script>
 <script src="burum_partner_ref.js?v=20261029"></script>
 <!-- 🔴 2026-09-13 — 사진 압축(AL.compressImage)이 여기 있습니다 -->
 <script src="alias_media.js?v=20260928b"></script>
@@ -106,6 +106,7 @@ document.addEventListener("DOMContentLoaded", function(){
 
   <!-- 🔴 2026-10-19 — 처음 가입한 분 길잡이(1:1 연락처가 하나도 없을 때만) -->
   <div id="firstGuide" style="display:none"></div>
+  <script>/* 🔴 2026-12-24 와파: 처음 안내를 누름 띠보다 먼저 */ (function(){ var g = document.getElementById('firstGuide'), n = document.getElementById('nureumEntry'); if (g && n && n.parentNode) n.parentNode.insertBefore(g, n); })();</script>
 
   <div class="sect" data-t="meAliases"></div>
   <p class="lede" data-t="aliasIntro"></p>
@@ -988,8 +989,8 @@ async function paintStorageRow(){
       host.innerHTML = '<div style="border-radius:16px;padding:15px 15px 6px;margin:0 0 18px;background:rgba(242,201,76,.10);border:2px solid rgba(242,201,76,.65);word-break:keep-all;line-height:1.6">' +
         '<div style="font-size:18px;font-weight:900;margin:0 0 12px">🧭 ' + L('처음 오셨나요? 이 화면에서는 이것만 하시면 됩니다', 'New here? This is all you need to do') + '</div>' +
 
-        step(1, !has, has) + '<b style="font-size:16px">' + L('상대에게 보일 내 기본 별칭을 정하세요', 'Choose your main alias — the name people will see') + '</b><br>' +
-          (has ? '<span style="font-size:14px">' + L('✅ 별칭 <b>' + AL.esc(al[0].display_name || al[0].name || '') + '</b> 이(가) 준비되었습니다.', '✅ Your alias <b>' + AL.esc(al[0].display_name || al[0].name || '') + '</b> is ready.') + '</span>'
+        step(1, !has, has) + '<b style="font-size:16px">' + L('상대에게 보일 내 이름을 정하세요', 'Choose the name people will see') + '</b><br>' +
+          (has ? '<span style="font-size:14px">' + L('✅ 상대에게 보이는 이름: <b>' + AL.esc(al[0].display_name || al[0].name || '') + '</b>', '✅ Your alias <b>' + AL.esc(al[0].display_name || al[0].name || '') + '</b> is ready.') + '</span>'
                : '<span style="font-size:14px">' + L('아래 <b>별칭 만들기</b> 칸에 이름(예: 김사장 · 철수아빠)을 적고 <b>[별칭 만들기]</b> 단추를 누르세요.', 'Type a name under <b>Create alias</b> below and tap <b>[Create alias]</b>.') + '</span>' +
                  '<br><button type="button" id="fgGo" style="margin:8px 0 0;padding:9px 14px;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer;border:none;background:#F2C94C;color:#1b1b1b">' + L('▼ 별칭 만들러 가기', '▼ Go to Create alias') + '</button>') +
         '</div></div>' +
@@ -999,9 +1000,9 @@ async function paintStorageRow(){
 
         step(3, has, false) + '<b style="font-size:16px">' + L('이제 원하는 분과 이어지세요 — 아래 중 하나만', 'Now connect with someone — pick one') + '</b>' +
           '<a href="alias_invite.html" style="' + big + '"><span style="font-size:22px">📤</span><span><b>' + L('내 초대 링크 보내기', 'Send my invite link') + '</b><br><small style="opacity:.75">' + L('카톡 · 문자로 보내면, 상대가 누르고 가입하는 순간 바로 이어집니다', 'They tap it, sign up, and you\'re connected') + '</small></span></a>' +
-          '<a href="alias_requests.html" style="' + big + '"><span style="font-size:22px">📨</span><span><b>' + L('닉네임으로 연결 요청', 'Request by nickname') + '</b><br><small style="opacity:.75">' + L('상대 닉네임을 알면 바로 요청 · 수락하면 이어집니다', 'Connected when they accept') + '</small></span></a>' +
+          '<a href="alias_requests.html" style="' + big + '"><span style="font-size:22px">📨</span><span><b>' + L('아이디로 연결 요청', 'Request by ID') + '</b><br><small style="opacity:.75">' + L('상대 아이디를 알면 바로 요청 · 수락하면 이어집니다', 'Connected when they accept') + '</small></span></a>' +
           '<a href="alias_join.html" style="' + big + '"><span style="font-size:22px">📥</span><span><b>' + L('받은 초대 코드 넣기 · QR', 'Enter an invite code · QR') + '</b><br><small style="opacity:.75">' + L('코드 · QR 찍기 · 사진으로 받은 QR 모두 여기서', 'Code, QR scan or a QR photo') + '</small></span></a>' +
-          (nick ? '<div style="font-size:13.5px;margin-top:9px">' + L('내 닉네임', 'My nickname') + ': <b>' + AL.esc(nick) + '</b> — ' + L('이걸 알려 주면 상대가 나에게 요청할 수 있어요. 요청은 연락처 맨 위에 뜹니다.', 'share it so people can request you; requests appear at the top of Contacts.') + '</div>' : '') +
+          (nick ? '<div style="font-size:13.5px;margin-top:9px">' + L('내 아이디', 'My ID') + ': <b>' + AL.esc(nick) + '</b> — ' + L('이걸 알려 주면 상대가 나에게 요청할 수 있어요. 요청은 연락처 맨 위에 뜹니다.', 'share it so people can request you; requests appear at the top of Contacts.') + '</div>' : '') +
         '</div></div>' +
       '</div>';
       host.style.display = 'block';

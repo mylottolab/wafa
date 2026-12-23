@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261214b"></script>
+<script src="alias_common.js?v=20261224a"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function(){
   if (typeof AL === "undefined" || typeof AL.t !== "function") {
@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", function(){
 });
 </script>
 <style>
-/* 🔴 2026-10-07 — 닉네임으로 연결 요청 (공용 CSS 를 안 건드리려고 여기에 둡니다) */
+/* 🔴 2026-10-07 — 아이디로 연결 요청 (공용 CSS 를 안 건드리려고 여기에 둡니다) */
 .rq-card{border:1px solid var(--line, rgba(128,128,128,.3));border-radius:14px;padding:13px 14px;margin:0 0 10px;
   background:var(--raise, rgba(255,255,255,.04))}
 .rq-top{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <h1 class="h2" id="ttl"></h1>
   <p class="lede" id="intro"></p>
 
-  <!-- 내 닉네임 — 이것만 알려주면 상대가 요청을 보낼 수 있습니다 -->
+  <!-- 내 아이디 — 이것만 알려주면 상대가 요청을 보낼 수 있습니다 -->
   <div class="rq-me"><span id="meLbl"></span> <b id="meNick"></b><button type="button" id="copyNick"></button></div>
 
   <!-- ① 받은 요청 -->
@@ -88,16 +88,16 @@ document.addEventListener("DOMContentLoaded", function(){
 
 <script>
 /* =====================================================================
-   🔴🔴 2026-10-07 신설 — 닉네임으로 연결 요청 (nick_request.sql 과 짝)
+   🔴🔴 2026-10-07 신설 — 아이디로 연결 요청 (nick_request.sql 과 짝)
 
    왜
      초대 링크 · QR 을 카톡 · 문자로 보내면 그 과정에서 내 번호(또는 카톡 프로필)가
-     드러날 수 있습니다. 그래서 앱 안에서 **상대 닉네임**으로 직접 요청을 보냅니다.
+     드러날 수 있습니다. 그래서 앱 안에서 **상대 아이디**로 직접 요청을 보냅니다.
 
-   ⚠ 닉네임이 있든 없든 똑같이 "보냈습니다" 라고 답합니다(서버가 그렇게 합니다).
-     닉네임을 하나씩 넣어 보며 누가 가입했는지 알아내지 못하게 하려는 것입니다.
-   ⚠ 받는 쪽에는 보낸 사람의 **별칭**만 보입니다. 닉네임 · 계정은 안 보입니다.
-   ⚠ 에일리어스콜에서 넘어올 때: alias_requests.html?to=닉네임&src=aliascall
+   ⚠ 아이디가 있든 없든 똑같이 "보냈습니다" 라고 답합니다(서버가 그렇게 합니다).
+     아이디를 하나씩 넣어 보며 누가 가입했는지 알아내지 못하게 하려는 것입니다.
+   ⚠ 받는 쪽에는 보낸 사람의 **별칭**만 보입니다. 아이디 · 계정은 안 보입니다.
+   ⚠ 에일리어스콜에서 넘어올 때: alias_requests.html?to=아이디&src=aliascall
    ===================================================================== */
 const en = (AL.lang === 'en');
 function L(ko, e){ return en ? e : ko; }
@@ -108,16 +108,16 @@ let me = null, chosen = null;
 
 function paintText(){
   el('back').textContent = L('‹ 연락처', '‹ Contacts');
-  el('ttl').textContent = L('📨 닉네임으로 연결하기', '📨 Connect by nickname');
+  el('ttl').textContent = L('📨 아이디로 연결하기', '📨 Connect by ID');
   el('intro').textContent = L(
-    '상대의 부름 닉네임만 알면, 링크를 카톡 · 문자로 보내지 않고도 앱 안에서 바로 연결 요청을 보낼 수 있어요. 번호는 어디에도 드러나지 않습니다.',
-    'If you know someone\'s Burum nickname, send a connection request right here — no need to share a link by text or KakaoTalk. No phone number is ever shown.');
-  el('meLbl').textContent = L('내 닉네임', 'My nickname');
+    '상대의 부름 아이디만 알면, 링크를 카톡 · 문자로 보내지 않고도 앱 안에서 바로 연결 요청을 보낼 수 있어요. 번호는 어디에도 드러나지 않습니다.',
+    'If you know someone\'s Burum ID, send a connection request right here — no need to share a link by text or KakaoTalk. No phone number is ever shown.');
+  el('meLbl').textContent = L('내 아이디', 'My ID');
   el('copyNick').textContent = L('복사', 'Copy');
   el('inTtl').textContent = L('받은 연결 요청', 'Requests for you');
   el('inLoading').textContent = L('불러오는 중…', 'Loading…');
   el('sendTtl').textContent = L('연결 요청 보내기', 'Send a request');
-  el('nickLbl').textContent = L('상대의 부름 닉네임', 'Their Burum nickname');
+  el('nickLbl').textContent = L('상대의 부름 아이디', 'Their Burum ID');
   el('nick').placeholder = L('예: 꽃집사장', 'e.g. flowershop');
   el('faceLbl').textContent = L('상대에게 보일 내 별칭', 'Alias they will see');
   el('noteLbl').textContent = L('한 줄 인사 (선택)', 'A short note (optional)');
@@ -125,15 +125,15 @@ function paintText(){
   el('noteHint').textContent = L('누가 보냈는지 알아볼 수 있게 적어 주세요. 60자까지.', 'Help them recognise you. Up to 60 characters.');
   el('send').textContent = L('연결 요청 보내기', 'Send request');
   el('privTip').textContent = L(
-    '🔒 상대에게는 내 별칭과 인사만 보입니다. 닉네임이 틀렸거나 상대가 받지 않으면 연결되지 않고, 상대가 수락하면 연락처에 나타납니다.',
-    '🔒 They only see your alias and note. If the nickname is wrong or they don\'t accept, nothing happens; once they accept, they appear in your contacts.');
+    '🔒 상대에게는 내 별칭과 인사만 보입니다. 아이디가 틀렸거나 상대가 받지 않으면 연결되지 않고, 상대가 수락하면 연락처에 나타납니다.',
+    '🔒 They only see your alias and note. If the ID is wrong or they don\'t accept, nothing happens; once they accept, they appear in your contacts.');
   el('sentTtl').textContent = L('보낸 요청 (최근 30일)', 'Sent (last 30 days)');
 }
 
 function showErr(m){ el('err').textContent = m; el('err').classList.add('show'); el('ok').classList.remove('show'); }
 function showOk(m){ el('ok').textContent = m; el('ok').classList.add('show'); el('err').classList.remove('show'); }
 
-/* 로그인 주소(…@u.alias.internal) → 닉네임 */
+/* 로그인 주소(…@u.alias.internal) → 아이디 */
 function nickOf(email){
   try { return decodeURIComponent(String(email || '').split('@')[0]); } catch (e) { return String(email || '').split('@')[0]; }
 }
@@ -209,7 +209,7 @@ let sending = false;
 el('send').addEventListener('click', async function(){
   if (sending) return;
   const nick = el('nick').value.trim();
-  if (!nick) { showErr(L('상대 닉네임을 적어 주세요.', 'Enter their nickname.')); return; }
+  if (!nick) { showErr(L('상대 아이디를 적어 주세요.', 'Enter their ID.')); return; }
   if (!chosen) { const p = await AL.pickAlias({}); if (!p) return; chosen = p; paintFace(); }
   sending = true; this.disabled = true;
   try {
@@ -220,15 +220,15 @@ el('send').addEventListener('click', async function(){
     const out = r.data || {};
     if (r.error) throw r.error;
     if (!out.ok) {
-      const m = { own: L('내 닉네임입니다.', 'That is your own nickname.'),
+      const m = { own: L('내 아이디입니다.', 'That is your own ID.'),
                   too_many: L('오늘은 더 보낼 수 없습니다(하루 20건). 내일 다시 해 주세요.', 'Daily limit reached (20). Try tomorrow.'),
                   bad_persona: L('별칭을 다시 골라 주세요.', 'Please choose your alias again.'),
-                  bad_nick: L('닉네임을 다시 확인해 주세요.', 'Please check the nickname.') }[out.error];
+                  bad_nick: L('아이디를 다시 확인해 주세요.', 'Please check the ID.') }[out.error];
       showErr(m || L('보내지 못했습니다.', 'Could not send.'));
     } else {
       showOk(out.again
         ? L('이미 보낸 요청이 있습니다. 상대가 확인할 때까지 기다려 주세요.', 'You already sent a request. Please wait for them.')
-        : L('보냈습니다. 그 닉네임을 쓰는 분이 수락하면 연락처에 나타납니다.', 'Sent. If someone uses that nickname and accepts, they\'ll appear in your contacts.'));
+        : L('보냈습니다. 그 아이디를 쓰는 분이 수락하면 연락처에 나타납니다.', 'Sent. If someone uses that ID and accepts, they\'ll appear in your contacts.'));
       el('nick').value = ''; el('note').value = '';
       await loadSent();
     }
@@ -276,7 +276,7 @@ async function loadSent(){
   me = await AL.requireLogin();
   if (!me) return;
   el('meNick').textContent = nickOf(me.email);
-  /* 에일리어스콜에서 넘어온 경우 — 닉네임이 미리 채워집니다 */
+  /* 에일리어스콜에서 넘어온 경우 — 아이디가 미리 채워집니다 */
   if (Q.get('to')) el('nick').value = Q.get('to').slice(0, 30);
   try {
     const list = await AL.loadAliases();

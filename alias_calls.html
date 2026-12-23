@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261214b"></script>
+<script src="alias_common.js?v=20261224a"></script>
 <script src="alias_call.js?v=20261121a"></script>
 <script>
 /* ⚠ alias_common.js 를 못 읽으면 화면이 텅 빕니다. 글씨를 채우는 것이
@@ -72,6 +72,7 @@ document.addEventListener("DOMContentLoaded", function(){
   border-color:rgba(255,255,255,.16);padding:6px 9px}
 .crec span{flex:1;font-size:11.5px;opacity:.6}
 </style>
+<style>.onename #grpBtn,.onename .mymark,.onename .myname{display:none!important}</style>
 </head>
 <body class="tabbed" data-t-title="clHistory">
 <div class="wrap">
@@ -264,7 +265,7 @@ function rowHtml(r){
       '<div class="csub"><span class="dir' + (missed ? ' missed' : '') + '">' +
         AL.esc(dirLabel(r)) + '</span>' +
         (dur ? ' · ' + AL.esc(dur) : '') +
-        ' · ' + AL.esc(r.my_face || '') + '</div>' +
+        '<span class="myname"> · ' + AL.esc(r.my_face || '') + '</span></div>' +
       /* 🔴 2026-09-19 — 녹음이 있으면 듣는 자리를 냅니다.
          ⚠ 언제 지워지는지 함께 적습니다. 모르고 있다 잃으면 안 됩니다. */
       (recs[r.call_id]
@@ -284,6 +285,8 @@ function rowHtml(r){
 
 function paint(){
   const box = document.getElementById('list');
+  /* 🔴 2026-12-24 이름(별칭)을 하나만 쓰면 「별칭별로 묶기」 와 「나」 표시는 숨김(부름과 같이) */
+  try { const mine = new Set(rows.map(function(r){ return r.my_face || ''; })); document.body.classList.toggle('onename', mine.size <= 1); } catch (e) {}
   if (!rows.length) {
     box.innerHTML = '<div class="empty">' + AL.esc(AL.t('callsEmpty')) + '</div>';
     return;

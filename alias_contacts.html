@@ -49,7 +49,7 @@
 </script>
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261214b"></script>
+<script src="alias_common.js?v=20261224a"></script>
 <script src="alias_call.js?v=20261121a"></script>
 <script>
 /* ⚠ alias_common.js 를 못 읽으면 화면이 텅 빕니다. 글씨를 채우는 것이
@@ -137,6 +137,8 @@ document.addEventListener("DOMContentLoaded", function(){
 .crow .cname{display:flex;align-items:center;min-width:0}
 .crow .cname .nmx{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crow .cname .unread{flex:0 0 auto;margin-left:6px}
+/* 🔴 2026-12-24 이름(별칭)을 하나만 쓰면 「나: ○○」 와 「이름이 왜 셋인가요?」 를 숨깁니다(부름과 같이) */
+.onename .cmine,.onename .mymark,.onename details.legend{display:none!important}
 .crow .cmine{font-size:12px;line-height:1.4;color:var(--dim);margin-top:3px;word-break:keep-all;overflow-wrap:anywhere}
 .crow .ctime{align-self:center;padding-top:0}
 .crow > .mymark{display:inline-flex;align-items:center;justify-content:center;
@@ -237,7 +239,7 @@ document.addEventListener("DOMContentLoaded", function(){
   <!-- 🔴 2026-10-07 — 사람 잇기: 임시연락처 바로 밑 · 연락처 바로 위 (오른쪽 위 [+] 에도 그대로 있음) -->
   <div class="add-grid">
     <a href="alias_invite.html"><span class="ai">📤</span><span data-t="addInvite"></span></a>
-    <a href="alias_requests.html"><span class="ai">📨</span><span id="qNick">닉네임 연결 요청</span></a>
+    <a href="alias_requests.html"><span class="ai">📨</span><span id="qNick">아이디 연결 요청</span></a>
     <a href="alias_join.html"><span class="ai">📥</span><span data-t="addJoin"></span></a>
     <a href="alias_room_new.html"><span class="ai">👥</span><span data-t="grNew"></span></a>
   </div>
@@ -255,10 +257,10 @@ document.addEventListener("DOMContentLoaded", function(){
     <span data-t="addInvite"></span>
     <small data-t="addInviteSub"></small>
   </a>
-  <!-- 🔴 2026-10-07 — 닉네임으로 연결 요청 (링크를 카톡 · 문자로 안 보내도 됨) -->
+  <!-- 🔴 2026-10-07 — 아이디로 연결 요청 (링크를 카톡 · 문자로 안 보내도 됨) -->
   <a href="alias_requests.html">
-    <span id="addNickT">📨 닉네임으로 연결 요청</span>
-    <small id="addNickS">상대 닉네임만 알면 앱 안에서 바로 · 번호가 드러나지 않습니다</small>
+    <span id="addNickT">📨 아이디로 연결 요청</span>
+    <small id="addNickS">상대 아이디만 알면 앱 안에서 바로 · 번호가 드러나지 않습니다</small>
   </a>
   <a href="alias_join.html">
     <span data-t="addJoin"></span>
@@ -465,6 +467,7 @@ function paint(){
   const box = document.getElementById('list');
   const list = visible();
 
+  try { const mine = new Set(rows.filter(function(r){ return r.kind !== 'group'; }).map(function(r){ return r.my_face || ''; })); document.body.classList.toggle('onename', mine.size <= 1); } catch (e) {}   // 🔴 2026-12-24
   if (!rows.length) {
     box.innerHTML = '<div class="empty">' + AL.esc(AL.t('cntEmpty')) + '</div>';
     document.getElementById('twin').classList.remove('show');
@@ -920,9 +923,9 @@ function showAdd(on){
 }
 document.getElementById('plus').addEventListener('click', function(){ showAdd(true); });
 if (AL.lang === 'en') {   // 🔴 2026-10-07
-  document.getElementById('addNickT').textContent = '📨 Request by nickname';
-  document.getElementById('addNickS').textContent = 'Just their nickname — in the app, no number shown';
-  document.getElementById('qNick').textContent = 'Request by nickname';
+  document.getElementById('addNickT').textContent = '📨 Request by ID';
+  document.getElementById('addNickS').textContent = 'Just their ID — in the app, no number shown';
+  document.getElementById('qNick').textContent = 'Request by ID';
 }
 document.getElementById('addBg').addEventListener('click', function(){ showAdd(false); });
 
@@ -989,9 +992,9 @@ async function askFirstScreen(){
 <script>
 /* =====================================================================
    🔴🔴 2026-10-19 — 첫 접속을 쉽게 (손님: "가입자가 편하게 들어와 바로 누군가와 이어지게")
-   ① 받은 닉네임 연결 요청 → 연락처 맨 위에 큰 카드, [수락] 한 번이면 바로 대화방으로
+   ① 받은 아이디 연결 요청 → 연락처 맨 위에 큰 카드, [수락] 한 번이면 바로 대화방으로
       (별칭이 하나뿐이면 고르는 단계도 건너뜁니다)
-   ② 1:1 연락처가 하나도 없으면 → 환영 카드: 내 닉네임(복사) · 초대 링크 · 닉네임 요청 · 초대 코드
+   ② 1:1 연락처가 하나도 없으면 → 환영 카드: 내 아이디(복사) · 초대 링크 · 아이디 요청 · 초대 코드
    ⚠ 못 읽어도 연락처 화면은 그대로입니다(조용히 넘어감)
    ===================================================================== */
 (function(){
@@ -1055,13 +1058,13 @@ async function askFirstScreen(){
         L('아는 사람과 한 번만 이어지면 바로 대화 · 전화할 수 있어요. 아래 셋 중 하나만 하시면 됩니다.', 'Connect with someone once and you can chat and call right away. Just pick one below.') + '</div>' +
       '<a href="alias_invite.html" style="' + big + '"><span style="font-size:26px">📤</span><span><b style="font-size:15.5px">' + L('내 초대 링크 보내기', 'Send my invite link') + '</b><br><small style="opacity:.75">' +
         L('카톡 · 문자로 보내면, 상대가 누르고 가입하는 순간 바로 이어집니다', 'Send by text — when they tap it and sign up, you\'re connected') + '</small></span></a>' +
-      '<a href="alias_requests.html" style="' + big + '"><span style="font-size:26px">📨</span><span><b style="font-size:15.5px">' + L('닉네임으로 연결 요청', 'Request by nickname') + '</b><br><small style="opacity:.75">' +
-        L('상대 닉네임을 알면 바로 요청 · 상대가 수락하면 이어집니다', 'Know their nickname? Send a request — connected when they accept') + '</small></span></a>' +
+      '<a href="alias_requests.html" style="' + big + '"><span style="font-size:26px">📨</span><span><b style="font-size:15.5px">' + L('아이디로 연결 요청', 'Request by ID') + '</b><br><small style="opacity:.75">' +
+        L('상대 아이디를 알면 바로 요청 · 상대가 수락하면 이어집니다', 'Know their ID? Send a request — connected when they accept') + '</small></span></a>' +
       '<a href="alias_join.html" style="' + big + '"><span style="font-size:26px">📥</span><span><b style="font-size:15.5px">' + L('받은 초대 코드 넣기 · QR 찍기', 'Enter an invite code · scan QR') + '</b><br><small style="opacity:.75">' +
         L('코드를 받았거나, QR 을 직접 찍거나, 사진 · 캡처로 받은 QR 도 여기서', 'A code, a QR to scan, or a QR photo / screenshot you received') + '</small></span></a>' +
-      (nick ? '<div style="margin-top:10px;font-size:13.5px;line-height:1.6;opacity:.9">' + L('내 닉네임', 'My nickname') + ': <b id="wNick">' + AL.esc(nick) + '</b> ' +
+      (nick ? '<div style="margin-top:10px;font-size:13.5px;line-height:1.6;opacity:.9">' + L('내 아이디', 'My ID') + ': <b id="wNick">' + AL.esc(nick) + '</b> ' +
         '<button type="button" id="wCopy" style="margin:0 0 0 4px;padding:4px 10px;border-radius:8px;font-size:12.5px;cursor:pointer;background:transparent;color:inherit;border:1px solid rgba(128,128,128,.45)">' + L('복사', 'Copy') + '</button>' +
-        '<br><small style="opacity:.75">' + L('이 닉네임을 알려 주면, 상대가 나에게 연결 요청을 보낼 수 있어요. 요청이 오면 이 화면 맨 위에 바로 뜹니다.', 'Share it so people can send you a request — it shows up right here at the top.') + '</small></div>' : '') +
+        '<br><small style="opacity:.75">' + L('이 아이디를 알려 주면, 상대가 나에게 연결 요청을 보낼 수 있어요. 요청이 오면 이 화면 맨 위에 바로 뜹니다.', 'Share it so people can send you a request — it shows up right here at the top.') + '</small></div>' : '') +
       '</div>';
     host.style.display = 'block';
     const c = box('wCopy');

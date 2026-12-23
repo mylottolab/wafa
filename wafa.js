@@ -145,6 +145,8 @@
   /* 🔴 2026-12-08 첫 화면 위쪽에 [로그인] / [로그아웃] — 처음 온 분도 찾기 쉽게(로그아웃은 실수 막기로 두 번 누름) */
   WF.acctBtn = async function(host){
     var s = null; try { s = (await AL.sb.auth.getSession()).data.session; } catch (e) {}
+    /* 🔴 2026-12-24 로그인한 분께는 위에 [로그아웃]을 두지 않습니다 — 다이얼 바로 위라 잘못 누르기 쉬웠음. 로그아웃은 「나 · 설정」 맨 아래 */
+    if (s) return null;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'wf-acct';
     b.textContent = s ? WF.t('logout') : (EN ? 'Log in' : '로그인');
     var armed = false, tm;

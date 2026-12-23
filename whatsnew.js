@@ -29,6 +29,16 @@
     '👉 Tip added: long-press a home-screen icon to move it where you want'
   ];
   NEWS.wafa = [
+    { d: '2026.12.24', ko: ['🎫 단톡방 이용권을 앱에서 바로 — 방 1년 연장 · 저장 +10GB · 음성 · 영상 통화 시간 · 내 갤러리 (단톡방 안내 띠 · 요금 안내에서 「이용권 사기」)',
+                            '🆕 방을 만들기 전에 이용권을 미리 사 둘 수 있어요 — 1년은 방을 만든 날부터',
+                            '💳 요금 화면을 용도별로 — 무엇이 되는지 ✓ 로 · 보충권은 「음성으로 모두 담기」처럼 한 번에',
+                            '🤖 AI 전화비서 「위브」를 이제 모든 분이 쓸 수 있어요 (AI 시간 필요)',
+                            '🪪 「닉네임」을 「아이디」로 · 처음에 「상대에게 보일 내 이름」만 정하면 끝'],
+                       en: ['🎫 Buy group room passes in the app: 1 more year · +10 GB · voice and video call time · My gallery (from the room banner or the price guide: “Buy passes”)',
+                            '🆕 Buy a room pass before you create a room; the year starts on the day you create it',
+                            '💳 Plans screen by purpose, with ✓ for what each covers · top-ups in one tap (“All to voice”)',
+                            '🤖 Weve, the AI phone secretary, is now open to everyone (needs AI time)',
+                            '🪪 “Nickname” is now “ID” · at first, just choose the name people will see'] },
     { d: '2026.12.20', ko: ['🤖 AI 전화비서 「위브」 시험 운영 시작 — 켜 두면 AI가 전화를 대신 받고, 상대마다 정해 둔 대로 답한 뒤 대화를 글로 남겨 드려요(요약 · 급함 표시)',
                             '🎙 목소리 4가지(여성 2 · 남성 2)와 인사말(회의 중 · 운전 중 · 바쁠 때)을 고르고 언제든 바꾸기 · ⭐ VIP는 비서 없이 바로 울림',
                             '🔒 위브는 첫마디에 「AI 비서 위브」이고 통화가 기록된다는 것을 꼭 밝혀요 · 기록은 30일 뒤 저절로 지워짐',
