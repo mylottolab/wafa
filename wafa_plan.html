@@ -6,6 +6,27 @@
 <title>와파 요금</title>
 <meta name="theme-color" content="#0F6E68">
 <link rel="stylesheet" href="wafa.css?v=20261214c">
+<style>
+/* 🔴 2026-12-23 용도별 요금 화면 — 하고 싶은 일 한 줄씩, 되는 것은 ✓ (가림콜 · 부름과 같은 방식) */
+.goals{display:flex;flex-direction:column;gap:9px}
+.gl{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;text-decoration:none;color:var(--ink);text-align:left;width:100%;cursor:pointer;font:inherit;background:var(--card);border:1.5px solid var(--line)}
+.gl.on{border-color:var(--brand);background:var(--soft)}
+.gl .gi{font-size:24px;flex:0 0 auto}
+.gl .gt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.gl .g1{font-size:15.5px;font-weight:800;line-height:1.3}
+.gl .g2{font-size:12.5px;color:var(--sub);line-height:1.55}
+.gl .gp{flex:0 0 auto;text-align:right;font-size:12.5px;font-weight:800;line-height:1.4;white-space:nowrap}
+.gl .ar{font-size:20px;color:var(--sub)}
+.gsub{margin:2px 2px 2px;color:var(--sub);font-size:14px}
+.dg{display:block;margin:2px 4px 6px;font-size:13px;color:var(--sub);text-decoration:none}
+.covers{font-size:14px;line-height:1.85;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.covers b{color:var(--brand)}
+.covers .free{display:block;margin-top:4px;color:var(--sub);font-size:12.5px}
+.sect-t{font-size:16px;font-weight:800;margin:8px 2px 0;scroll-margin-top:12px}
+.presets{display:grid;grid-template-columns:1fr;gap:8px}
+.presets button{font:inherit;font-weight:800;font-size:15px;padding:13px 12px;border-radius:14px;border:1.5px solid var(--brand);background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
+#manualBox summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--sub);padding:4px 0}
+</style>
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="alias_common.js?v=20261214b"></script>
@@ -18,19 +39,41 @@
 <div class="wf">
   <div class="wf-top"></div>
   <div class="card"><p class="muted" data-w="planNow"></p><div style="font-weight:800" id="now"></div></div>
+
+  <!-- 🔴 2026-12-23 무엇을 하고 싶으세요? — 흩어져 있던 번호 · AI 시간 · 단톡방도 여기서 -->
+  <p class="gsub" id="gSub">하고 싶은 일을 고르세요. 무엇이 되는지 ✓ 로 보여 드립니다.</p>
+  <div class="goals">
+    <button type="button" class="gl on" data-go="planSect"><span class="gi">📞</span><span class="gt"><span class="g1" id="gP1">전화 · 문자 쓰기 (요금제)</span><span class="g2" id="gP2">와이파이로 걸고 받기 · 문자 무제한 — 와파의 기본</span></span><span class="gp" id="gPP">1개월<br>1,500원~</span><span class="ar">▾</span></button>
+    <button type="button" class="gl" data-go="addonSect"><span class="gi">➕</span><span class="gt"><span class="g1" id="gA1">이번 달 모자랄 때 · 보충권</span><span class="g2" id="gA2">✓ 음성 330분 · 영상 110분 · 보관 1.1GB 중 골라 담기</span></span><span class="gp" id="gAP">1장<br>1,100원</span><span class="ar">▾</span></button>
+    <a class="gl" href="wafa_number.html"><span class="gi">🔢</span><span class="gt"><span class="g1" id="gN1">번호 하나 더 · 좋은 번호</span><span class="g2" id="gN2">✓ 와파 번호를 하나 더 받거나, 외우기 쉬운 번호 고르기</span></span><span class="gp" id="gNP">3,300원~</span><span class="ar">›</span></a>
+    <a class="gl" href="interp_buy.html"><span class="gi">🤖</span><span class="gt"><span class="g1" id="gI1">AI 시간 · 통역 · 위브</span><span class="g2" id="gI2">✓ AI 전화비서 위브가 대신 받기<br>✓ 통화 중 · 마주 보고 AI 통역 (요금제와 따로)</span></span><span class="gp" id="gIP">30분<br>6,600원~</span><span class="ar">›</span></a>
+    <a class="gl" href="wafa_room_info.html"><span class="gi">💬</span><span class="gt"><span class="g1" id="gR1">단톡방 · 여럿이 함께</span><span class="g2" id="gR2">✓ 번호 없이 최대 300명 대화 · 통화<br>처음 방 하나는 7일 체험 · 방 이용권은 곧 앱에서</span></span><span class="gp" id="gRP">방마다<br>1년 9,900원</span><span class="ar">›</span></a>
+  </div>
+  <a class="dg" href="dangol.html" id="gDg">🏪 가게를 하세요? 손님 문의 창구 「단골창구」 ›</a>
+
+  <div class="sect-t" id="planSect">📞 전화 · 문자 요금제</div>
+  <div class="covers" id="gCov"><b>✓ 요금제로 되는 것 (달마다)</b><br>✓ 와이파이로 전화 걸기 — 음성 300분 · 영상 100분<br>✓ 문자 무제한<br>✓ 사진 · 파일 보관 1GB<br>✓ 와파 번호 하나 받기 (일반 번호)<br>✓ 남은 음성 · 영상은 다음 달까지 넘어감<span class="free">요금제가 없어도 문자와 전화 받기는 늘 됩니다. 번호가 여러 개여도 사용량은 한 계정에서 합쳐서 셉니다.</span></div>
   <div class="plans" id="plans"></div>
-  <p class="muted" data-w="planInc"></p>
   <p class="muted" data-w="autoNote"></p>
   <a class="btn ghost" id="manage" style="display:grid;place-items:center;text-decoration:none" data-w="manage"></a>
 
-  <div class="card"><h2 data-w="addonT"></h2><p class="muted" data-w="addonD"></p>
+  <div class="sect-t" id="addonSect">➕ 보충권</div>
+  <div class="card"><h2 data-w="addonT"></h2><p class="muted" id="addonD2">요금제의 이번 달 양이 모자랄 때 삽니다. 1장으로 <b>음성 330분</b>, <b>영상 110분</b>, <b>보관 1.1GB</b> 중 하나를 고르거나 섞어 담을 수 있어요. 남은 칸은 나중에 담아도 됩니다.</p>
     <button class="btn" id="buyAddon" data-w="buyAddon"></button>
     <div id="alloc" hidden>
       <p class="msg ok" id="units"></p>
+      <!-- 🔴 2026-12-23 한 번에 담기 — 「칸 나누기」 가 어렵다는 말씀이 많아서 -->
+      <div class="presets">
+        <button type="button" data-all="v" id="pV">📞 음성으로 모두 담기</button>
+        <button type="button" data-all="d" id="pD">🎥 영상으로 모두 담기</button>
+        <button type="button" data-all="s" id="pS">🗂 보관으로 모두 담기</button>
+      </div>
+      <details id="manualBox"><summary id="manualT">직접 나눠 담기 ›</summary>
       <div class="step"><span data-w="voiceU"></span><span class="ct"><button data-k="v" data-d="-1">−</button><b id="v">0</b><button data-k="v" data-d="1">+</button></span></div>
       <div class="step"><span data-w="videoU"></span><span class="ct"><button data-k="d" data-d="-1">−</button><b id="d">0</b><button data-k="d" data-d="1">+</button></span></div>
       <div class="step"><span data-w="storeU"></span><span class="ct"><button data-k="s" data-d="-1">−</button><b id="s">0</b><button data-k="s" data-d="1">+</button></span></div>
       <button class="btn" id="doAlloc" data-w="allocate" style="margin-top:8px"></button>
+      </details>
     </div>
   </div>
 
@@ -109,7 +152,49 @@
     if (WF.buy('wafa_addon')) WF.toast(WF.t('paying'));
   };
   drawAlloc();
+
+  /* 🔴 2026-12-23 한 번에 담기: 남은 칸을 모두 한 가지로 */
+  function presetLabel(){
+    var EN = !!WF.en, left = have;
+    var L = { v: [EN ? '📞 All to voice' : '📞 음성으로 모두 담기', left * 30, EN ? ' min' : '분'],
+              d: [EN ? '🎥 All to video' : '🎥 영상으로 모두 담기', left * 10, EN ? ' min' : '분'],
+              s: [EN ? '🗂 All to storage' : '🗂 보관으로 모두 담기', left * 100 >= 1000 ? (left * 100 / 1000) : left * 100, left * 100 >= 1000 ? 'GB' : 'MB'] };
+    [['v','pV'],['d','pD'],['s','pS']].forEach(function(x){ var l = L[x[0]]; document.getElementById(x[1]).textContent = l[0] + ' (+' + l[1] + l[2] + ')'; });
+  }
+  presetLabel();
+  document.querySelector('.presets').addEventListener('click', async function(e){
+    var b = e.target.closest('[data-all]'); if (!b || !have) return;
+    var k = b.dataset.all, q = { p_voice: 0, p_video: 0, p_store: 0 };
+    q[{ v:'p_voice', d:'p_video', s:'p_store' }[k]] = have;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function(x){ x.disabled = true; });
+    var r = await WF.rpc('wafa_addon_allocate', q);
+    if (r && r.ok) { WF.toast(WF.t('allocated')); have = r.units_left; n = { v:0, d:0, s:0 }; drawAlloc(); presetLabel(); }
+    else WF.toast(WF.t('err'));
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function(x){ x.disabled = false; });
+  });
+  var _oldDone = document.getElementById('buyAddon').onclick;
+  document.getElementById('buyAddon').onclick = function(){
+    _oldDone.call(this);
+    var od = WF.onDone; WF.onDone = async function(o){ await od(o); presetLabel(); };
+  };
 })();
+
+/* 🔴 2026-12-23 📞 · ➕ 줄을 누르면 그 자리로 내려갑니다 */
+document.querySelectorAll('.gl[data-go]').forEach(function(b){
+  b.addEventListener('click', function(){ var t = document.getElementById(b.dataset.go); if (t) t.scrollIntoView({ behavior:'smooth', block:'start' }); });
+});
+if (WF.en) {
+  var T = { gSub:'Pick what you want to do. Each option shows what it covers with ✓.',
+    gP1:'Calls & texts (plan)', gP2:'Call and answer over Wi-Fi · unlimited texts — the WAFA basics', gPP:'1 month<br>from ₩1,500',
+    gA1:'Running short this month · top-up', gA2:'✓ Choose 330 voice min · 110 video min · 1.1 GB', gAP:'1 top-up<br>₩1,100',
+    gN1:'Another number · a nice number', gN2:'✓ Get one more WAFA number, or pick an easy one', gNP:'from ₩3,300',
+    gI1:'AI time · interpreting · Weve', gI2:'✓ Weve, the AI phone secretary, answers for you<br>✓ AI interpreting on calls and face to face (separate from the plan)', gIP:'30 min<br>from ₩6,600',
+    gR1:'Group rooms · together', gR2:'✓ Chat and call with up to 300 people, no numbers<br>First room: 7-day trial · room pass coming to the app soon', gRP:'per room<br>₩9,900 / yr',
+    gDg:'🏪 Run a shop? Customer inquiry desk “Dangol” ›', planSect:'📞 Calls & texts plan', addonSect:'➕ Top-up', manualT:'Split it yourself ›' };
+  Object.keys(T).forEach(function(k){ var e = document.getElementById(k); if (e) e.innerHTML = T[k]; });
+  document.getElementById('gCov').innerHTML = '<b>✓ What the plan covers (monthly)</b><br>✓ Calls over Wi-Fi — 300 voice min · 100 video min<br>✓ Unlimited texts<br>✓ 1 GB for photos and files<br>✓ One WAFA number (standard)<br>✓ Unused voice and video carry over to next month<span class="free">Texting and answering calls always work without a plan. Usage from all your numbers is counted together.</span>';
+  document.getElementById('addonD2').innerHTML = 'Buy one when this month’s plan runs short. One top-up holds <b>330 voice min</b>, <b>110 video min</b> or <b>1.1 GB</b> — pick one or mix. You can assign the rest later.';
+}
 WF.legal(document.querySelector('.wf'));
 WF.nav('plan');   /* 🔴 2026-12-07 공통 아래 메뉴 */
 </script>
