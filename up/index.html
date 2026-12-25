@@ -21,7 +21,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="../alias_common.js?v=20261225a"></script>
 <script src="countries.js?v=20261225a"></script>
-<script src="i18n.js?v=20261225a"></script>
+<script src="i18n.js?v=20261225b"></script>
 <style>
 :root{ --bg:#F3F7EF; --card:#FFFFFF; --ink:#16231A; --sub:#566458; --line:#DCE6D6; --g:#15803D; --gd:#14532D; --gl:#DCFCE7; --o:#C2410C; --ol:#FFEDD5; --b:#1D4ED8; --bl:#DBEAFE; color-scheme:light }
 @media (prefers-color-scheme:dark){ :root{ --bg:#0F1712; --card:#18231B; --ink:#EAF3E6; --sub:#A3B4A6; --line:#2A3A2E; --g:#4ADE80; --gd:#BBF7D0; --gl:#14301E; --o:#FDBA74; --ol:#3A2414; --b:#93C5FD; --bl:#172A4A; color-scheme:dark } }
@@ -97,7 +97,7 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
     A.innerHTML = '<div class="bar"><b>🌱 ' + esc(t('app')) + '</b><span class="num">' + langPicker() + '</span></div>' +
       '<div class="card" style="margin:auto 0"><div class="hero">📱🌱</div><h1>' + esc(t('welT')) + '</h1><p>' + esc(t('welD')) + '</p>' +
       '<a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('up/index.html') + '">' + esc(t('start')) + '</a>' +
-      '<p class="note">' + esc(t('wifi')) + ' ' + esc(t('sos')) + '</p></div><p class="eco">' + esc(t('tag')) + '</p>';
+      '<p class="note">' + esc(t('wifi')) + ' ' + esc(t('sos')) + '</p></div><p class="eco">' + esc(t('tag')) + '</p>' + legal();
     wireLang();
   }
   function pickCountry(){
@@ -135,6 +135,11 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
       '<p class="eco">' + esc(t('eco')) + '</p><div class="foot">' + langPicker() + '</div>';
     wireLang();
   }
+  /* 약관 · 개인정보 · 계정 삭제 (스토어 규칙: 앱 안에서 계정을 지울 수 있어야 함) */
+  function legal(del){
+    return '<p class="note" style="text-align:center">' + (del ? '<a href="../alias_delete.html" style="color:var(--o)">' + esc(t('del')) + '</a> · ' : '') +
+      '<a href="../wafa_terms.html" style="color:inherit">' + esc(t('terms')) + '</a> · <a href="../wafa_privacy.html" style="color:inherit">' + esc(t('priv')) + '</a><br>weapps.kr@gmail.com · 위브앱솔루션</p>';
+  }
   function page(title, inner){
     A.innerHTML = '<div class="bar"><a class="btn g" href="#" style="min-height:44px;font-size:16px">' + esc(t('back')) + '</a></div><div class="card"><h2>' + title + '</h2>' + inner + '</div><p class="eco">' + esc(t('tag')) + '</p>';
     window.scrollTo(0, 0);
@@ -170,10 +175,11 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
   async function me(){
     var ns = (S.wafa && S.wafa.numbers) || [];
     page('👤 ' + esc(t('k0')), '<p style="font-size:15px">' + flag(S.upr.iso) + ' <b>' + esc(cname(S.upr.iso)) + '</b> · ✱' + esc(S.upr.dial) + '</p>' +
-      (ns.length ? ns.map(function(x){ return '<div style="font-size:30px;font-weight:900;letter-spacing:.02em;text-align:center">✱' + esc(S.upr.dial) + ' ' + fmt(x.number) + '</div>'; }).join('') : '<p>' + esc(t('noNum')) + '</p>') +
+      (ns.length ? ns.map(function(x){ return '<div style="font-size:clamp(20px,6.8vw,30px);font-weight:900;letter-spacing:.02em;text-align:center;white-space:nowrap">✱' + esc(S.upr.dial) + ' ' + fmt(x.number) + '</div>'; }).join('') : '<p>' + esc(t('noNum')) + '</p>') +
       '<a class="btn g" href="../wafa_number.html">' + esc(t('good')) + '</a><a class="btn g" href="../wafa_plan.html">' + esc(t('plan')) + '</a>' +
       '<label class="note">' + esc(t('lang')) + ' ' + langPicker() + '</label><p class="note">' + esc(t('fixed')) + '</p>' +
-      (S.upr.nth ? '<p class="note" style="color:var(--gd);font-weight:700">' + esc(t('nth', { n: S.upr.nth })) + '</p>' : ''));
+      (S.upr.nth ? '<p class="note" style="color:var(--gd);font-weight:700">' + esc(t('nth', { n: S.upr.nth })) + '</p>' : '') +
+      '<a class="btn g" href="../wafa_start.html?home=1">⚙️ ' + esc(t('more')) + '</a>' + legal(true));
     wireLang();
   }
   async function earth(){
