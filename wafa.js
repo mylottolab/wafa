@@ -241,9 +241,19 @@
     { id:'wafa_12m', base:'wafa-12m', k:'p12', price:9900, months:12 },
   ];
   WF.native = function(){ return window.AliasNative || null; };
+  /* 🌱 2026-12-25 인터넷(크롬 · 사파리)에서 열었을 때는 「결제는 앱에서」로 멈추지 않고 웹 결제(카드)로 넘어갑니다.
+     ⚠ 앱 안에서는 절대 웹 결제로 보내지 않음(스토어 규칙) — 앱이 아닌 것이 확실할 때만 */
+  WF.isWeb = function(){
+    if (window.AliasNative || window.KFNative || window.BurumApp) return false;
+    try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return false; } catch (e) { return false; }
+    if (window.webkit && window.webkit.messageHandlers && Object.keys(window.webkit.messageHandlers).length) return false;
+    if (/; wv\)/.test(navigator.userAgent)) return false;
+    return true;
+  };
+  WF.webPay = function(sku){ if (!WF.isWeb()) return false; location.href = 'wafa_gift.html?way=me&sku=' + encodeURIComponent(sku); return true; };
   WF.subscribe = function(plan){
     var n = WF.native();
-    if (!(n && typeof n.storeSubscribe === 'function')) { WF.toast(WF.t('webOnly')); return false; }
+    if (!(n && typeof n.storeSubscribe === 'function')) { if (plan && WF.webPay('wafa_web_' + plan.months + 'm')) return false; WF.toast(WF.t('webOnly')); return false; }
     /* 🔴 세 번째 값 = 로그인한 사람 id → 구글이 obfuscatedAccountId 로 영수증에 적어 둡니다(서버가 누구 구독인지 확인) */
     AL.sb.auth.getSession().then(function(r){
       var uid = r && r.data && r.data.session && r.data.session.user && r.data.session.user.id;
@@ -255,6 +265,7 @@
   WF.buy = function(sku){
     var n = WF.native();
     if (n && typeof n.storeBuy === 'function') { n.storeBuy(sku); return true; }
+    if (sku === 'wafa_addon' && WF.webPay('wafa_addon')) return false;
     WF.toast(WF.t('webOnly')); return false;
   };
   /* 🔴 2026-11-19 아이폰 앱이면 앱 안에서 애플 구독 관리 창을 엽니다 */
