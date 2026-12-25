@@ -165,8 +165,14 @@
   /* 🔴 2026-12-07 와파 공통 아래 메뉴 5칸 — 번호판 · 연락처 · 사용량 · 요금 · 나(설정)가 어느 화면에서나 같게 */
   /* 🔴 2026-12-14 첫 화면 주소 하나로 — wafa_home_mode.js 가 없는 화면에서도 기본(다이얼 첫 화면)으로.
      'classic' 을 고른 폰만 번호판(wafa_dial)이 첫 화면 */
+  /* 🌱 2026-12-25 중고폰 부활 — 그 앱 안이거나(앱 표시) 중고폰 부활 화면에서 들어왔으면 「전화」 단추는 큰 다이얼(up/)로 */
+  WF.isUPR = function(){
+    if (window.UPR_APP || /UsedPhoneRevival/.test(navigator.userAgent || '')) return true;
+    try { return sessionStorage.getItem('upr') === '1'; } catch (e) { return false; }
+  };
   WF.homeUrl = function(){
     if (window.WAFA_HOME_URL) return window.WAFA_HOME_URL;
+    if (WF.isUPR()) return 'up/index.html';
     var m = null; try { m = localStorage.getItem('wafa_home_mode'); } catch (e) {}
     return m === 'classic' ? 'wafa_dial.html' : 'wafa_home_dial.html';
   };
@@ -292,7 +298,7 @@
       var res = await fetch(AL.SUPABASE_URL + '/functions/v1/wafa-verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sess.data.session.access_token },
-        body: JSON.stringify({ productId: ev.sku, purchaseToken: ev.a, app: window.UPR_APP ? 'up' : 'wafa' }),   /* 🌱 중고폰 부활 앱이면 up */
+        body: JSON.stringify({ productId: ev.sku, purchaseToken: ev.a, app: (window.UPR_APP || /UsedPhoneRevival/.test(navigator.userAgent || '')) ? 'up' : 'wafa' }),   /* 🌱 중고폰 부활 앱이면 up */
       });
       var out = await res.json();
       var consumable = ev.sku !== 'wafa_plan' && !/^(wafa|up)_\d+m$/.test(ev.sku || '');

@@ -61,6 +61,7 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
 (function(){
   'use strict';
   var A = document.getElementById('app'), T = window.UPR_T, CC = window.UPR_CC;
+  try { sessionStorage.setItem('upr', '1'); } catch (e) {}   /* 와파 화면의 「전화」 단추가 여기로 돌아오게 */
   var LS = function(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   var LANG = LS('upr_lang') || (function(){ var n = (navigator.language || 'ko').toLowerCase();
     if (/^zh-(tw|hk|mo)|hant/.test(n)) return 'zh-Hant'; if (/^zh/.test(n)) return 'zh-Hans';

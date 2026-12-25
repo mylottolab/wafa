@@ -9,7 +9,7 @@
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="alias_common.js?v=20261224a"></script>
-<script src="wafa.js?v=20261225c"></script>
+<script src="wafa.js?v=20261225d"></script>
 <script src="wafa_home_mode.js?v=20261122b"></script>
 </head>
 <body>
@@ -51,7 +51,7 @@
 
   /* 🔴 2026-11-20 앱을 열면 바로 [번호판 · 연락처] 화면으로. 설정 · 타일 화면은 아래 메뉴 [설정](?home=1)에서 */
   /* ☎ 2026-11-22 다이얼 첫 화면 시험 — wafa_home_mode.js 의 스위치(전체) 또는 이 폰의 선택에 따라. 기본은 지금 그대로(번호판) */
-  if (!/[?&]home=1/.test(location.search)) { location.replace(window.WAFA_HOME_URL || 'wafa_dial.html'); return; }
+  if (!/[?&]home=1/.test(location.search)) { location.replace(WF.isUPR && WF.isUPR() ? 'up/index.html' : (window.WAFA_HOME_URL || 'wafa_dial.html')); return; }   /* 🌱 중고폰 부활이면 큰 다이얼로 */
   var main = (me.prefs && me.prefs.main) || 'open';
   var num = (me.numbers || [])[0];
   var numCard = '<div class="card"><p class="muted">' + WF.t('myNumber') + '</p>' +
