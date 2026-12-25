@@ -292,10 +292,10 @@
       var res = await fetch(AL.SUPABASE_URL + '/functions/v1/wafa-verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sess.data.session.access_token },
-        body: JSON.stringify({ productId: ev.sku, purchaseToken: ev.a }),
+        body: JSON.stringify({ productId: ev.sku, purchaseToken: ev.a, app: window.UPR_APP ? 'up' : 'wafa' }),   /* 🌱 중고폰 부활 앱이면 up */
       });
       var out = await res.json();
-      var consumable = ev.sku !== 'wafa_plan' && !/^wafa_\d+m$/.test(ev.sku || '');
+      var consumable = ev.sku !== 'wafa_plan' && !/^(wafa|up)_\d+m$/.test(ev.sku || '');
       if (out && out.consume && consumable && WF.native() && WF.native().storeConsume) WF.native().storeConsume(ev.a);
       if (!res.ok || !out.ok) return done({ ok:false, error: out && out.error });
       if (consumable && WF.native() && WF.native().storeConsume) WF.native().storeConsume(ev.a);   // 다시 살 수 있게 정리

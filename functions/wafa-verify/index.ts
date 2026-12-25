@@ -41,6 +41,15 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const ANDROID_PACKAGE = Deno.env.get('WAFA_ANDROID_PACKAGE') || 'com.weaveapp.wafa';
 const IOS_BUNDLE = Deno.env.get('WAFA_IOS_BUNDLE') || 'com.weaveapp.wafa';
+/* 🌱 2026-12-25 중고폰 부활 - Used Phone Revival 앱도 같은 계정 · 같은 요금(와파와 같은 값)
+     안드로이드: 상품 번호를 와파와 똑같이 만듦(wafa_plan · wafa-1m … · wafa_addon · wafa_number_*) — 앱 이름(패키지)만 다름
+     아이폰: 애플은 상품 번호가 계정 전체에서 겹치면 안 돼서 up_1m · up_addon · up_number_5 … 로 만들고 여기서 wafa_ 로 바꿔 읽음
+     새로 넣을 값(선택): UPR_ANDROID_PACKAGE · UPR_IOS_BUNDLE — 없으면 com.weaveapp.usedphone */
+const UPR_PACKAGE = Deno.env.get('UPR_ANDROID_PACKAGE') || 'com.weaveapp.usedphone';
+const UPR_BUNDLE = Deno.env.get('UPR_IOS_BUNDLE') || 'com.weaveapp.usedphone';
+function pkgOf(app?: string | null) { return app === 'up' || app === UPR_PACKAGE ? UPR_PACKAGE : ANDROID_PACKAGE; }
+function bundleOf(app?: string | null) { return app === 'up' || app === UPR_BUNDLE ? UPR_BUNDLE : IOS_BUNDLE; }
+function wafaSku(id: string) { return String(id || '').replace(/^up_/, 'wafa_'); }
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -126,23 +135,23 @@ async function googleToken(): Promise<string> {
 const GAPI = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/';
 
 /* 구글 구독 상태 (v2) */
-async function googleSub(purchaseToken: string) {
+async function googleSub(purchaseToken: string, pkg: string = ANDROID_PACKAGE) {
   const t = await googleToken();
-  const res = await fetch(GAPI + ANDROID_PACKAGE + '/purchases/subscriptionsv2/tokens/' + encodeURIComponent(purchaseToken),
+  const res = await fetch(GAPI + pkg + '/purchases/subscriptionsv2/tokens/' + encodeURIComponent(purchaseToken),
     { headers: { Authorization: 'Bearer ' + t } });
   return { res, info: res.ok ? await res.json() : { error: (await res.text()).slice(0, 300) } };
 }
-async function googleSubAck(subscriptionId: string, purchaseToken: string) {
+async function googleSubAck(subscriptionId: string, purchaseToken: string, pkg: string = ANDROID_PACKAGE) {
   const t = await googleToken();
-  const r = await fetch(GAPI + ANDROID_PACKAGE + '/purchases/subscriptions/' + encodeURIComponent(subscriptionId) +
+  const r = await fetch(GAPI + pkg + '/purchases/subscriptions/' + encodeURIComponent(subscriptionId) +
     '/tokens/' + encodeURIComponent(purchaseToken) + ':acknowledge',
     { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: '{}' });
   if (!r.ok) console.error('[wafa] 🔴 구독 잘 받았다고 알리기 실패 — 사흘 뒤 환불될 수 있습니다', (await r.text()).slice(0, 200));
 }
 /* 구글 한 번 사는 상품 */
-async function googleProduct(productId: string, purchaseToken: string) {
+async function googleProduct(productId: string, purchaseToken: string, pkg: string = ANDROID_PACKAGE) {
   const t = await googleToken();
-  const url = GAPI + ANDROID_PACKAGE + '/purchases/products/' + encodeURIComponent(productId) + '/tokens/' + encodeURIComponent(purchaseToken);
+  const url = GAPI + pkg + '/purchases/products/' + encodeURIComponent(productId) + '/tokens/' + encodeURIComponent(purchaseToken);
   const res = await fetch(url, { headers: { Authorization: 'Bearer ' + t } });
   return { res, url, token: t, info: res.ok ? await res.json() : { error: (await res.text()).slice(0, 300) } };
 }
@@ -166,11 +175,10 @@ function googleState(s: string): string | null {
 }
 
 /* ── 애플 ─────────────────────────────────────────────────────────────── */
-let aJwt: string | null = null;
-let aAt = 0;
-async function appleJwt(): Promise<string> {
+const aJwts: Record<string, { jwt: string; at: number }> = {};      // 앱(번들)마다 따로
+async function appleJwt(bundle: string = IOS_BUNDLE): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
-  if (aJwt && now - aAt < 15 * 60) return aJwt;
+  const c = aJwts[bundle]; if (c && now - c.at < 15 * 60) return c.jwt;
   const p8 = Deno.env.get('APPLE_IAP_KEY_P8') || '';
   const kid = (Deno.env.get('APPLE_IAP_KEY_ID') || '').replace(/[^A-Za-z0-9]/g, '');
   const iss = (Deno.env.get('APPLE_IAP_ISSUER_ID') || '').replace(/[^A-Za-z0-9-]/g, '');
@@ -179,22 +187,23 @@ async function appleJwt(): Promise<string> {
   const key = await crypto.subtle.importKey('pkcs8', raw.buffer, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const enc = new TextEncoder();
   const unsigned = b64url(enc.encode(JSON.stringify({ alg: 'ES256', kid, typ: 'JWT' }))) + '.' +
-    b64url(enc.encode(JSON.stringify({ iss, iat: now, exp: now + 1200, aud: 'appstoreconnect-v1', bid: IOS_BUNDLE })));
+    b64url(enc.encode(JSON.stringify({ iss, iat: now, exp: now + 1200, aud: 'appstoreconnect-v1', bid: bundle })));
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(unsigned));
-  aJwt = unsigned + '.' + b64url(new Uint8Array(sig));
-  aAt = now;
-  return aJwt;
+  const jwt = unsigned + '.' + b64url(new Uint8Array(sig));
+  aJwts[bundle] = { jwt, at: now };
+  return jwt;
 }
 /* 거래번호로 애플에 직접 물어봄 (정식 → 시험 창구 순서) */
-async function appleTx(transactionId: string): Promise<{ ok: boolean; status: number; tx?: any; error?: string }> {
+async function appleTx(transactionId: string, bundle: string = IOS_BUNDLE): Promise<{ ok: boolean; status: number; tx?: any; error?: string }> {
   const id = String(transactionId).replace(/[^0-9]/g, '');
-  const jwt = await appleJwt();
+  const jwt = await appleJwt(bundle);
   let last = 0, text = '';
   for (const host of ['https://api.storekit.itunes.apple.com', 'https://api.storekit-sandbox.itunes.apple.com']) {
     const r = await fetch(host + '/inApps/v1/transactions/' + id, { headers: { Authorization: 'Bearer ' + jwt } });
     if (r.ok) {
       const tx = jwsPayload((await r.json()).signedTransactionInfo);
-      if (tx.bundleId !== IOS_BUNDLE) return { ok: false, status: 400, error: '다른 앱의 결제입니다' };
+      if (tx.bundleId !== bundle) return { ok: false, status: 400, error: '다른 앱의 결제입니다' };
+      tx.storeProductId = tx.productId; tx.productId = wafaSku(tx.productId);   // 🌱 up_1m → wafa_1m
       return { ok: true, status: 200, tx };
     }
     last = r.status; text = (await r.text()).slice(0, 200);
@@ -226,14 +235,17 @@ Deno.serve(async (req) => {
     const userId = u?.user?.id;
     if (!userId) return json({ ok: false, error: 'login' }, 401);
 
-    const { productId, purchaseToken } = await req.json();
+    const body = await req.json();
+    const purchaseToken = body.purchaseToken;
+    const productId = wafaSku(body.productId);                    // 🌱 중고폰 부활 아이폰 상품(up_…)도 와파 상품으로
+    const PKG = pkgOf(body.app), BUNDLE = bundleOf(body.app);     // 🌱 어느 앱에서 산 것인지(없으면 와파)
     if (!productId || !purchaseToken) return json({ ok: false, error: 'bad_request' }, 400);
     const apple = isAppleToken(purchaseToken);
 
     /* ── 1. 구독 ─────────────────────────────────────────────── */
     if (productId === GOOGLE_SUB_ID || PLAN_PRODUCTS.includes(productId)) {
       if (apple) {
-        const a = await appleTx(purchaseToken.slice(6));
+        const a = await appleTx(purchaseToken.slice(6), BUNDLE);
         if (!a.ok) return json({ ok: false, error: a.error }, a.status);
         const tx = a.tx;
         if (!PLAN_PRODUCTS.includes(tx.productId)) return json({ ok: false, error: '상품 번호가 다릅니다' }, 400);
@@ -243,7 +255,7 @@ Deno.serve(async (req) => {
         await applySub(userId, tx.productId, status, tx.expiresDate || Date.now(), true, 'apple', 'apple:' + tx.originalTransactionId);
         return json({ ok: true, status, product: tx.productId, until: new Date(tx.expiresDate || Date.now()).toISOString() });
       }
-      const g = await googleSub(purchaseToken);
+      const g = await googleSub(purchaseToken, PKG);
       if (g.res.status === 410) return json({ ok: false, canceled: true, error: '없는 영수증입니다' });
       if (!g.res.ok) return json({ ok: false, error: '구글 확인 실패: ' + JSON.stringify(g.info).slice(0, 200) }, 502);
       const info = g.info;
@@ -256,7 +268,7 @@ Deno.serve(async (req) => {
       if (!status) return json({ ok: false, pending: true, error: '아직 결제가 끝나지 않았습니다' });
       const until = Date.parse(line.expiryTime || '') || Date.now();
       await applySub(userId, product, status, until, !!line.autoRenewingPlan?.autoRenewEnabled, 'google', purchaseToken);
-      if (info.acknowledgementState !== 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED') await googleSubAck(GOOGLE_SUB_ID, purchaseToken);
+      if (info.acknowledgementState !== 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED') await googleSubAck(GOOGLE_SUB_ID, purchaseToken, PKG);
       return json({ ok: true, status, product, until: new Date(until).toISOString() });
     }
 
@@ -266,7 +278,7 @@ Deno.serve(async (req) => {
 
     let qty = 1, ackUrl = '', ackToken = '', txKey = purchaseToken;
     if (apple) {
-      const a = await appleTx(purchaseToken.slice(6));
+      const a = await appleTx(purchaseToken.slice(6), BUNDLE);
       if (!a.ok) return json({ ok: false, error: a.error }, a.status);
       const tx = a.tx;
       if (tx.productId !== productId) return json({ ok: false, error: '상품 번호가 다릅니다' }, 400);
@@ -275,7 +287,7 @@ Deno.serve(async (req) => {
       qty = Math.max(1, Math.min(Number(tx.quantity) || 1, 10));
       txKey = 'apple:' + tx.transactionId;
     } else {
-      const g = await googleProduct(productId, purchaseToken);
+      const g = await googleProduct(productId, purchaseToken, PKG);
       if (g.res.status === 410 || g.info.purchaseState === 1) return json({ ok: false, consume: true, canceled: true, error: '취소되었거나 환불된 결제입니다' });
       if (!g.res.ok) return json({ ok: false, error: '구글 확인 실패: ' + JSON.stringify(g.info).slice(0, 200) }, 502);
       if (g.info.purchaseState !== 0) return json({ ok: false, pending: true, error: '아직 결제가 끝나지 않았습니다' });
