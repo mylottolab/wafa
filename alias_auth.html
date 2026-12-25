@@ -192,7 +192,7 @@ function landing(){
 }
 function goNext(fallback){
   // ⚠ 우리 화면으로만 보냅니다. 밖에서 준 주소로 튕기면 안 됩니다.
-  if (NEXT && /^((alias|burum|nureum|wafa)_[a-z_]+|nureum)\.html(\?|$)/.test(NEXT)) { location.href = NEXT; return; }
+  if (NEXT && (/^((alias|burum|nureum|wafa)_[a-z_]+|nureum)\.html(\?|$)/.test(NEXT) || /^up\/(index\.html)?(#[a-z0-9]*)?$/.test(NEXT))) { location.href = NEXT; return; }   /* 🌱 2026-12-25 중고폰 부활(up/)로 돌아가기 */
   location.href = fallback;
 }
 

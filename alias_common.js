@@ -4808,6 +4808,7 @@ AL.topBar = async function(){
     var ACCT_ONLY = ['alias_chat.html', 'alias_phone.html'];
     var acctOnly = ACCT_ONLY.indexOf(page) >= 0;
     if (SKIP.indexOf(page) >= 0 && !acctOnly) return;
+    if (location.pathname.indexOf('/up/') === 0) return;   /* 🌱 2026-12-25 중고폰 부활은 자기 화면(언어 16개)을 씁니다 */
     if (page.indexOf('nureum') === 0 || page.indexOf('wafa') === 0 || page === 'sos.html' || page === 'support.html') return;   // 🔴 2026-10-30 — 누름 화면은 따로 꾸밉니다 · 와파 화면도 따로
     var wrap = document.querySelector('.wrap') || document.querySelector('.phwrap') || document.body;
     var tabbed = document.body.classList.contains('tabbed');

@@ -144,6 +144,7 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
 /* 🔴 2026-12-14 번호 칸 — 비었을 땐 안내를 칸 안에 흐리게, 누르는 중엔 아래 작은 줄에 「3 / 10」 · 연락처 이름(칸 높이는 늘 같게) */
 .nobox{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:48px}
 .disp .no{min-height:0;flex:none}
+.disp .no.ccn{font-size:clamp(18px,5.6vw,26px)}   /* 🌱 ✱국가코드가 붙으면 한 줄에 들어가게 */
 .disp .no.ph{font:600 clamp(14px,4vw,16px)/1.4 system-ui,sans-serif;letter-spacing:0;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .disp .who{margin:0;text-align:left;font-size:12.5px;min-height:0;line-height:1.3}
 .disp .who:empty{display:none}
@@ -264,12 +265,18 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
   var fmt = function(n){ return n.length <= 4 ? n : n.length <= 7 ? n.slice(0, 4) + '-' + n.slice(4) : n.slice(0, 4) + '-' + n.slice(4, 7) + '-' + n.slice(7); };
   var LET = { 2:'ABC', 3:'DEF', 4:'GHI', 5:'JKL', 6:'MNO', 7:'PQRS', 8:'TUV', 9:'WXYZ' };
   var digits = '', contacts = [];
+  /* 🌱 2026-12-25 걸기 방식 — 번호는 와파 · 중고폰 부활 · 모든 나라를 통틀어 하나뿐이라 10자리만 눌러도 연결.
+     ✱ + 국가코드 3자리 + 10자리로 눌러도 됨(국가코드는 보이기만 하고 연결엔 안 씀). 다른 나라 번호면 국기 · ✱코드를 보여 줌 */
+  var cc = null, myIso = 'KR', ccOf = {}, ccAsk = {};
 
   /* 번호판 */
   var K = document.getElementById('keys');
   K.innerHTML = ['1','2','3','4','5','6','7','8','9','*','0','#'].map(function(k){
     return '<button type="button" data-n="' + k + '"><b>' + k + '</b><small>' + (LET[k] || '') + '</small></button>'; }).join('');
-  K.onclick = function(e){ var b = e.target.closest('[data-n]'); if (sdLong) { sdLong = false; return; } if (b && /\d/.test(b.dataset.n) && digits.length < 10) { digits += b.dataset.n; draw(); } };
+  K.onclick = function(e){ var b = e.target.closest('[data-n]'); if (sdLong) { sdLong = false; return; } if (!b) return; var k = b.dataset.n;
+    if (k === '*' && !digits && cc === null) { cc = ''; draw(); return; }
+    if (/\d/.test(k) && cc !== null && cc.length < 3 && !digits) { cc += k; draw(); return; }
+    if (/\d/.test(k) && digits.length < 10) { digits += k; draw(); } };
 
   /* ⭐ 2026-11-22 단축다이얼 — 1~9 를 꾸욱(0.6초, 번호를 아직 안 눌렀을 때) = 넣어 둔 와파 번호로 바로 음성 전화
      · 넣어 둔 번호는 이 휴대폰에만 저장(wafa_speed) · 숫자 밑 글자 자리에 이름 · 연락처 칸 위 「⭐ 단축다이얼 1~9」에서 정하고 바꿈
@@ -323,22 +330,34 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
     el.addEventListener('pointerup', stop); el.addEventListener('pointerleave', stop); el.addEventListener('pointercancel', stop);
     el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
   });
-  document.getElementById('del').onclick = function(){ digits = digits.slice(0, -1); draw(); };
-  var dt; document.getElementById('del').addEventListener('pointerdown', function(){ dt = setTimeout(function(){ digits = ''; draw(); }, 650); });
+  document.getElementById('del').onclick = function(){ if (digits) digits = digits.slice(0, -1); else if (cc) cc = cc.slice(0, -1); else cc = null; draw(); };
+  var dt; document.getElementById('del').addEventListener('pointerdown', function(){ dt = setTimeout(function(){ digits = ''; cc = null; draw(); }, 650); });
   document.getElementById('del').addEventListener('pointerup', function(){ clearTimeout(dt); });
 
   function draw(){
-    var noEl = document.getElementById('no'); noEl.classList.toggle('ph', !digits); noEl.textContent = digits ? fmt(digits) : d('padPh');   /* 🔴 2026-12-14 비었을 땐 안내를 번호 칸 안에 흐리게 */
-    document.getElementById('del').style.visibility = digits ? 'visible' : 'hidden';
+    var noEl = document.getElementById('no'); noEl.classList.toggle('ccn', cc !== null);
+    var pre = cc !== null ? '✱' + cc + (cc.length === 3 ? ' ' : '') : '';
+    noEl.classList.toggle('ph', !digits && cc === null); noEl.textContent = (digits || cc !== null) ? pre + (digits ? fmt(digits) : '') : d('padPh');   /* 🔴 2026-12-14 비었을 땐 안내를 번호 칸 안에 흐리게 */
+    document.getElementById('del').style.visibility = (digits || cc !== null) ? 'visible' : 'hidden';
     var who = document.getElementById('who'), emg = document.getElementById('emg');
-    var isEmg = /^(112|119|113|118|122|182|1366)$/.test(digits);
+    var isEmg = cc === null && /^(112|119|113|118|122|182|1366)$/.test(digits);
     who.className = 'who' + (isEmg ? ' emg' : '');
     if (isEmg) { who.textContent = d('emg'); emg.hidden = false; emg.href = 'tel:' + digits; emg.textContent = d('emgBtn', { n: digits }); return; }
     emg.hidden = true;
     var hit = digits.length === 10 && contacts.find(function(c){ return c.number === digits; });
     who.innerHTML = !digits ? '' : hit ? '<b>' + WF.esc(hit.name) + '</b>' : digits.length === 10 ? WF.esc(d('unknown')) : digits.length + ' / 10';
+    if (digits.length === 10) cTag(digits, who);
     msg('');
   }
+  /* 🌱 상대 번호의 나라 — 내 나라와 다르면 이름 옆에 국기 · ✱코드 */
+  function flagOf(iso){ return String(iso || '').replace(/./g, function(c){ return String.fromCodePoint(127397 + c.charCodeAt(0)); }); }
+  function cTag(n, who){
+    var x = ccOf[n];
+    if (x) { if (x.iso !== myIso && digits === n) who.insertAdjacentHTML('beforeend', ' <span class="cc" style="white-space:nowrap">' + flagOf(x.iso) + ' ✱' + WF.esc(x.dial) + '</span>'); return; }
+    if (ccAsk[n]) return; ccAsk[n] = 1;
+    AL.sb.rpc('upr_country_of', { p_numbers: [n] }).then(function(r){ var row = r && r.data && r.data[n]; if (row) { ccOf[n] = { iso: row.iso, dial: row.dial }; if (digits === n) draw(); } }, function(){});
+  }
+  try { AL.sb.rpc('upr_me').then(function(r){ if (r && r.data && r.data.iso) myIso = r.data.iso; }, function(){}); } catch (e) {}
   function msg(t, bad, html){ var m = document.getElementById('msg'); m.className = 'msg' + (bad ? ' bad' : ''); if (html) m.innerHTML = html; else m.textContent = t || ''; m.hidden = !(html || t);
     if (!m.hidden) { try { var r = m.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .6) m.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } }
 
@@ -554,7 +573,8 @@ html[lang=en] #padBar .ps-bar button{padding:6px 6px;font-size:11.5px}
   /* 다른 화면(통화)에서 돌아오면 새로 */
   window.addEventListener('pageshow', function(ev){ if (ev.persisted) { loadRc(); loadVm(); } });
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) { loadRc(); loadVm(); } });
-  var q0 = new URLSearchParams(location.search).get('n'); if (q0 && /^\d{10}$/.test(q0)) { digits = q0; draw(); }
+  var q0 = new URLSearchParams(location.search).get('n'); if (q0 && /^\d{13}$/.test(q0)) q0 = q0.slice(3);   /* 🌱 ✱국가코드+10자리로 넘어와도 10자리만 */
+  if (q0 && /^\d{10}$/.test(q0)) { digits = q0; draw(); }
 })();
 </script>
 <script src="weve_badge.js?v=20261221a" data-sec="wafa_secretary.html" data-after=".top" defer></script>

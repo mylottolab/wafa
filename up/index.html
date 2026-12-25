@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>중고폰 부활 - Used Phone Revival</title>
+<meta name="theme-color" content="#14532D">
+<meta name="description" content="서랍 속 옛 폰을 와이파이로 다시 쓰는 앱 — 작은 행동으로 지구를 살려요 · Used Phone Revival">
+<!-- 🌱 2026-12-25 중고폰 부활 - Used Phone Revival (wafa.kr/up/)
+     · 계정 · 번호 · 통화는 와파와 같음 (같은 로그인 · 같은 번호판) — 와파 ↔ 중고폰 부활 바로 통화
+     · 첫 화면: 화면을 꽉 채운 큰 다이얼 12칸 · 16개 언어 · 가입할 때 나라(국가코드 3자리) 한 번 고르기
+     · 서버: wafa/sql/27_upr.sql (upr_join · upr_me · upr_country_of · upr_earth · admin_upr_stats)
+     · 걸기: 번호는 세계에 하나뿐 → 10자리만 눌러도 연결, ✱ + 국가코드 + 10자리도 됨
+     ⚠ 값 · 「무료」 글자 없음. 긴급 신고는 앱이 대신하지 않음을 밝힘 -->
+<script src="../alias_config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="../alias_common.js?v=20261225a"></script>
+<script src="countries.js?v=20261225a"></script>
+<script src="i18n.js?v=20261225a"></script>
+<style>
+:root{ --bg:#F3F7EF; --card:#FFFFFF; --ink:#16231A; --sub:#566458; --line:#DCE6D6; --g:#15803D; --gd:#14532D; --gl:#DCFCE7; --o:#C2410C; --ol:#FFEDD5; --b:#1D4ED8; --bl:#DBEAFE; color-scheme:light }
+@media (prefers-color-scheme:dark){ :root{ --bg:#0F1712; --card:#18231B; --ink:#EAF3E6; --sub:#A3B4A6; --line:#2A3A2E; --g:#4ADE80; --gd:#BBF7D0; --gl:#14301E; --o:#FDBA74; --ol:#3A2414; --b:#93C5FD; --bl:#172A4A; color-scheme:dark } }
+*{ box-sizing:border-box } [hidden]{ display:none !important }
+html,body{ margin:0; height:100% }
+body{ background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans',sans-serif; -webkit-tap-highlight-color:transparent; word-break:keep-all }
+.wrap{ min-height:100dvh; display:flex; flex-direction:column; padding:calc(8px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); gap:8px; max-width:640px; margin:0 auto }
+.bar{ display:flex; align-items:center; gap:8px; min-height:40px }
+.bar b{ font-size:17px } .bar .num{ margin-left:auto; font-size:14px; color:var(--sub); font-variant-numeric:tabular-nums; text-align:end }
+.dial{ flex:1; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(4,1fr); gap:8px; min-height:420px }
+.key{ border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font:inherit; cursor:pointer; padding:4px; text-decoration:none; min-height:0 }
+.key:active{ transform:scale(.97) }
+.key .d{ font-size:clamp(28px,8.5vw,46px); font-weight:800; line-height:1 }
+.key .i{ font-size:clamp(20px,6vw,30px); line-height:1.1 }
+.key .l{ font-size:clamp(12px,3.6vw,16px); font-weight:700; text-align:center; line-height:1.2 }
+.key.new{ background:var(--bl); border-color:var(--b); color:var(--b) }
+.key.eco{ background:var(--gl); border-color:var(--g); color:var(--gd) }
+.eco{ text-align:center; font-size:14px; color:var(--gd); font-weight:700 }
+.foot{ display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap }
+select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius:12px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); max-width:100% }
+.card{ background:var(--card); border:1.5px solid var(--line); border-radius:20px; padding:18px; display:flex; flex-direction:column; gap:12px }
+.card h1,.card h2{ margin:0; font-size:22px } .card p{ margin:0; line-height:1.6; color:var(--sub); font-size:16px }
+.btn{ display:flex; align-items:center; justify-content:center; gap:8px; min-height:56px; border-radius:16px; border:none; background:var(--g); color:#fff; font:inherit; font-size:18px; font-weight:800; cursor:pointer; text-decoration:none; padding:0 16px; text-align:center }
+@media (prefers-color-scheme:dark){ .btn{ color:#0F1712 } }
+.btn.g{ background:var(--card); color:var(--ink); border:1.5px solid var(--line) }
+.note{ font-size:14px; color:var(--sub); line-height:1.5 }
+.big{ font-size:44px; font-weight:900; color:var(--g); line-height:1.1 }
+.stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px } .stats div{ background:var(--gl); border-radius:14px; padding:12px 6px; text-align:center } .stats b{ display:block; font-size:26px; color:var(--gd) } .stats span{ font-size:12.5px; color:var(--gd) }
+.row{ display:flex; gap:8px; align-items:center } .row > *{ flex:1; min-width:0 }
+.msg{ color:var(--o); font-weight:700; min-height:1.2em }
+.hero{ font-size:72px; text-align:center; line-height:1 }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="note" style="text-align:center;margin:auto">…</p></div>
+<script>
+(function(){
+  'use strict';
+  var A = document.getElementById('app'), T = window.UPR_T, CC = window.UPR_CC;
+  var LS = function(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+  var LANG = LS('upr_lang') || (function(){ var n = (navigator.language || 'ko').toLowerCase();
+    if (/^zh-(tw|hk|mo)|hant/.test(n)) return 'zh-Hant'; if (/^zh/.test(n)) return 'zh-Hans';
+    var b = n.split('-')[0]; return T[b] ? b : 'en'; })();
+  function t(k, v){ var s = (T[LANG] && T[LANG][k]) || T.en[k] || k; if (v) for (var x in v) s = s.replace('{' + x + '}', v[x]); return s; }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function applyLang(){
+    document.documentElement.lang = LANG; document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+    LS('alias_lang_v1', LANG === 'ko' ? 'kr' : 'en');   /* 와파 화면(전화 · 번호 등)은 한국어 · 영어 */
+  }
+  applyLang();
+  function flag(iso){ return iso.replace(/./g, function(c){ return String.fromCodePoint(127397 + c.charCodeAt(0)); }); }
+  function dialOf(iso){ var c = CC[iso]; return c ? ('000' + c).slice(-3) : ''; }
+  function cname(iso){ try { return new Intl.DisplayNames([LANG], { type: 'region' }).of(iso); } catch (e) { return iso; } }
+  function guessIso(){
+    var m = (navigator.language || '').match(/-([A-Z]{2})$/i); if (m && CC[m[1].toUpperCase()]) return m[1].toUpperCase();
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var TZ = { 'Asia/Seoul': 'KR', 'Asia/Tokyo': 'JP', 'Asia/Shanghai': 'CN', 'Asia/Taipei': 'TW', 'Asia/Hong_Kong': 'HK', 'Asia/Ho_Chi_Minh': 'VN', 'Asia/Bangkok': 'TH', 'Asia/Jakarta': 'ID', 'Asia/Kolkata': 'IN', 'Europe/Moscow': 'RU', 'Europe/Berlin': 'DE', 'Europe/Paris': 'FR', 'Europe/Rome': 'IT', 'Europe/Madrid': 'ES', 'Europe/London': 'GB', 'America/New_York': 'US', 'America/Los_Angeles': 'US', 'America/Chicago': 'US', 'America/Sao_Paulo': 'BR' };
+    return TZ[tz] || 'KR';
+  }
+  function fmt(n){ n = String(n || ''); return n.length === 10 ? n.slice(0, 4) + '-' + n.slice(4, 7) + '-' + n.slice(7) : n; }
+  async function rpc(fn, args){ var r = await AL.sb.rpc(fn, args || {}); if (r.error) throw r.error; return r.data; }
+  var S = { sess: null, upr: null, wafa: null };
+
+  function langPicker(){
+    return '<select class="t" id="lang" aria-label="' + esc(t('lang')) + '">' + window.UPR_LANGS.map(function(l){ return '<option value="' + l[0] + '"' + (l[0] === LANG ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select>';
+  }
+  function wireLang(){ var s = document.getElementById('lang'); if (s) s.onchange = function(){ LANG = s.value; LS('upr_lang', LANG); applyLang(); route(); }; }
+  function mainNum(){ var ns = (S.wafa && S.wafa.numbers) || []; return ns[0] ? ns[0].number : ''; }
+
+  /* ── 처음 화면들 ── */
+  function welcome(){
+    A.innerHTML = '<div class="bar"><b>🌱 ' + esc(t('app')) + '</b><span class="num">' + langPicker() + '</span></div>' +
+      '<div class="card" style="margin:auto 0"><div class="hero">📱🌱</div><h1>' + esc(t('welT')) + '</h1><p>' + esc(t('welD')) + '</p>' +
+      '<a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('up/index.html') + '">' + esc(t('start')) + '</a>' +
+      '<p class="note">' + esc(t('wifi')) + ' ' + esc(t('sos')) + '</p></div><p class="eco">' + esc(t('tag')) + '</p>';
+    wireLang();
+  }
+  function pickCountry(){
+    var iso0 = guessIso(), list = Object.keys(CC).map(function(c){ return [c, cname(c)]; }).sort(function(a, b){ return a[1].localeCompare(b[1], LANG); });
+    A.innerHTML = '<div class="bar"><b>🌱 ' + esc(t('app')) + '</b><span class="num">' + langPicker() + '</span></div>' +
+      '<div class="card"><h2>🌍 ' + esc(t('cT')) + '</h2><p>' + esc(t('cD')) + '</p>' +
+      '<select class="t" id="cty">' + list.map(function(c){ return '<option value="' + c[0] + '"' + (c[0] === iso0 ? ' selected' : '') + '>' + flag(c[0]) + ' ' + esc(c[1]) + ' · ✱' + dialOf(c[0]) + '</option>'; }).join('') + '</select>' +
+      '<button class="btn" type="button" id="go">' + esc(t('join')) + '</button><p class="msg" id="msg" aria-live="polite"></p></div>' +
+      '<p class="eco">' + esc(t('tag')) + '</p>';
+    wireLang();
+    document.getElementById('go').onclick = async function(){
+      var iso = document.getElementById('cty').value, b = this; b.disabled = true;
+      try {
+        var r = await rpc('upr_join', { p_iso: iso, p_dial: dialOf(iso), p_lang: LANG });
+        if (!r || !r.ok) throw new Error(r && r.error);
+        try { await rpc('wafa_set_prefs', { p_lang: LANG === 'ko' ? 'ko' : 'en' }); } catch (e) {}
+        S.upr = { joined: true, iso: r.iso, dial: r.dial, nth: r.nth }; LS('upr_welcome_nth', String(r.nth)); route();
+      } catch (e) { document.getElementById('msg').textContent = String(e && e.message || e); b.disabled = false; }
+    };
+  }
+  function needNumber(){
+    A.innerHTML = '<div class="bar"><b>🌱 ' + esc(t('app')) + '</b></div>' +
+      '<div class="card" style="margin:auto 0"><div class="hero">🌱</div>' + (S.upr.nth ? '<p style="text-align:center;color:var(--gd);font-weight:800;font-size:18px">' + esc(t('nth', { n: S.upr.nth })) + '</p>' : '') +
+      '<h2>' + esc(t('nT')) + '</h2><p>' + esc(t('nD')) + '</p><a class="btn" href="../wafa_number.html">' + esc(t('nGo')) + '</a>' +
+      '<p class="note">' + flag(S.upr.iso) + ' ' + esc(cname(S.upr.iso)) + ' · ✱' + esc(S.upr.dial) + '</p></div>';
+  }
+
+  /* ── 큰 다이얼 ── */
+  var KEYS = [['1','💗','k1','#m1'],['2','🧒','k2','#m2'],['3','🏪','k3','#m3'],['4','🌏','k4','../interp_face.html'],['5','🔮','k5','#m5'],['6','📞','k6','../wafa_dial.html'],
+              ['7','⚡','k7','../wafa_dial.html#speed'],['8','🎙','k8','#soon8',' new'],['9','💬','k9','#soon9',' new'],['✱','🌐','ks','#abroad'],['0','👤','k0','#me'],['#','🌱','kh','#earth',' eco']];
+  function home(){
+    var n = mainNum();
+    A.innerHTML = '<div class="bar"><b>🌱 ' + esc(t('app')) + '</b><span class="num">' + (n ? flag(S.upr.iso) + ' ✱' + esc(S.upr.dial) + '<br><b style="color:var(--ink);font-size:16px">' + fmt(n) + '</b>' : '') + '</span></div>' +
+      '<nav class="dial">' + KEYS.map(function(k){ return '<a class="key' + (k[4] || '') + '" href="' + k[3] + '"><span class="d">' + k[0] + '</span><span class="i" aria-hidden="true">' + k[1] + '</span><span class="l">' + esc(t(k[2])) + '</span></a>'; }).join('') + '</nav>' +
+      '<p class="eco">' + esc(t('eco')) + '</p><div class="foot">' + langPicker() + '</div>';
+    wireLang();
+  }
+  function page(title, inner){
+    A.innerHTML = '<div class="bar"><a class="btn g" href="#" style="min-height:44px;font-size:16px">' + esc(t('back')) + '</a></div><div class="card"><h2>' + title + '</h2>' + inner + '</div><p class="eco">' + esc(t('tag')) + '</p>';
+    window.scrollTo(0, 0);
+  }
+  function modes(m){
+    var M = {
+      m1: ['💗 ' + t('k1'), t('m1'), [['bSpeed', '../wafa_dial.html#speed'], ['bSos', '../sos.html'], ['bCall', '../wafa_dial.html']]],
+      m2: ['🧒 ' + t('k2'), t('m2'), [['bSpeed', '../wafa_dial.html#speed'], ['bCall', '../wafa_dial.html']]],
+      m3: ['🏪 ' + t('k3'), t('m3'), [['bDangol', '../dangol.html'], ['bGarim', '../wafa_garim.html'], ['bDgb', 'https://dangolbang.kr/']]],
+      m5: ['🔮 ' + t('k5'), t('m5'), [['bFortune', 'https://koreanfortune.kr/'], ['bMusic', 'https://cheotsojeol.com/']]]
+    }[m];
+    page(esc(M[0]), '<p>' + esc(M[1]) + '</p>' + M[2].map(function(b, i){ var ext = /^https:/.test(b[1]);
+      return '<a class="btn' + (i ? ' g' : '') + '" href="' + b[1] + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + esc(t(b[0])) + (ext ? ' ↗' : '') + '</a>'; }).join('') +
+      '<p class="note">' + esc(t('wifi')) + (m === 'm1' || m === 'm2' ? ' ' + esc(t('sos')) : '') + '</p>');
+  }
+  function soon(k){ page((k === 8 ? '🎙 ' + esc(t('k8')) : '💬 ' + esc(t('k9'))) + ' <small style="font-size:14px;color:var(--b)">· ' + esc(t('soon')) + '</small>', '<p>' + esc(t(k === 8 ? 's8' : 's9')) + '</p>'); }
+  function abroad(){
+    var iso0 = S.upr.iso, list = Object.keys(CC).map(function(c){ return [c, cname(c)]; }).sort(function(a, b){ return a[1].localeCompare(b[1], LANG); });
+    page('🌐 ' + esc(t('aT')), '<p>' + esc(t('aD')) + '</p>' +
+      '<select class="t" id="ac">' + list.map(function(c){ return '<option value="' + c[0] + '"' + (c[0] === iso0 ? ' selected' : '') + '>' + flag(c[0]) + ' ' + esc(c[1]) + ' · ✱' + dialOf(c[0]) + '</option>'; }).join('') + '</select>' +
+      '<input class="t" id="an" inputmode="numeric" autocomplete="off" placeholder="✱082 1234-567-890" style="font-size:22px;text-align:center">' +
+      '<button class="btn" type="button" id="ago">📞 ' + esc(t('call')) + '</button><p class="msg" id="amsg" aria-live="polite"></p>');
+    var inp = document.getElementById('an');
+    document.getElementById('ago').onclick = function(){
+      var raw = inp.value.replace(/[^0-9]/g, ''), num = '';
+      if (raw.length === 10) num = raw;                           /* 번호는 세계에 하나뿐 — 10자리면 그대로 */
+      else if (raw.length === 13) num = raw.slice(3);             /* ✱ + 국가코드 3자리 + 10자리 */
+      if (!/^[1-9][0-9]{9}$/.test(num)) { document.getElementById('amsg').textContent = t('bad'); return; }
+      location.href = '../wafa_dial.html?n=' + num;
+    };
+    inp.oninput = function(){ document.getElementById('amsg').textContent = ''; };
+  }
+  async function me(){
+    var ns = (S.wafa && S.wafa.numbers) || [];
+    page('👤 ' + esc(t('k0')), '<p style="font-size:15px">' + flag(S.upr.iso) + ' <b>' + esc(cname(S.upr.iso)) + '</b> · ✱' + esc(S.upr.dial) + '</p>' +
+      (ns.length ? ns.map(function(x){ return '<div style="font-size:30px;font-weight:900;letter-spacing:.02em;text-align:center">✱' + esc(S.upr.dial) + ' ' + fmt(x.number) + '</div>'; }).join('') : '<p>' + esc(t('noNum')) + '</p>') +
+      '<a class="btn g" href="../wafa_number.html">' + esc(t('good')) + '</a><a class="btn g" href="../wafa_plan.html">' + esc(t('plan')) + '</a>' +
+      '<label class="note">' + esc(t('lang')) + ' ' + langPicker() + '</label><p class="note">' + esc(t('fixed')) + '</p>' +
+      (S.upr.nth ? '<p class="note" style="color:var(--gd);font-weight:700">' + esc(t('nth', { n: S.upr.nth })) + '</p>' : ''));
+    wireLang();
+  }
+  async function earth(){
+    page('🌱 ' + esc(t('eT')), '<p>' + esc(t('eD')) + '</p><div class="stats" id="es"><div><b>…</b><span>' + esc(t('eTot')) + '</span></div><div><b>…</b><span>' + esc(t('eCo')) + '</span></div><div><b>…</b><span>' + esc(t('eToday')) + '</span></div></div>' +
+      '<div id="etop" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>' +
+      (S.upr && S.upr.nth ? '<p style="text-align:center;font-weight:800;color:var(--gd)">' + esc(t('nth', { n: S.upr.nth })) + '</p>' : '') +
+      '<button class="btn" type="button" id="esh">🌍 ' + esc(t('share')) + '</button>');
+    document.getElementById('esh').onclick = async function(){
+      var url = 'https://wafa.kr/up/', txt = t('shareT');
+      if (navigator.share) { try { await navigator.share({ title: t('app'), text: txt, url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(txt + '\n' + url); this.textContent = '✓'; } catch (e) {}
+    };
+    try {
+      var e = await rpc('upr_earth');
+      var b = document.querySelectorAll('#es b'); b[0].textContent = Number(e.total || 0).toLocaleString(LANG); b[1].textContent = e.countries || 0; b[2].textContent = e.today || 0;
+      document.getElementById('etop').innerHTML = (e.top || []).map(function(x){ return '<span style="background:var(--gl);color:var(--gd);border-radius:999px;padding:4px 10px;font-size:14px;font-weight:700">' + flag(x.iso) + ' ' + esc(cname(x.iso)) + ' ' + x.n + '</span>'; }).join('');
+    } catch (x) {}
+  }
+
+  async function route(){
+    var h = location.hash.replace('#', '');
+    if (h === 'earth') return earth();          /* 지구 살리기는 로그인 전에도 */
+    if (!S.sess) return welcome();
+    if (!S.upr || !S.upr.joined) return pickCountry();
+    if (!mainNum()) return needNumber();
+    if (h === 'm1' || h === 'm2' || h === 'm3' || h === 'm5') return modes(h);
+    if (h === 'soon8') return soon(8); if (h === 'soon9') return soon(9);
+    if (h === 'abroad') return abroad(); if (h === 'me') return me();
+    home();
+  }
+  window.addEventListener('hashchange', route);
+  (async function(){
+    try { S.sess = window.AL && AL.sb ? (await AL.sb.auth.getSession()).data.session : null; } catch (e) {}
+    if (S.sess) {
+      try { S.upr = await rpc('upr_me'); } catch (e) { S.upr = null; }
+      try { S.wafa = await rpc('wafa_me'); } catch (e) { S.wafa = null; }
+    }
+    route();
+  })();
+})();
+</script>
+</body>
+</html>
