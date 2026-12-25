@@ -10,7 +10,7 @@
      웹: 아직 결제 없음(앱에서 사도록 안내). 공용: weave_interp.js (WI.store) -->
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="weave_interp.js?v=20261129e"></script>
+<script src="weave_interp.js?v=20261226a"></script>
 <style>
 :root{ --bg:#F4F6FA; --card:#FFFFFF; --ink:#18202E; --soft:#5B6678; --line:#E2E7EF; --acc:#2B6CF6; --acc2:#F2A33A; --ok:#14804A; --warn:#B45309; }
 @media (prefers-color-scheme: dark){ :root{ --bg:#0E1726; --card:#16213A; --ink:#F3F6FB; --soft:#9FB0C8; --line:rgba(255,255,255,.10); --acc:#4C84FF; --ok:#3CCB7F; --warn:#F2A33A; } }
@@ -139,6 +139,8 @@ $('b30').onclick = function(){ buy('interp30'); };
 $('b60').onclick = function(){ buy('interp60'); };
 $('back').onclick = function(){ var b = new URLSearchParams(location.search).get('back'); if (b && /^[a-z_]+\.html$/.test(b)) location.href = b; else if (history.length > 1) history.back(); else location.href = APP.home; };
 WI.store.init({ sb: SB, fnBase: APP.fnBase, app: APP.app });
+/* 🌱 중고폰 부활 앱: 30분 하나만(여러 개 살 수 있음) */
+if (window.UPR_APP || /UsedPhoneRevival/.test(navigator.userAgent || '')) { var p60 = $('b60') && $('b60').closest('.prod'); if (p60) p60.hidden = true; }
 texts(); paint(); load();
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) load(); });
 </script>

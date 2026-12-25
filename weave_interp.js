@@ -340,6 +340,8 @@
     var n = nat(); if (!(n && typeof n.storeBuy === 'function')) return false;
     var s = (await cfg.sb.auth.getSession()).data.session;
     if (!s) { done({ ok: false, error: 'login' }); return false; }
-    hook(); n.storeBuy(cfg.app + '_' + code); return true;
+    /* 🌱 2026-12-25 중고폰 부활 앱(와파 화면을 같이 씀)에서는 상품 번호 up_interp30 */
+    var pre = (cfg.app === 'wafa' && (window.UPR_APP || /UsedPhoneRevival/.test(navigator.userAgent || ''))) ? 'up' : cfg.app;
+    hook(); n.storeBuy(pre + '_' + code); return true;
   };
 })();
