@@ -17,6 +17,16 @@ window.AL = window.AL || {};
 
 /* 🔴 2026-11-19 와파 아이폰 — 번호판 · 다이얼을 누를 때 화면이 위아래로 출렁이거나(고무줄 스크롤) 옆으로 밀리지 않게.
    두 번 톡 눌러 확대되는 것도 막습니다(번호를 빨리 누를 때). */
+/* 🌱 2026-12-27 중고폰 부활 — 한국어 · 영어 말고 다른 언어(14개)를 고른 분은 와파 화면 안내문을 그 언어로(up/tr.js) */
+(function(){
+  try {
+    var L = localStorage.getItem('upr_lang');
+    if (['ja','zh-Hans','zh-Hant','es','fr','de','pt','ru','ar','hi','vi','th','id','it'].indexOf(L) < 0 || location.pathname.indexOf('/up/') === 0) return;
+    if (localStorage.getItem('alias_lang_v1') !== 'kr') localStorage.setItem('alias_lang_v1', 'en');
+    var s = document.createElement('script'); s.src = '/up/tr.js?v=20261227a'; s.defer = true; document.head.appendChild(s);
+  } catch (e) {}
+})();
+
 (function(){
   try {
     var st = document.createElement('style');
