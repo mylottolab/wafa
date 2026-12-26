@@ -102,7 +102,7 @@
   /* 이 언어로 서버에 모아 둔 번역을 하루 한 번 통째로 받아 둠 → 다음 화면부터 기다림 없이 */
   function pullAll(){
     var tk = 'upr_tr_all_' + LANG; if (Date.now() - (+LS(tk) || 0) < 20 * 3600 * 1000) return Promise.resolve();
-    return post({ lang: LANG, all: true }).then(function(j){ var t = (j && j.t) || {}; Object.keys(t).forEach(function(k){ DICT[k] = t[k]; }); save(); LS(tk, String(Date.now())); }, function(){});
+    return post({ lang: LANG, all: true }).then(function(j){ var t = (j && j.t) || {}; Object.keys(t).forEach(function(k){ DICT[k] = t[k]; }); save(); if (j && typeof j.n === 'number') LS(tk, String(Date.now())); }, function(){});   /* 새 함수가 답할 때만 하루 쉼 */
   }
   /* 화면이 다 뜬 뒤 쉬는 틈에: 아직 번역 안 된 안내 글자를 조금씩(한 번에 80개 · 화면마다 최대 2번) 미리 번역 — 다른 분들도 바로 보게 */
   function warm(){
