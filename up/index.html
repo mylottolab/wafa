@@ -188,7 +188,7 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
       (S.upr && S.upr.nth ? '<p style="text-align:center;font-weight:800;color:var(--gd)">' + esc(t('nth', { n: S.upr.nth })) + '</p>' : '') +
       '<button class="btn" type="button" id="esh">🌍 ' + esc(t('share')) + '</button>');
     document.getElementById('esh').onclick = async function(){
-      var url = 'https://wafa.kr/up/', txt = t('shareT');
+      var url = 'https://rephone.kr', txt = t('shareT');   /* 🌱 2026-12-26 짧은 주소 rephone.kr → wafa.kr/up/ */
       if (navigator.share) { try { await navigator.share({ title: t('app'), text: txt, url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       try { await navigator.clipboard.writeText(txt + '\n' + url); this.textContent = '✓'; } catch (e) {}
     };
