@@ -106,11 +106,14 @@
   WF.paint = function(root){
     (root || document).querySelectorAll('[data-w]').forEach(function(e){ e.textContent = WF.t(e.getAttribute('data-w')); });
   };
-  WF.setLang = function(en){ set(LK, en ? 'en' : 'kr'); location.reload(); };
+  WF.setLang = function(en){ set(LK, en ? 'en' : 'kr'); if (get('upr_lang')) set('upr_lang', en ? 'en' : 'ko'); location.reload(); };   /* 🌱 중고폰 부활 언어도 함께 */
   WF.langSwitch = function(host){
     var d = document.createElement('div'); d.className = 'wf-lang';
     d.innerHTML = '<button data-l="kr" aria-label="한국어">한</button><button data-l="en" aria-label="English">EN</button>';   // 🔴 2026-11-20 좁게 — 제목이 잘리지 않게
-    d.querySelector('[data-l="' + (EN ? 'en' : 'kr') + '"]').classList.add('on');
+    /* 🌱 2026-12-27 중고폰 부활에서 다른 언어(日本語 등)를 고른 분: 그 언어 단추를 하나 더(눌린 상태) */
+    var U3 = { 'ja':'日', 'zh-Hans':'简', 'zh-Hant':'繁', 'es':'ES', 'fr':'FR', 'de':'DE', 'pt':'PT', 'ru':'RU', 'ar':'ع', 'hi':'हि', 'vi':'VI', 'th':'ไท', 'id':'ID', 'it':'IT' }[get('upr_lang')];
+    if (U3 && EN) { var b3 = document.createElement('button'); b3.className = 'on notranslate u3'; b3.setAttribute('translate', 'no'); b3.textContent = U3; b3.onclick = function(e){ e.stopPropagation(); location.href = WF.isUPR && WF.isUPR() ? 'up/index.html#me' : location.href; }; d.appendChild(b3); }
+    else d.querySelector('[data-l="' + (EN ? 'en' : 'kr') + '"]').classList.add('on');
     d.onclick = function(e){ var b = e.target.closest('button'); if (b) WF.setLang(b.dataset.l === 'en'); };
     host.appendChild(d);
   };

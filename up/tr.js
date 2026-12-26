@@ -15,16 +15,17 @@
   if (L3.indexOf(LANG) < 0 || location.pathname.indexOf('/up/') === 0) return;
   var CK = 'upr_tr_v1_' + LANG, DICT = {};
   try { DICT = JSON.parse(LS(CK) || '{}') || {}; } catch (e) { DICT = {}; }
-  var KEYS = null, TPL = [], pending = {}, timer = 0, busy = false, done = new WeakMap();
+  var KEYS = null, TPL = [], pending = {}, asked = {}, timer = 0, busy = false, done = new WeakMap();
   document.documentElement.lang = LANG;
   var SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|CODE|PRE|NOSCRIPT)$/;
 
-  /* 처음 한 번은 번역이 오기 전 영어가 잠깐 보이지 않게 (최대 1.5초) */
-  var st = document.createElement('style'); st.textContent = 'html.upr-wait body{opacity:0!important}';
-  document.head.appendChild(st);
-  var firstTime = !Object.keys(DICT).length; if (firstTime) document.documentElement.classList.add('upr-wait');
+  /* 화면 가리기(upr-wait)는 alias_common.js 가 먼저 걸어 둠 — 여기서 다 바꾼 뒤 풀어 줌 */
   function reveal(){ document.documentElement.classList.remove('upr-wait'); }
   setTimeout(reveal, 1500);
+  var FN = function(){ return (window.AL && AL.SUPABASE_URL) + '/functions/v1/upr-translate'; };
+  function post(body){ var key = window.AL && AL.SUPABASE_ANON;
+    return fetch(FN(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + key }, body: JSON.stringify(body) }).then(function(r){ return r.json(); }); }
+  function save(){ LS(CK, JSON.stringify(DICT)); }
 
   function skipEl(el){
     for (var e = el; e && e !== document.body; e = e.parentElement) {
@@ -36,10 +37,10 @@
     if (DICT[t]) return DICT[t];
     for (var i = 0; i < TPL.length; i++) {
       var m = t.match(TPL[i].re); if (!m) continue;
-      var d = DICT[TPL[i].src]; if (!d) { pending[TPL[i].src] = 1; return null; }
+      var d = DICT[TPL[i].src]; if (!d) { if (!asked[TPL[i].src]) pending[TPL[i].src] = 1; return null; }
       var k = 0; return d.replace(/\{[a-z]+\}/gi, function(){ k++; return m[k] != null ? m[k] : ''; });
     }
-    if (KEYS && KEYS.has(t)) { pending[t] = 1; return null; }
+    if (KEYS && KEYS.has(t)) { if (!asked[t]) pending[t] = 1; return null; }
     /* 앞에 그림 글자(☎ 📞 ✓ …)가 붙은 글: 글자 부분만 */
     var m2 = t.match(/^([^A-Za-z0-9(“"‘']+)(.+)$/);
     if (m2 && m2[2] !== t) { var c = look(m2[2]); if (c) return m2[1] + c; }
@@ -72,22 +73,41 @@
   function ask(){
     if (timer) return;
     timer = setTimeout(async function(){
-      timer = 0; var list = Object.keys(pending).slice(0, 80); if (!list.length || busy) { if (!list.length) reveal(); return; }
-      list.forEach(function(k){ delete pending[k]; });
+      timer = 0; var list = Object.keys(pending).slice(0, 80); if (!list.length || busy) { if (!list.length && KEYS) reveal(); return; }
+      list.forEach(function(k){ delete pending[k]; asked[k] = 1; });
       busy = true;
       try {
-        var url = (window.AL && AL.SUPABASE_URL) + '/functions/v1/upr-translate', key = window.AL && AL.SUPABASE_ANON;
-        var r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + key }, body: JSON.stringify({ lang: LANG, texts: list }) });
-        var j = await r.json(); var t = (j && j.t) || {};
+        var j = await post({ lang: LANG, texts: list }); var t = (j && j.t) || {};
         Object.keys(t).forEach(function(k){ DICT[k] = t[k]; });
-        LS(CK, JSON.stringify(DICT));
-        walk(document.body);
+        save(); walk(document.body);
       } catch (e) {}
       busy = false; reveal();
       if (Object.keys(pending).length) ask();
     }, 120);
   }
+  /* 이 언어로 서버에 모아 둔 번역을 하루 한 번 통째로 받아 둠 → 다음 화면부터 기다림 없이 */
+  function pullAll(){
+    var tk = 'upr_tr_all_' + LANG; if (Date.now() - (+LS(tk) || 0) < 20 * 3600 * 1000) return Promise.resolve();
+    return post({ lang: LANG, all: true }).then(function(j){ var t = (j && j.t) || {}; Object.keys(t).forEach(function(k){ DICT[k] = t[k]; }); save(); LS(tk, String(Date.now())); }, function(){});
+  }
+  /* 화면이 다 뜬 뒤 쉬는 틈에: 아직 번역 안 된 안내 글자를 조금씩(한 번에 80개 · 화면마다 최대 2번) 미리 번역 — 다른 분들도 바로 보게 */
+  function warm(){
+    if (!KEYS) return; var left = []; KEYS.forEach(function(k){ if (!DICT[k] && left.length < 160) left.push(k); }); if (!left.length) return;
+    var go = function(i){ if (i >= left.length) return; post({ lang: LANG, texts: left.slice(i, i + 80) }).then(function(j){ var t = (j && j.t) || {}; Object.keys(t).forEach(function(k){ DICT[k] = t[k]; }); save(); setTimeout(function(){ go(i + 80); }, 1500); }, function(){}); };
+    setTimeout(function(){ go(0); }, 4000);
+  }
+  /* 한 · EN 단추 옆에 지금 언어 단추(눌린 상태) — 누르면 중고폰 부활 언어 고르기로 */
+  var U3 = { 'ja':'日', 'zh-Hans':'简', 'zh-Hant':'繁', 'es':'ES', 'fr':'FR', 'de':'DE', 'pt':'PT', 'ru':'RU', 'ar':'ع', 'hi':'हि', 'vi':'VI', 'th':'ไท', 'id':'ID', 'it':'IT' }[LANG];
+  function langBtn(){
+    document.querySelectorAll('.wf-lang').forEach(function(w){
+      if (w.querySelector('.u3')) return;
+      w.querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); });
+      var b3 = document.createElement('button'); b3.type = 'button'; b3.className = 'on notranslate u3'; b3.setAttribute('translate', 'no'); b3.textContent = U3;
+      b3.onclick = function(e){ e.stopPropagation(); location.href = '/up/index.html#me'; }; w.appendChild(b3);
+    });
+  }
   function start(){
+    langBtn(); setTimeout(langBtn, 800);
     walk(document.body);
     new MutationObserver(function(ms){
       ms.forEach(function(m){
@@ -97,13 +117,19 @@
       });
       ask();
     }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
-    if (!Object.keys(pending).length && !firstTime) reveal();
+    if (KEYS && !Object.keys(pending).length) reveal();
   }
+  /* 기억해 둔 번역으로 먼저 바로 바꾸고, 목록(tr_keys)은 그다음에 */
+  var started = false;
+  function go(){ if (started) return; started = true; start(); }
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+  pullAll().then(function(){ if (started) walk(document.body); });
   fetch('/up/tr_keys.json?v=20261227a').then(function(r){ return r.json(); }).then(function(a){
     KEYS = new Set(a);
     a.forEach(function(s){ if (/\{[a-z]+\}/i.test(s)) {
       var re = '^' + s.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{[a-z]+\\?\}/gi, '(.+?)') + '$';
       try { TPL.push({ src: s, re: new RegExp(re) }); } catch (e) {} } });
-    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+    if (started) { walk(document.body); if (!Object.keys(pending).length) reveal(); }
+    if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm);
   }, function(){ reveal(); });
 })();

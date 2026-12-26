@@ -1,7 +1,7 @@
 // =====================================================================
 // 🌱 upr-translate — 와파 화면 안내 글자를 14개 언어로 (2026-12-27) · 부름 서버
 //   부르는 곳: up/tr.js (중고폰 부활에서 ja · zh-Hans · zh-Hant · es · fr · de · pt · ru · ar · hi · vi · th · id · it 을 고른 분)
-//   받는 것: { lang, texts: [영어 안내문 …] } (한 번에 80개까지)
+//   받는 것: { lang, texts: [영어 안내문 …] } (한 번에 80개까지) · { lang, all: true } = 이 언어로 번역해 둔 것 전부
 //   ⚠ 목록(https://wafa.kr/up/tr_keys.json)에 있는 와파 안내 글자만 번역합니다 — 그 밖의 글(대화 · 이름 등)은 받지 않음
 //   보관: 표 ui_translations (sql/28_ui_tr.sql) — 한 번 번역한 글자는 다시 묻지 않음
 //   필요한 비밀값: OPENAI_API_KEY (이미 있음) · SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (Supabase 가 자동으로 넣어 줌)
@@ -58,6 +58,13 @@ Deno.serve(async (req) => {
     const b = await req.json();
     const lang = String(b.lang || '');
     if (!LANGS[lang]) return json({ error: 'lang' }, 400);
+    /* 🌱 2026-12-27 all: 이 언어로 지금까지 번역해 둔 것 전부(폰이 하루 한 번 받아 둠 → 화면이 바로 그 언어로) */
+    if (b.all) {
+      const sb0 = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+      const all = await sb0.from('ui_translations').select('src,dst').eq('lang', lang).limit(6000);
+      const t: Record<string, string> = {}; for (const r of all.data || []) t[r.src] = r.dst;
+      return json({ t, n: Object.keys(t).length });
+    }
     const K = await keys();
     const texts = [...new Set((Array.isArray(b.texts) ? b.texts : []).map((x: unknown) => String(x)))]
       .filter((s) => s.length <= 400 && K.has(s)).slice(0, 80) as string[];
