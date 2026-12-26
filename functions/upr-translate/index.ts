@@ -29,7 +29,7 @@ async function keys(): Promise<Set<string>> {
 async function translate(lang: string, texts: string[]): Promise<Record<string, string>> {
   const key = Deno.env.get('OPENAI_API_KEY'); if (!key) throw new Error('no OPENAI_API_KEY');
   const sys = 'You translate short user-interface strings of a Wi-Fi phone app into ' + LANGS[lang] + '. ' +
-    'Rules: keep it short and natural like a real phone app; keep emoji, numbers, prices (₩), symbols (· ✓ ✱ # * ① ②), line breaks and every {placeholder} exactly as they are; ' +
+    'Rules: keep it short and natural like a real phone app; keep emoji, numbers, prices (₩), symbols (· ✓ ✱ # * ① ②), line breaks, every {placeholder} and every HTML tag with its attributes (<b>, <a href=...>, <br>) exactly as they are; ' +
     'keep the names WAFA, Weve, Used Phone Revival, Dangolbang, Garim Call, Cheotsojeol in Latin letters; "number" means the user\'s in-app phone number; ' +
     'do not add explanations. Reply as JSON: {"t": {"<original>": "<translation>", ...}} with every original string as a key.';
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -43,9 +43,12 @@ async function translate(lang: string, texts: string[]): Promise<Record<string, 
   const out: Record<string, string> = {};
   for (const s of texts) {
     const d = t[s];
-    if (typeof d !== 'string' || !d.trim() || d.length > 800) continue;
+    if (typeof d !== 'string' || !d.trim() || d.length > 3000) continue;
     const ph = (x: string) => (x.match(/\{[a-z]+\}/gi) || []).sort().join();
     if (ph(s) !== ph(d)) continue;                       // 자리표시({n} 등)가 빠지면 버림 → 영어 그대로
+    const tags = (x: string) => (x.match(/<\/?[a-z0-9]+/gi) || []).map((t) => t.toLowerCase()).sort().join();
+    if (tags(s) !== tags(d)) continue;                   // 사용설명서 문단의 <b> 같은 꾸밈이 달라지면 버림
+    if (/<(script|iframe|img|svg|style)|on[a-z]+=|javascript:/i.test(d)) continue;
     out[s] = d;
   }
   return out;
@@ -67,7 +70,7 @@ Deno.serve(async (req) => {
     }
     const K = await keys();
     const texts = [...new Set((Array.isArray(b.texts) ? b.texts : []).map((x: unknown) => String(x)))]
-      .filter((s) => s.length <= 400 && K.has(s)).slice(0, 80) as string[];
+      .filter((s) => s.length <= 1500 && K.has(s)).slice(0, 80) as string[];
     if (!texts.length) return json({ t: {} });
     const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
     const have = await sb.from('ui_translations').select('src,dst').eq('lang', lang).in('src', texts);

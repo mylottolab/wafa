@@ -32,3 +32,18 @@ for f in files:
         for t in re.findall(r'(?:placeholder|aria-label|title|alt)="([^"]+)"',body): add(t)
 print(len(out))
 json.dump(sorted(out),open('up/tr_keys.json','w'),ensure_ascii=False,separators=(',',':'))
+
+# 🌱 2026-12-27 문서(사용설명서 영어판): 문단 · 목록 · 제목을 통째로(안의 <b> 같은 꾸밈 그대로) — 문장이 끊기지 않게
+import re as _re
+DOCS=['wafa_guide_en.html']
+blocks=set()
+for f in DOCS:
+    s=open(f,encoding='utf8').read()
+    body=_re.sub(r'<script.*?</script>|<style.*?</style>|<!--.*?-->','',s,flags=_re.S)
+    for m in _re.finditer(r'<(p|li|h1|h2|h3|td|th|summary|figcaption)\b[^>]*>(.*?)</\1>',body,flags=_re.S):
+        inner=_re.sub(r'\s+',' ',m.group(2)).strip()
+        if _re.search('[A-Za-z]{2}',_re.sub('<[^>]+>','',inner)) and not _re.search('[가-힣]',inner) and 2<=len(inner)<=1400 and not _re.search(r'<(p|li|div|ul|ol|table|h[1-6])\b',inner):
+            blocks.add(inner)
+allk=sorted(set(json.load(open('up/tr_keys.json')))|blocks)
+json.dump(allk,open('up/tr_keys.json','w'),ensure_ascii=False,separators=(',',':'))
+print('docs blocks',len(blocks),'total',len(allk))

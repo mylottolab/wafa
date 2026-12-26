@@ -18,6 +18,10 @@
   var KEYS = null, TPL = [], pending = {}, asked = {}, timer = 0, busy = false, done = new WeakMap();
   document.documentElement.lang = LANG;
   var SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|CODE|PRE|NOSCRIPT)$/;
+  /* 문서(사용설명서): 문단 · 목록 · 제목을 통째로 번역 — 문장이 끊기지 않게 */
+  var DOC = !!document.querySelector('meta[name="upr-doc"]'), BLK = 'p,li,h1,h2,h3,td,th,summary,figcaption';
+  /* 일본어 · 중국어 · 태국어는 띄어쓰기가 없어 「단어 단위 줄바꿈(keep-all)」이면 글이 화면 밖으로 나감 → 보통 줄바꿈으로 */
+  if (/^(ja|zh|th)/.test(LANG)) { var wb = document.createElement('style'); wb.textContent = 'body,body *{word-break:normal!important;overflow-wrap:anywhere}'; document.head.appendChild(wb); }
 
   /* 화면 가리기(upr-wait)는 alias_common.js 가 먼저 걸어 둠 — 여기서 다 바꾼 뒤 풀어 줌 */
   function reveal(){ document.documentElement.classList.remove('upr-wait'); }
@@ -28,6 +32,7 @@
   function save(){ LS(CK, JSON.stringify(DICT)); }
 
   function skipEl(el){
+    if (DOC && el && el.closest && el.closest(BLK)) return true;   /* 문서의 문단 안은 통째로만 */
     for (var e = el; e && e !== document.body; e = e.parentElement) {
       if (SKIP.test(e.tagName) || e.isContentEditable || e.getAttribute('translate') === 'no' || (e.classList && (e.classList.contains('notranslate') || e.classList.contains('bubble') || e.classList.contains('msg')))) return true;
     }
@@ -35,8 +40,11 @@
   }
   function look(t){
     if (DICT[t]) return DICT[t];
+    if (KEYS && KEYS.has(t)) { if (!asked[t]) pending[t] = 1; return null; }   /* 목록에 통째로 있는 글이 먼저 */
     for (var i = 0; i < TPL.length; i++) {
       var m = t.match(TPL[i].re); if (!m) continue;
+      var okm = true; for (var g = 1; g < m.length; g++) { if (!m[g] || m[g].length > 32 || m[g].split(' ').length > 4) { okm = false; break; } }   /* 자리표시엔 숫자 · 이름 · 날짜만 — 긴 문장이 잘못 끼지 않게 */
+      if (!okm) continue;
       var d = DICT[TPL[i].src]; if (!d) { if (!asked[TPL[i].src]) pending[TPL[i].src] = 1; return null; }
       var k = 0; return d.replace(/\{[a-z]+\}/gi, function(){ k++; return m[k] != null ? m[k] : ''; });
     }
@@ -68,6 +76,12 @@
       acceptNode: function(n){ if (n.nodeType === 1) return SKIP.test(n.tagName) || n.isContentEditable || n.getAttribute('translate') === 'no' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP; return NodeFilter.FILTER_ACCEPT; } });
     var n; while ((n = w.nextNode())) { if (!skipEl(n.parentElement)) doText(n); }
     root.querySelectorAll && root.querySelectorAll('[placeholder],[title],[aria-label],input[type=button],input[type=submit]').forEach(doAttr);
+    if (DOC && root.querySelectorAll) root.querySelectorAll(BLK).forEach(function(el){
+      if (el.dataset.upr) return; if (el.querySelector(BLK)) return;
+      var k = el.innerHTML.replace(/\s+/g, ' ').trim(); if (!/[A-Za-z]{2}/.test(k)) return;
+      if (DICT[k]) { el.innerHTML = DICT[k]; el.dataset.upr = '1'; }
+      else if (KEYS && KEYS.has(k) && !asked[k]) pending[k] = 1;
+    });
     ask();
   }
   function ask(){
@@ -124,7 +138,7 @@
   function go(){ if (started) return; started = true; start(); }
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
   pullAll().then(function(){ if (started) walk(document.body); });
-  fetch('/up/tr_keys.json?v=20261227a').then(function(r){ return r.json(); }).then(function(a){
+  fetch('/up/tr_keys.json?v=20261227c').then(function(r){ return r.json(); }).then(function(a){
     KEYS = new Set(a);
     a.forEach(function(s){ if (/\{[a-z]+\}/i.test(s)) {
       var re = '^' + s.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{[a-z]+\\?\}/gi, '(.+?)') + '$';

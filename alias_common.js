@@ -27,7 +27,7 @@ window.AL = window.AL || {};
     /* 번역이 오기 전 영어가 잠깐 보이지 않게(최대 1.5초) — tr.js 가 바꾼 뒤 보여 줌 */
     var st = document.createElement('style'); st.textContent = 'html.upr-wait body{opacity:0!important}'; document.head.appendChild(st);
     document.documentElement.classList.add('upr-wait'); setTimeout(function(){ document.documentElement.classList.remove('upr-wait'); }, 1500);
-    var s = document.createElement('script'); s.src = '/up/tr.js?v=20261227b'; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = '/up/tr.js?v=20261227c'; document.head.appendChild(s);
   } catch (e) {}
 })();
 
