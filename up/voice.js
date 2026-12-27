@@ -92,17 +92,23 @@
     rec.start(); b.textContent = vt('stop'); b.style.background = 'var(--o)'; st.textContent = vt('listen');
     timer = setTimeout(function(){ if (rec && rec.state === 'recording') rec.stop(); }, 30000);
   }
+  // 2026-12-28 functions.invoke 는 로그인 표 대신 공용 열쇠를 실어 401이 났음 → 함정 ⑤처럼 표를 직접 실어 보냄
+  async function weveAsk(body){
+    try {
+      var sess = await AL.sb.auth.getSession(), tok = sess && sess.data && sess.data.session && sess.data.session.access_token;
+      if (!tok) return { d: { ok: false, error: 'login' }, code: '' };
+      var res = await fetch(AL.SUPABASE_URL + '/functions/v1/weve-ask', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok, 'apikey': AL.SUPABASE_ANON },
+        body: JSON.stringify(body) });
+      var d = await res.json().catch(function(){ return null; });
+      return { d: d, code: res.ok ? '' : String(res.status) };
+    } catch (e) { return { d: null, code: 'net' }; }
+  }
   async function ask(body){
     var st = document.getElementById('vSt'), out = document.getElementById('vOut');
     st.textContent = vt('think'); out.innerHTML = '';
     body.lang = C.LANG;
-    var r; try { r = await AL.sb.functions.invoke('weve-ask', { body: body }); } catch (e) { r = { error: e }; }
-    var d = r && r.data, code = '';
-    // 2026-12-28 서버가 오류 코드로 답했으면 그 내용을 읽어 알맞은 안내 + 작은 코드 표시
-    if (!d && r && r.error) {
-      var cx = r.error.context; code = (cx && cx.status) ? String(cx.status) : String(r.error.name || r.error.message || 'net').slice(0, 30);
-      try { if (cx && cx.json) d = await cx.json(); } catch (e) {}
-    }
+    var rr = await weveAsk(body), d = rr.d, code = rr.code;
     if (!d || !d.ok) { st.textContent = vt('e_' + ((d && d.error) || 'fail')) + (code ? ' (' + code + ')' : '') ; return; }
     st.textContent = '';
     var h = '<div class="card" style="margin-top:8px"><p class="note">' + esc(vt('heard')) + '</p><p style="color:var(--ink);font-weight:700">“' + esc(d.heard) + '”</p>' + (d.reply ? '<p>' + esc(d.reply) + '</p>' : '');
@@ -148,8 +154,7 @@
     var re = document.getElementById('aRe');
     if (re) re.onclick = async function(){   /* 고친 말을 다시 한국어로 정리 */
       re.disabled = true;
-      var r = await AL.sb.functions.invoke('weve-ask', { body: { text: (document.getElementById('aWho').value + ' ' + document.getElementById('aNum').value + ' : ' + document.getElementById('aSayU').value), lang: C.LANG } }).catch(function(){ return null; });
-      var x = r && r.data; if (x && x.ok && x.topic_ko) { ko = x.topic_ko; allowKo = x.allow_ko || allowKo; document.getElementById('aKo').textContent = ko; }
+      var x = (await weveAsk({ text: (document.getElementById('aWho').value + ' ' + document.getElementById('aNum').value + ' : ' + document.getElementById('aSayU').value), lang: C.LANG })).d; if (x && x.ok && x.topic_ko) { ko = x.topic_ko; allowKo = x.allow_ko || allowKo; document.getElementById('aKo').textContent = ko; }
       re.disabled = false;
     };
     document.getElementById('aGo').onclick = async function(){
