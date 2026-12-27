@@ -203,15 +203,19 @@ async function dial(jobId: string) {
   const { data: left } = await admin.rpc('_interp_left', { p_user: j.owner });
   if (Number(left?.total ?? 0) < 60) { await failJob(j.id, 'AI 시간이 1분보다 적어 걸지 않았어요'); return { ok: false, error: 'no_balance' }; }
   // 같은 070으로 이미 통화 중이면 1분 뒤 다시
-  let { data: busy } = await admin.from('weve_sched').select('id').eq('line_number', j.line_number).in('status', ['dialing', 'bridging', 'talking']).neq('id', j.id).limit(1);
+  // 🌱 한 번호로 동시에 걸 수 있는 수(한국AI통신 요금제: Individual 동시통화 5) — weve_conf.line_channels (기본 1)
+  const { data: chc } = await admin.from('weve_conf').select('v').eq('k', 'line_channels').maybeSingle();
+  const CH = Math.max(1, Math.min(20, Number(chc?.v || 1)));
+  let { data: busy } = await admin.from('weve_sched').select('id').eq('line_number', j.line_number).in('status', ['dialing', 'bridging', 'talking']).neq('id', j.id).limit(CH);
+  if (busy && busy.length < CH) busy = [];
   // 🌱 2026-12-27 대표 070 이 여러 개면: 통화 중이 아닌 다른 대표 번호로 바꿔 걸기
   if (busy && busy.length) {
     const shared = await sharedLines();
     if (shared.includes(j.line_number)) {
       for (const alt of shared) {
         if (alt === j.line_number) continue;
-        const { data: b2 } = await admin.from('weve_sched').select('id').eq('line_number', alt).in('status', ['dialing', 'bridging', 'talking']).limit(1);
-        if (!b2 || !b2.length) { await admin.from('weve_sched').update({ line_number: alt }).eq('id', j.id); j.line_number = alt; busy = []; break; }
+        const { data: b2 } = await admin.from('weve_sched').select('id').eq('line_number', alt).in('status', ['dialing', 'bridging', 'talking']).limit(CH);
+        if (!b2 || b2.length < CH) { await admin.from('weve_sched').update({ line_number: alt }).eq('id', j.id); j.line_number = alt; busy = []; break; }
       }
     }
   }
@@ -341,12 +345,12 @@ async function findOutbound(hs: any[]) {
 }
 
 // 🌱 대표 070 으로 걸려 온 「다시 걸기」 — 위브가 받아 용건을 적고, 최근 그 번호에 전화를 맡긴 분께 알림
-async function acceptCallback(callId: string, from: string, reject: (c: number, w: string) => Promise<Response>) {
-  if (!from) return await reject(404, 'cb_no_from');
+async function acceptCallback(callId: string, from: string, reject: (c: number, w: string) => Promise<Response>, soft = false): Promise<Response | null> {
+  if (!from) return soft ? null : await reject(404, 'cb_no_from');
   const since = new Date(Date.now() - 7 * 86400e3).toISOString();
   const { data: jb } = await admin.from('weve_sched').select('*').eq('kind', 'tel_call').eq('to_number', from).gte('created_at', since)
     .order('created_at', { ascending: false }).limit(1).maybeSingle();
-  if (!jb) return await reject(404, 'cb_unknown');
+  if (!jb) return soft ? null : await reject(404, 'cb_unknown');   /* 모르는 사람 → 그 번호 주인의 수신비서로(soft) */
   const { data: st } = await admin.from('sec_settings').select('*').eq('account_id', jb.owner).maybeSingle();
   const { data: open, error: oe } = await admin.rpc('interp_open', { p_user: jb.owner, p_call: 'telcb:' + callId.slice(0, 40), p_langs: 'sec', p_app: 'phone' });
   if (oe || !open?.ok) return await reject(486, 'cb_no_balance');
@@ -435,7 +439,10 @@ Deno.serve(async (req) => {
     if (outJob) return await acceptOutbound(callId, outJob, hs);
 
     // 🌱 2026-12-27 「위브 대표 070」으로 다시 걸어 온 전화: 최근 이 번호에 위브가 건 사람에게 전해 줌
-    if ((await sharedLines()).includes(to)) return await acceptCallback(callId, from, reject);
+    if ((await sharedLines()).includes(to)) {
+      const cb = await acceptCallback(callId, from, reject, true);
+      if (cb) return cb;                 // 최근 위브가 건 상대의 「다시 걸기」였으면 여기서 끝
+    }
     const { data: line } = await admin.from('weve_lines').select('owner, active').eq('number', to).maybeSingle();
     if (!line?.active) return await reject(404, 'no_line ' + to);
     const owner = line.owner;
