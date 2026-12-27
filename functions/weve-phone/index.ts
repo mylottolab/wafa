@@ -90,13 +90,17 @@ function instructionsOut(o: { name: string; topic: string; toName: string; allow
   ].join('\n');
 }
 
-async function summarize(tr: any[], out = false, ulang = 'ko') {
+async function summarize(tr: any[], out = false, ulang = 'ko', task = '') {
   if (!KEY || !tr.length) return { summary: '', flags: [] as string[], name: null as string | null };
   const text = tr.map((m: any) => (m.r === 'ai' ? 'AI: ' : 'Caller: ') + String(m.t || '').slice(0, 600)).join('\n').slice(0, 8000);
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: out ? 'Summarize this phone call that an AI secretary MADE for its owner, in ' + (LANG_NAME[ulang] || 'Korean') + '. Return JSON {"summary": one line under 80 characters saying what the person answered or decided (or that nobody/voicemail answered), "flags": subset of ["urgent","callback","booking","spam"], "caller_name": the person\'s name if they gave it or null}.' : 'Summarize this phone call taken by an AI secretary for its owner, in Korean. Return JSON {"summary": one line under 80 characters saying who called and what they want, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": name the caller gave or null}.' },
+      messages: [{ role: 'system', content: out ? 'An AI secretary MADE this phone call for its owner. The owner\'s task was: "' + String(task || '').slice(0, 400) + '". ' +
+                 'Write the result for the owner in ' + (LANG_NAME[ulang] || 'Korean') + '. Return JSON {"summary": "<label1>: <what was delivered or asked, in plain words> · <label2>: <the other person\'s actual answer, short, quoting key words>", ' +
+                 '"flags": subset of ["urgent","callback","booking","spam"], "caller_name": the other person\'s name if they gave one, else null}. ' +
+                 'Use these labels translated naturally into that language — Korean: "✅ 전달함" and "🗣 상대 답"; if the task could not be done use "⚠️ 전하지 못함" with the reason (no answer, voicemail, hung up, refused). ' +
+                 'If the other person gave no real answer, write label2 as "답 없음" (in that language). Never write "decided to" or describe what the AI decided; describe what was said. Keep the whole summary under 120 characters. Do not invent anything.' : 'Summarize this phone call taken by an AI secretary for its owner, in Korean. Return JSON {"summary": one line under 80 characters saying who called and what they want, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": name the caller gave or null}.' },
                  { role: 'user', content: text }] }),
   });
   const j = await r.json().catch(() => ({}));
@@ -117,7 +121,7 @@ async function watch(callId: string, rowId: string, sessionId: string, owner: st
     if (done) return; done = true;
     clearInterval(tick);
     await Promise.resolve(admin.rpc('_interp_charge', { p_session: sessionId, p_close: true, p_reason: 'sec_phone_end' })).catch(() => {});
-    const s = await summarize(tr, !!job, (job && job.ulang) || 'ko').catch(() => ({ summary: '', flags: [] as string[], name: null }));
+    const s = await summarize(tr, !!job, (job && job.ulang) || 'ko', (job && (job.req_text || job.topic)) || '').catch(() => ({ summary: '', flags: [] as string[], name: null }));
     await admin.from('sec_calls').update({ ended_at: new Date().toISOString(), end_reason: reason, transcript: tr,
       summary: s.summary || null, flags: s.flags, caller_said_name: s.name }).eq('id', rowId);
     const urgent = s.flags.includes('urgent');
