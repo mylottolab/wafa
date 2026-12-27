@@ -49,7 +49,7 @@ function num(v: string | undefined | null) {
 const pretty = (d: string) => d.replace(/^(01\d|070|02|0\d\d)(\d{3,4})(\d{4})$/, '$1-$2-$3');
 const hdr = (list: any[], name: string) => (list || []).find((h) => String(h?.name || '').toLowerCase() === name.toLowerCase())?.value || '';
 
-const LANG_NAME: Record<string, string> = { ko: 'Korean', en: 'English' };
+const LANG_NAME: Record<string, string> = { ko: 'Korean', en: 'English', ja: 'Japanese', 'zh-Hans': 'Simplified Chinese', 'zh-Hant': 'Traditional Chinese', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese', ru: 'Russian', ar: 'Arabic', hi: 'Hindi', vi: 'Vietnamese', th: 'Thai', id: 'Indonesian', it: 'Italian' };
 function instructions(o: { name: string; greeting: string; rule: any; callerNo: string }) {
   const r = o.rule || {};
   const who = o.name || '주인';
@@ -71,7 +71,7 @@ function instructions(o: { name: string; greeting: string; rule: any; callerNo: 
   ].join('\n');
 }
 
-function instructionsOut(o: { name: string; topic: string; toName: string }) {
+function instructionsOut(o: { name: string; topic: string; toName: string; allow?: string; ulang?: string }) {
   const who = o.name || '주인';
   const intro = `안녕하세요, ${who}님의 AI 비서 위브입니다. ${who}님 대신 전화드렸어요. 지금 통화는 기록됩니다.`;
   return [
@@ -79,6 +79,9 @@ function instructionsOut(o: { name: string; topic: string; toName: string }) {
     `ALWAYS begin your very first reply with exactly this disclosure: "${intro}" Then, if they seem unsure, add that the call shows a 070 number because it is ${who}'s Weve line.`,
     `Default language: Korean. If the person speaks another language, reply in that language.`,
     `${who}'S INSTRUCTIONS FOR THIS CALL (deliver it, ask what it asks, note the answers): ${o.topic}`,
+    // 🌱 2026-12-27 승인 카드: 말해도 되는 것만 · 다른 나라 말로 부탁한 분도 상대에게는 한국어로
+    `FACTS ${who} APPROVED YOU TO SHARE IF NEEDED (share nothing else about ${who}; for anything else say you will check with ${who}): ${o.allow || 'only the name ' + who + ' and the purpose above'}.` +
+      (o.ulang && o.ulang !== 'ko' ? ` ${who} asked you in another language, but the person you called speaks Korean, so speak natural Korean to them.` : ''),
     `RULES: Keep each reply short (one or two sentences), warm and polite. Stay on the purpose above; do not sell, advertise, survey or start other topics. Never invent facts about ${who}. ` +
       `Never confirm payments, contracts, money transfers or legal promises, and never ask for passwords, card, account or ID numbers or other sensitive personal data. ` +
       `If asked something you were not told, say you will pass it on to ${who}. If the person is busy, annoyed or asks you to stop, apologize, say ${who} will contact them directly, and end politely. ` +
@@ -87,13 +90,13 @@ function instructionsOut(o: { name: string; topic: string; toName: string }) {
   ].join('\n');
 }
 
-async function summarize(tr: any[], out = false) {
+async function summarize(tr: any[], out = false, ulang = 'ko') {
   if (!KEY || !tr.length) return { summary: '', flags: [] as string[], name: null as string | null };
   const text = tr.map((m: any) => (m.r === 'ai' ? 'AI: ' : 'Caller: ') + String(m.t || '').slice(0, 600)).join('\n').slice(0, 8000);
   const r = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: out ? 'Summarize this phone call that an AI secretary MADE for its owner, in Korean. Return JSON {"summary": one line under 80 characters saying what the person answered or decided (or that nobody/voicemail answered), "flags": subset of ["urgent","callback","booking","spam"], "caller_name": the person\'s name if they gave it or null}.' : 'Summarize this phone call taken by an AI secretary for its owner, in Korean. Return JSON {"summary": one line under 80 characters saying who called and what they want, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": name the caller gave or null}.' },
+      messages: [{ role: 'system', content: out ? 'Summarize this phone call that an AI secretary MADE for its owner, in ' + (LANG_NAME[ulang] || 'Korean') + '. Return JSON {"summary": one line under 80 characters saying what the person answered or decided (or that nobody/voicemail answered), "flags": subset of ["urgent","callback","booking","spam"], "caller_name": the person\'s name if they gave it or null}.' : 'Summarize this phone call taken by an AI secretary for its owner, in Korean. Return JSON {"summary": one line under 80 characters saying who called and what they want, "flags": subset of ["urgent","callback","booking","spam"], "caller_name": name the caller gave or null}.' },
                  { role: 'user', content: text }] }),
   });
   const j = await r.json().catch(() => ({}));
@@ -114,7 +117,7 @@ async function watch(callId: string, rowId: string, sessionId: string, owner: st
     if (done) return; done = true;
     clearInterval(tick);
     await Promise.resolve(admin.rpc('_interp_charge', { p_session: sessionId, p_close: true, p_reason: 'sec_phone_end' })).catch(() => {});
-    const s = await summarize(tr, !!job).catch(() => ({ summary: '', flags: [] as string[], name: null }));
+    const s = await summarize(tr, !!job, (job && job.ulang) || 'ko').catch(() => ({ summary: '', flags: [] as string[], name: null }));
     await admin.from('sec_calls').update({ ended_at: new Date().toISOString(), end_reason: reason, transcript: tr,
       summary: s.summary || null, flags: s.flags, caller_said_name: s.name }).eq('id', rowId);
     const urgent = s.flags.includes('urgent');
@@ -190,8 +193,8 @@ async function dial(jobId: string) {
     .eq('id', jobId).eq('kind', 'tel_call').eq('status', 'wait').lte('run_at', new Date(Date.now() + 60000).toISOString()).select('*').maybeSingle();
   if (!j) return { ok: false, error: 'not_due' };
   if (!KAT_KEY || !KAT_ACC) { await failJob(j.id, '서버 준비 중(한국AI통신 키 없음)'); return { ok: false, error: 'not_ready' }; }
-  const { data: st } = await admin.from('sec_settings').select('beta').eq('account_id', j.owner).maybeSingle();
-  if (!st?.beta) { await failJob(j.id, '위브 시험 계정이 아니에요'); return { ok: false, error: 'not_beta' }; }
+  const { data: openOk } = await admin.rpc('_weve_tel_open', { p_user: j.owner });   /* 🌱 2026-12-27 열려 있거나 시험 계정 */
+  if (!openOk) { await failJob(j.id, '대신 걸기가 아직 열리지 않았어요'); return { ok: false, error: 'not_open' }; }
   const { data: left } = await admin.rpc('_interp_left', { p_user: j.owner });
   if (Number(left?.total ?? 0) < 60) { await failJob(j.id, 'AI 시간이 1분보다 적어 걸지 않았어요'); return { ok: false, error: 'no_balance' }; }
   // 같은 070으로 이미 통화 중이면 1분 뒤 다시
@@ -321,6 +324,39 @@ async function findOutbound(hs: any[]) {
          (!kTo && js.length === 1 ? js[0] : null);
 }
 
+// 🌱 대표 070 으로 걸려 온 「다시 걸기」 — 위브가 받아 용건을 적고, 최근 그 번호에 전화를 맡긴 분께 알림
+async function acceptCallback(callId: string, from: string, reject: (c: number, w: string) => Promise<Response>) {
+  if (!from) return await reject(404, 'cb_no_from');
+  const since = new Date(Date.now() - 7 * 86400e3).toISOString();
+  const { data: jb } = await admin.from('weve_sched').select('*').eq('kind', 'tel_call').eq('to_number', from).gte('created_at', since)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (!jb) return await reject(404, 'cb_unknown');
+  const { data: st } = await admin.from('sec_settings').select('*').eq('account_id', jb.owner).maybeSingle();
+  const { data: open, error: oe } = await admin.rpc('interp_open', { p_user: jb.owner, p_call: 'telcb:' + callId.slice(0, 40), p_langs: 'sec', p_app: 'phone' });
+  if (oe || !open?.ok) return await reject(486, 'cb_no_balance');
+  const { data: row, error: ce } = await admin.from('sec_calls').insert({
+    owner: jb.owner, caller: null, caller_number: from, caller_said_name: jb.to_name || null, channel: 'phone', ext_id: callId, link_id: null,
+    session_id: open.session_id, app: 'phone', lang: 'ko', direction: 'in',
+    purge_at: new Date(Date.now() + (st?.keep_days || 30) * 86400e3).toISOString() }).select('id').single();
+  if (ce) throw new Error('cb ' + ce.message);
+  const who = st?.my_name || '고객';
+  const ins = [
+    `Your name is Weve (위브), an AI phone secretary. This is the shared Weve service line. Earlier you called this person on behalf of ${who} about: ${jb.topic}. Now they are calling back.`,
+    `ALWAYS begin with: "안녕하세요, 위브 AI 비서입니다. 앞서 ${who}님 대신 전화드렸었지요. 남기실 말씀을 전해 드릴게요. 통화는 기록됩니다."`,
+    `Take their message for ${who} in one or two questions, confirm it briefly, thank them and end. Speak Korean unless they speak another language. Never share ${who}'s phone number or personal details. The call ends within 3 minutes.`,
+  ].join('\n');
+  const r = await oa(callId + '/accept', { type: 'realtime', model: MODEL, instructions: ins,
+    audio: { input: { transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'server_vad', silence_duration_ms: 600 } }, output: { voice: st?.voice || 'marin' } } });
+  if (!r.ok) {
+    await Promise.resolve(admin.rpc('_interp_charge', { p_session: open.session_id, p_close: true, p_reason: 'accept_fail' })).catch(() => {});
+    await admin.from('sec_calls').update({ ended_at: new Date().toISOString(), end_reason: 'accept_fail' }).eq('id', row.id);
+    return ok();
+  }
+  // @ts-ignore EdgeRuntime 은 Supabase 서버에 있음
+  EdgeRuntime.waitUntil(watch(callId, row.id, open.session_id, jb.owner, from).catch((e) => console.error('[weve-phone] watch cb', (e as Error).message)));
+  return ok();
+}
+
 async function acceptOutbound(callId: string, job: any, hs: any[]) {
   const { data: st } = await admin.from('sec_settings').select('*').eq('account_id', job.owner).maybeSingle();
   const { data: open, error: oe } = await admin.rpc('interp_open', { p_user: job.owner, p_call: 'telout:' + callId.slice(0, 40), p_langs: 'sec', p_app: 'phone' });
@@ -332,7 +368,7 @@ async function acceptOutbound(callId: string, job: any, hs: any[]) {
   if (ce) throw new Error('call ' + ce.message);
   const r = await oa(callId + '/accept', {
     type: 'realtime', model: MODEL,
-    instructions: instructionsOut({ name: st?.my_name || '', topic: String(job.topic || ''), toName: job.to_name || '' }),
+    instructions: instructionsOut({ name: st?.my_name || '', topic: String(job.topic || ''), toName: job.to_name || '', allow: job.allow_info || '', ulang: job.ulang || 'ko' }),
     audio: { input: { transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'server_vad', silence_duration_ms: 600 } },
              output: { voice: st?.voice || 'marin' } } });
   if (!r.ok) {
@@ -382,6 +418,9 @@ Deno.serve(async (req) => {
     const outJob = await findOutbound(hs);
     if (outJob) return await acceptOutbound(callId, outJob, hs);
 
+    // 🌱 2026-12-27 「위브 대표 070」으로 다시 걸어 온 전화: 최근 이 번호에 위브가 건 사람에게 전해 줌
+    const { data: shared } = await admin.from('weve_conf').select('v').eq('k', 'shared_line').maybeSingle();
+    if (shared?.v && to === shared.v) return await acceptCallback(callId, from, reject);
     const { data: line } = await admin.from('weve_lines').select('owner, active').eq('number', to).maybeSingle();
     if (!line?.active) return await reject(404, 'no_line ' + to);
     const owner = line.owner;

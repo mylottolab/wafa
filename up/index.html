@@ -22,6 +22,7 @@
 <script src="../alias_common.js?v=20261227c"></script>
 <script src="countries.js?v=20261225a"></script>
 <script src="i18n.js?v=20261227a"></script>
+<script src="voice.js?v=20261227a"></script>
 <style>
 :root{ --bg:#F3F7EF; --card:#FFFFFF; --ink:#16231A; --sub:#566458; --line:#DCE6D6; --g:#15803D; --gd:#14532D; --gl:#DCFCE7; --o:#C2410C; --ol:#FFEDD5; --b:#1D4ED8; --bl:#DBEAFE; color-scheme:light }
 @media (prefers-color-scheme:dark){ :root{ --bg:#0F1712; --card:#18231B; --ink:#EAF3E6; --sub:#A3B4A6; --line:#2A3A2E; --g:#4ADE80; --gd:#BBF7D0; --gl:#14301E; --o:#FDBA74; --ol:#3A2414; --b:#93C5FD; --bl:#172A4A; color-scheme:dark } }
@@ -131,7 +132,7 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
 
   /* ── 큰 다이얼 ── */
   var KEYS = [['1','💗','k1','#m1'],['2','🧒','k2','#m2'],['3','🏪','k3','#m3'],['4','🌏','k4','../interp_face.html'],['5','🔮','k5','#m5'],['6','📞','k6','../wafa_dial.html'],
-              ['7','⚡','k7','../wafa_dial.html#speed'],['8','🎙','k8','#soon8',' new'],['9','💬','k9','#soon9',' new'],['✱','🌐','ks','#abroad'],['0','👤','k0','#me'],['#','🌱','kh','#earth',' eco']];
+              ['7','⚡','k7','../wafa_dial.html#speed'],['8','🎙','k8','#voice',' new'],['9','💬','k9','#soon9',' new'],['✱','🌐','ks','#abroad'],['0','👤','k0','#me'],['#','🌱','kh','#earth',' eco']];
   function home(){
     var n = mainNum();
     A.innerHTML = '<div class="bar"><b>🌱 ' + esc(t('app')) + '</b><span class="num">' + (n ? flag(S.upr.iso) + ' ✱' + esc(S.upr.dial) + '<br><b style="color:var(--ink);font-size:16px">' + fmt(n) + '</b>' : '') + '</span></div>' +
@@ -213,7 +214,8 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
     if (!S.upr || !S.upr.joined) return pickCountry();
     if (!mainNum()) return needNumber();
     if (h === 'm1' || h === 'm2' || h === 'm3' || h === 'm5') return modes(h);
-    if (h === 'soon8') return soon(8); if (h === 'soon9') return soon(9);
+    if (h === 'voice' || h === 'soon8') return window.UPR_VOICE ? UPR_VOICE.render({ LANG: LANG, t: t, esc: esc, page: page }) : soon(8);   /* 🌱 2026-12-27 말로 부르기 */
+    if (h === 'soon9') return soon(9);
     if (h === 'abroad') return abroad(); if (h === 'me') return me();
     home();
   }
