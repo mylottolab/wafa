@@ -187,6 +187,11 @@ const failJob = (id: string, note: string, status = 'fail') =>
   admin.from('weve_sched').update({ status, note, done_at: new Date().toISOString() }).eq('id', id);
 
 // [지금 걸기] · 1분 타이머: 때가 된 예약 하나를 「거는 중」으로 잡고 한국AI통신에 발신 요청
+async function sharedLines(): Promise<string[]> {
+  const { data } = await admin.from('weve_conf').select('v').eq('k', 'shared_line').maybeSingle();
+  return String(data?.v || '').replace(/\s/g, '').split(',').filter((x) => /^070\d{8}$/.test(x));
+}
+
 async function dial(jobId: string) {
   const now = new Date().toISOString();
   const { data: j } = await admin.from('weve_sched').update({ status: 'dialing', rang_at: now })
@@ -198,7 +203,18 @@ async function dial(jobId: string) {
   const { data: left } = await admin.rpc('_interp_left', { p_user: j.owner });
   if (Number(left?.total ?? 0) < 60) { await failJob(j.id, 'AI 시간이 1분보다 적어 걸지 않았어요'); return { ok: false, error: 'no_balance' }; }
   // 같은 070으로 이미 통화 중이면 1분 뒤 다시
-  const { data: busy } = await admin.from('weve_sched').select('id').eq('line_number', j.line_number).in('status', ['dialing', 'bridging', 'talking']).neq('id', j.id).limit(1);
+  let { data: busy } = await admin.from('weve_sched').select('id').eq('line_number', j.line_number).in('status', ['dialing', 'bridging', 'talking']).neq('id', j.id).limit(1);
+  // 🌱 2026-12-27 대표 070 이 여러 개면: 통화 중이 아닌 다른 대표 번호로 바꿔 걸기
+  if (busy && busy.length) {
+    const shared = await sharedLines();
+    if (shared.includes(j.line_number)) {
+      for (const alt of shared) {
+        if (alt === j.line_number) continue;
+        const { data: b2 } = await admin.from('weve_sched').select('id').eq('line_number', alt).in('status', ['dialing', 'bridging', 'talking']).limit(1);
+        if (!b2 || !b2.length) { await admin.from('weve_sched').update({ line_number: alt }).eq('id', j.id); j.line_number = alt; busy = []; break; }
+      }
+    }
+  }
   if (busy && busy.length) { await admin.from('weve_sched').update({ status: 'wait', run_at: new Date(Date.now() + 60000).toISOString() }).eq('id', j.id); return { ok: false, error: 'line_busy' }; }
   const q = '?job=' + j.id + '&t=' + j.tok;
   const r = await fetch('https://api.koreaaitel.com/v1/accounts/' + KAT_ACC + '/calls', {
@@ -419,8 +435,7 @@ Deno.serve(async (req) => {
     if (outJob) return await acceptOutbound(callId, outJob, hs);
 
     // 🌱 2026-12-27 「위브 대표 070」으로 다시 걸어 온 전화: 최근 이 번호에 위브가 건 사람에게 전해 줌
-    const { data: shared } = await admin.from('weve_conf').select('v').eq('k', 'shared_line').maybeSingle();
-    if (shared?.v && to === shared.v) return await acceptCallback(callId, from, reject);
+    if ((await sharedLines()).includes(to)) return await acceptCallback(callId, from, reject);
     const { data: line } = await admin.from('weve_lines').select('owner, active').eq('number', to).maybeSingle();
     if (!line?.active) return await reject(404, 'no_line ' + to);
     const owner = line.owner;

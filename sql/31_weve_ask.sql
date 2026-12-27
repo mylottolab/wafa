@@ -8,7 +8,7 @@
 --   ⚠ 19 · 20 · 22 · 23 을 먼저 돌린 뒤 Run. 다시 돌려도 안전. 맨 아래 'weve ask ok'
 -- =====================================================================
 insert into public.weve_conf(k, v) values ('tel_open', '1'), ('shared_line', ''), ('ask_day_limit', '40') on conflict (k) do nothing;
--- 대표 070 넣기(대표님이 한국AI통신에서 받은 번호, 숫자만):  update public.weve_conf set v = '070XXXXXXXX' where k = 'shared_line';
+-- 대표 070 넣기(숫자만, 여러 개는 쉼표로 · sql/32):  update public.weve_conf set v = '070XXXXXXXX,070YYYYYYYY' where k = 'shared_line';
 
 alter table public.weve_sched add column if not exists ulang      text;   -- 부탁한 분의 언어(요약을 이 언어로)
 alter table public.weve_sched add column if not exists allow_info text;   -- 위브가 상대에게 말해도 되는 것(승인 카드)
