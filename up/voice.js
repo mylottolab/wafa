@@ -28,6 +28,7 @@
     e_bad_number: ['전화번호를 확인해 주세요 (휴대폰 · 지역번호 · 070 · 긴급번호는 안 돼요).', 'Please check the number (mobile, landline or 070; no emergency numbers).'],
     e_day_limit: ['오늘은 더 맡길 수 없어요.', 'You have reached today\'s limit.'], e_same_limit: ['같은 번호에는 하루 2번까지예요.', 'Up to 2 calls a day to the same number.'],
     e_no_line: ['대신 걸기 번호를 준비 중이에요. 조금 뒤에 다시 해 주세요.', 'The calling line is being set up. Please try again later.'], e_not_open: ['대신 걸기가 아직 열리지 않았어요.', 'Calling for you is not open yet.'],
+    toAi: ['위브에게 대신 걸기로 맡기기 (직접 고치기)', 'Have Weve make this call (edit it yourself)'],
     e_fail: ['잘 알아듣지 못했어요. 다시 말씀해 주세요.', 'Sorry, I did not catch that. Please try again.'], e_mic: ['마이크를 쓸 수 없어요. 글로 적어 주세요.', 'The microphone is not available. Please type instead.'],
     e_empty: ['용건을 조금 더 자세히 적어 주세요.', 'Please describe the task in a bit more detail.'], e_too_long: ['조금 짧게 말씀해 주세요.', 'Please keep it shorter.'], e_login: ['다시 로그인해 주세요.', 'Please log in again.'],
     e_past: ['지난 시간이에요.', 'That time has passed.'], e_too_far: ['7일 안으로만 맡길 수 있어요.', 'Only within 7 days.'], e_too_many: ['기다리는 전화가 너무 많아요.', 'Too many calls are waiting.'],
@@ -96,15 +97,23 @@
     st.textContent = vt('think'); out.innerHTML = '';
     body.lang = C.LANG;
     var r; try { r = await AL.sb.functions.invoke('weve-ask', { body: body }); } catch (e) { r = { error: e }; }
-    var d = r && r.data;
-    if (!d || !d.ok) { st.textContent = vt('e_' + ((d && d.error) || 'fail')) ; return; }
+    var d = r && r.data, code = '';
+    // 2026-12-28 서버가 오류 코드로 답했으면 그 내용을 읽어 알맞은 안내 + 작은 코드 표시
+    if (!d && r && r.error) {
+      var cx = r.error.context; code = (cx && cx.status) ? String(cx.status) : String(r.error.name || r.error.message || 'net').slice(0, 30);
+      try { if (cx && cx.json) d = await cx.json(); } catch (e) {}
+    }
+    if (!d || !d.ok) { st.textContent = vt('e_' + ((d && d.error) || 'fail')) + (code ? ' (' + code + ')' : '') ; return; }
     st.textContent = '';
     var h = '<div class="card" style="margin-top:8px"><p class="note">' + esc(vt('heard')) + '</p><p style="color:var(--ink);font-weight:700">“' + esc(d.heard) + '”</p>' + (d.reply ? '<p>' + esc(d.reply) + '</p>' : '');
     if (d.intent === 'question' && d.answer) h += '<p style="color:var(--ink)">' + esc(d.answer) + '</p>';
     h += '</div>';
     out.innerHTML = h;
-    if (d.intent === 'contact_call') return contact(d);
     if (d.intent === 'ai_call') return card(d);
+    if (d.intent === 'contact_call') await contact(d);
+    // 2026-12-28 잘못 알아들었어도 직접 고쳐 맡길 수 있게
+    out.insertAdjacentHTML('beforeend', '<button class="btn g" type="button" id="vToAi" style="margin-top:8px">📤 ' + esc(vt('toAi')) + '</button>');
+    document.getElementById('vToAi').onclick = function(){ this.remove(); card(d); };
   }
   async function contact(d){
     var out = document.getElementById('vOut'), list = [];

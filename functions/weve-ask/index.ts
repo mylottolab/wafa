@@ -23,12 +23,30 @@ async function transcribe(b64: string, mime: string, lang: string) {
   const ext = /mp4|m4a|aac/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : /wav/.test(mime) ? 'wav' : 'webm';
   const fd = new FormData();
   fd.append('file', new Blob([bin], { type: mime || 'audio/webm' }), 'voice.' + ext);
-  fd.append('model', 'gpt-4o-mini-transcribe');
+  fd.append('model', 'gpt-4o-transcribe');   // 2026-12-28 번호 · 이름을 더 정확히
   const l2 = lang.split('-')[0]; if (/^[a-z]{2}$/.test(l2)) fd.append('language', l2);
+  fd.append('prompt', l2 === 'ko' ? '전화 부탁입니다. 전화번호는 010-1234-5678처럼 숫자로 적어 주세요. 예: 010-1234-5678 김 대표님께 회의에 참석한다고 전해 줘.'
+                                  : 'A request to make a phone call. Write phone numbers as digits, e.g. 010-1234-5678.');
   const r = await fetch('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY }, body: fd });
   if (!r.ok) throw new Error('stt ' + r.status);
   const j = await r.json(); return String(j.text || '').trim();
 }
+
+
+// 2026-12-28 말한 번호 바로잡기: 「공일공 구삼…」 · 「010 9 3…」 → 숫자
+const KD: Record<string, string> = { '공': '0', '영': '0', '빵': '0', '일': '1', '이': '2', '삼': '3', '사': '4', '오': '5', '육': '6', '륙': '6', '칠': '7', '팔': '8', '구': '9' };
+function numFrom(t: string): string | null {
+  const s = t.replace(/[공영빵일이삼사오육륙칠팔구]/g, (c, i) => {
+    // 숫자 낱말이 숫자 · 공백 · 하이픈 옆에 붙어 있을 때만 숫자로 (「이미화」의 「이」 같은 것은 그대로)
+    const a = t[i - 1] || ' ', b = t[i + 1] || ' ';
+    const near = (x: string) => /[\d\s\-.]/.test(x) || x in KD;
+    return near(a) && near(b) ? KD[c] : c;
+  });
+  const runs = s.match(/0[\d\s\-.]{7,16}\d/g) || [];
+  for (const r of runs) { const d = r.replace(/\D/g, ''); if (d.length >= 9 && d.length <= 11) return d; }
+  return null;
+}
+const ASK_RE = /전해|물어|여쭤|예약|알려|확인해|말해|부탁|취소|연락해|\btell\b|\bask\b|\bbook\b|let .* know|\bremind\b|\bcancel\b/i;
 
 async function understand(heard: string, lang: string) {
   const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
@@ -48,6 +66,7 @@ async function understand(heard: string, lang: string) {
     ' "answer": for "question" only: a short helpful answer in ' + L + ' (2-4 sentences). If it depends on live data (weather, schedules, prices, news, opening hours), say clearly that you cannot check live information and suggest how to check,',
     ' "missing": array of what is needed but missing, from ["number","topic","who"]}',
     'Rules: "contact_call" = the user just wants to talk to someone themselves ("call my daughter"). "ai_call" = the user wants YOU to call and do something (book, ask, tell, check). ',
+    'Example: "010-1234-5678 김 대표님께 회의에 참석한다고 전해 줘" → ai_call, who "김 대표님", number "01012345678". When in doubt between contact_call and ai_call and there is a message to deliver, choose ai_call. ',
     'Never invent phone numbers. Refuse ai_call for emergency services (112, 119), for harassment, threats, debt collection, sales, or anything illegal: then use intent "other" and explain in reply. ',
     'Never put passwords, card, bank or ID numbers into topic or allow.',
   ].join('\n');
@@ -84,7 +103,14 @@ Deno.serve(async (req) => {
     let heard = typeof b.text === 'string' ? b.text.trim().slice(0, 1200) : '';
     if (!heard && typeof b.audio === 'string' && b.audio.length > 100) heard = await transcribe(b.audio, String(b.mime || 'audio/webm'), lang);
     if (!heard) return json({ ok: false, error: 'empty' });
-    const o = await understand(heard, lang);
+    const o: any = await understand(heard, lang);
+    if (!o.number) o.number = numFrom(heard);
+    if (o.number && o.intent !== 'ai_call' && o.intent !== 'question' && ASK_RE.test(heard)) {
+      o.intent = 'ai_call'; o.missing = (o.missing || []).filter((m: string) => m !== 'number');
+      if (!o.topic_ko) o.topic_ko = heard.slice(0, 600);
+      if (!o.topic_user) o.topic_user = heard.slice(0, 600);
+    }
+    if (o.intent === 'ai_call' && o.number) o.missing = (o.missing || []).filter((m: string) => m !== 'number');
     return json({ ok: true, heard, ...o });
   } catch (e) {
     console.error('[weve-ask]', (e as Error).message);
