@@ -21,7 +21,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="../alias_common.js?v=20261227c"></script>
 <script src="countries.js?v=20261225a"></script>
-<script src="i18n.js?v=20261227a"></script>
+<script src="i18n.js?v=20261228a"></script>
 <script src="voice.js?v=20261228b"></script>
 <style>
 :root{ --bg:#F3F7EF; --card:#FFFFFF; --ink:#16231A; --sub:#566458; --line:#DCE6D6; --g:#15803D; --gd:#14532D; --gl:#DCFCE7; --o:#C2410C; --ol:#FFEDD5; --b:#1D4ED8; --bl:#DBEAFE; color-scheme:light }
@@ -100,7 +100,7 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
   /* ── 처음 화면들 ── */
   function welcome(){
     A.innerHTML = '<div class="bar"><b>🌱 ' + esc(t('app')) + '</b><span class="num">' + langPicker() + '</span></div>' +
-      '<div class="card" style="margin:auto 0"><div class="hero">📱🌱</div><h1>' + esc(t('welT')) + '</h1><p>' + esc(t('welD')) + '</p>' +
+      '<div class="card" style="margin:auto 0"><div class="hero">📱🌱</div><h1>' + esc(t('welT')) + '</h1><p>' + esc(t('welD')) + '</p><p style="font-weight:800;color:var(--ink)">📱 ' + esc(t('welAlso')) + '</p>' +
       '<a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('up/index.html') + '">' + esc(t('start')) + '</a>' +
       '<p class="note">' + esc(t('wifi')) + ' ' + esc(t('sos')) + '</p></div><p class="eco">' + esc(t('tag')) + '</p>' + legal();
     wireLang();
