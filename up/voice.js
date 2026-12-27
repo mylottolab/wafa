@@ -164,11 +164,11 @@
       var topic = C.LANG === 'ko' ? say : (ko || say);
       var at = null; if (document.getElementById('aWhenK').value === 'at' && document.getElementById('aWhen').value) at = new Date(document.getElementById('aWhen').value).toISOString();
       b.disabled = true;
-      var r = await AL.sb.rpc('weve_tel_add2', { p_to: document.getElementById('aNum').value, p_name: document.getElementById('aWho').value, p_topic: topic,
+      var r; try { r = await AL.sb.rpc('weve_tel_add2', { p_to: document.getElementById('aNum').value, p_name: document.getElementById('aWho').value, p_topic: topic,
         p_allow: C.LANG === 'ko' ? document.getElementById('aAllow').value : (allowKo ? allowKo + ' (' + document.getElementById('aAllow').value + ')' : document.getElementById('aAllow').value),
-        p_lang: C.LANG, p_myname: document.getElementById('aMe').value, p_req: d.heard, p_at: at }).catch(function(e){ return { error: e }; });
+        p_lang: C.LANG, p_myname: document.getElementById('aMe').value, p_req: d.heard, p_at: at }); } catch (e) { r = { error: e }; }   // 2026-12-28 rpc 에는 .catch 가 없어 단추가 멈췄음
       var x = r && r.data;
-      if (!x || !x.ok) { b.disabled = false; m.textContent = vt('e_' + ((x && x.error) || 'fail')); return; }
+      if (!x || !x.ok) { b.disabled = false; m.textContent = vt('e_' + ((x && x.error) || 'fail')) + ((r && r.error && r.error.message) ? ' (' + String(r.error.message).slice(0, 60) + ')' : ''); return; }
       m.style.color = 'var(--g)'; m.textContent = x.now ? vt('okNow') : vt('okLater');
       setTimeout(mine, 1500);
     };
@@ -184,7 +184,7 @@
         '<span class="note">' + ts + ' · ' + esc(fmtNum(j.to)) + '</span>' + (j.note ? '<span style="color:var(--ink)">💬 ' + esc(j.note) + '</span>' : '') +
         (j.status === 'wait' ? '<button class="btn g" type="button" data-cx="' + j.id + '" style="min-height:38px;font-size:14px">' + esc(vt('cancelBtn')) + '</button>' : '') + '</div>';
     }).join('');
-    el.querySelectorAll('[data-cx]').forEach(function(b){ b.onclick = async function(){ await AL.sb.rpc('weve_tel_cancel', { p_id: b.dataset.cx }).catch(function(){}); mine(); }; });
+    el.querySelectorAll('[data-cx]').forEach(function(b){ b.onclick = async function(){ try { await AL.sb.rpc('weve_tel_cancel', { p_id: b.dataset.cx }); } catch (e) {} mine(); }; });
     if (L.some(function(j){ return /^(wait|dialing|bridging|talking)$/.test(j.status); })) setTimeout(function(){ if (document.getElementById('vMine')) mine(); }, 10000);
   }
   window.UPR_VOICE = { render: render };
