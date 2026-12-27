@@ -93,8 +93,9 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
   try {
     const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    const { data: u } = await admin.auth.getUser(tok);
-    const uid = u?.user?.id; if (!uid) return json({ ok: false, error: 'login' }, 401);
+    const { data: u, error: ue } = await admin.auth.getUser(tok);
+    const uid = u?.user?.id;
+    if (!uid) { console.error('[weve-ask] login', ue?.message || 'no user', tok ? 'tok ' + tok.length : 'no tok'); return json({ ok: false, error: 'login' }, 200); }
     if (!KEY) return json({ ok: false, error: 'not_ready' }, 503);
     const b = await req.json();
     const lang = LANGS[b.lang] ? b.lang : 'ko';
