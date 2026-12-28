@@ -32,7 +32,13 @@
     e_fail: ['잘 알아듣지 못했어요. 다시 말씀해 주세요.', 'Sorry, I did not catch that. Please try again.'], e_mic: ['마이크를 쓸 수 없어요. 글로 적어 주세요.', 'The microphone is not available. Please type instead.'],
     e_empty: ['용건을 조금 더 자세히 적어 주세요.', 'Please describe the task in a bit more detail.'], e_too_long: ['조금 짧게 말씀해 주세요.', 'Please keep it shorter.'], e_login: ['다시 로그인해 주세요.', 'Please log in again.'],
     e_past: ['지난 시간이에요.', 'That time has passed.'], e_too_far: ['7일 안으로만 맡길 수 있어요.', 'Only within 7 days.'], e_too_many: ['기다리는 전화가 너무 많아요.', 'Too many calls are waiting.'],
-    tplT: ['자주 맡기는 일', 'Common tasks'], tplHint: ['○ 부분을 내용에 맞게 고쳐 주세요.', 'Please replace the ○ parts with your details.'],
+    tplT: ['자주 맡기는 일', 'Common tasks'], t_hold: ['🎧 고객센터 대기', '🎧 Wait on hold for me'],
+    hT: ['🎧 고객센터 대기 대신하기', '🎧 Wait on hold for me'], hName: ['고객센터 이름', 'Service center'], hNum: ['고객센터 번호 (예: 1588-0000)', 'Number (e.g. 1588-0000)'],
+    hDg: ['누를 번호 순서 (모르면 비워 두세요)', 'Keys to press in order (leave empty if unsure)'], hDgPh: ['예: 2, 1, 0', 'e.g. 2, 1, 0'],
+    hMy: ['상담원이 받으면 연결할 내 휴대폰', 'My mobile to connect when an agent answers'], hNote: ['용건 메모 (선택 · 나만 봄)', 'Note (optional, only for you)'],
+    hAck: ['기다리는 동안 AI 시간은 반값, 최대 {m}분까지 기다려요. 상담원이 받으면 070으로 내 휴대폰에 전화가 가요. 본인 확인 · 결제 · 계좌 상담은 제가 직접 해요.', 'While waiting, AI time is charged at half rate, up to {m} min. When an agent answers, Weve calls my mobile from a 070 number. I handle identity checks and payments myself.'],
+    hGo: ['🎧 대기 맡기기', '🎧 Start waiting'], hOk: ['맡겼어요! 위브가 걸어서 기다리다가, 상담원이 받으면 바로 전화드려요.', 'Done! Weve will call, wait, and ring you as soon as an agent answers.'],
+    e_bad_my_phone: ['내 휴대폰 번호(010…)를 확인해 주세요.', 'Please check your mobile number (010…).'], e_bad_digits: ['누를 번호는 12자리까지예요.', 'Up to 12 keys.'], tplHint: ['○ 부분을 내용에 맞게 고쳐 주세요.', 'Please replace the ○ parts with your details.'],
     t_book: ['📅 예약하기', '📅 Book'], t_change: ['🔄 시간 바꾸기', '🔄 Change time'], t_cancel: ['❌ 예약 취소', '❌ Cancel booking'], t_ask: ['❓ 물어보기', '❓ Ask a question'],
     t_care: ['💗 안부 전화', '💗 Check-in call'], t_self: ['⏰ 나에게 알림', '⏰ Remind me'], t_multi: ['🔎 여러 곳 물어보기', '🔎 Ask several places'], t_ticket: ['🎫 예매 알림', '🎫 Ticket alert'],
     p_book: ['○월 ○일 ○시에 ○명 예약되는지 여쭤보고, 되면 예약해 주세요. 예약자 이름은 ○○○입니다.', 'Ask if a table/slot for ○ people is available on ○ (date) at ○ (time), and book it if possible. The name is ○○○.'],
@@ -79,10 +85,11 @@
   function fmtNum(n){ n = String(n || '').replace(/\D/g, ''); if (/^02/.test(n)) return n.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3'); return n.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3'); }
 
   /* 2026-12-28 자주 맡기는 일 · 여러 곳 · 반복 · 예매 알림 (wafa/sql/42_weve_more.sql) */
-  var TPL = ['book', 'change', 'cancel', 'ask', 'care', 'self', 'multi', 'ticket'];
+  var TPL = ['book', 'change', 'cancel', 'ask', 'care', 'self', 'multi', 'hold', 'ticket'];
   var TK = [['코레일톡', 'https://www.letskorail.com', 'Korail'], ['SRT', 'https://etk.srail.kr', 'SRT'], ['NOL 티켓(인터파크)', 'https://tickets.interpark.com', 'NOL Ticket (Interpark)'],
             ['예스24 티켓', 'https://ticket.yes24.com', 'YES24 Ticket'], ['멜론티켓', 'https://ticket.melon.com', 'Melon Ticket'], ['티켓링크', 'https://www.ticketlink.co.kr', 'Ticketlink']];
   function openTpl(k){
+    if (k === 'hold') return openHold();
     var txt = vt('p_' + k), d = { intent: 'ai_call', topic_ko: C.LANG === 'ko' ? txt : '', topic_user: txt, heard: '[' + k + ']' };
     var opt = { tpl: k };
     if (k === 'care') opt.when = 'daily';
@@ -237,6 +244,28 @@
       if (mode !== 'one') { m.style.color = 'var(--g)'; m.textContent = vt(mode === 'rep' ? 'okRep' : 'okMulti'); setTimeout(mine, 1500); return; }
       m.style.color = 'var(--g)'; m.textContent = x.now ? vt('okNow') : vt('okLater');
       setTimeout(mine, 1500);
+    };
+  }
+  function openHold(){
+    var out = document.getElementById('vOut'), m = 20;
+    out.innerHTML = '<div class="card" style="padding:14px;gap:8px;border-color:var(--g)"><b style="font-size:18px;color:var(--ink)">' + esc(vt('hT')) + '</b>' +
+      '<label class="note">' + esc(vt('hName')) + '<input class="t" id="hName" maxlength="30" style="width:100%"></label>' +
+      '<label class="note">' + esc(vt('hNum')) + '<input class="t" id="hNum" inputmode="tel" maxlength="16" style="width:100%;font-size:20px"></label>' +
+      '<label class="note">' + esc(vt('hDg')) + '<input class="t" id="hDg" inputmode="tel" maxlength="30" placeholder="' + esc(vt('hDgPh')) + '" style="width:100%"></label>' +
+      '<label class="note">' + esc(vt('hMy')) + '<input class="t" id="hMy" inputmode="tel" maxlength="16" style="width:100%;font-size:20px"></label>' +
+      '<label class="note">' + esc(vt('hNote')) + '<input class="t" id="hNote" maxlength="200" style="width:100%"></label>' +
+      '<label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="hAck" style="margin-top:4px"><span class="note" style="margin:0">' + esc(vt('hAck').replace('{m}', m)) + '</span></label>' +
+      '<button class="btn" type="button" id="hGo">' + esc(vt('hGo')) + '</button><p class="note" id="hMsg" aria-live="polite" style="margin:0"></p></div>';
+    document.getElementById('hName').focus();
+    document.getElementById('hGo').onclick = async function(){
+      var b = this, msg = document.getElementById('hMsg');
+      if (!document.getElementById('hAck').checked) { msg.textContent = '☑ ' + vt('hAck').replace('{m}', m); return; }
+      b.disabled = true; var r;
+      try { r = await AL.sb.rpc('weve_hold_add', { p_to: document.getElementById('hNum').value, p_name: document.getElementById('hName').value,
+        p_digits: document.getElementById('hDg').value, p_my_phone: document.getElementById('hMy').value, p_note: document.getElementById('hNote').value }); } catch (e) { r = { error: e }; }
+      var x = r && r.data;
+      if (!x || !x.ok) { b.disabled = false; msg.textContent = vt('e_' + ((x && x.error) || 'fail')); return; }
+      msg.style.color = 'var(--g)'; msg.textContent = vt('hOk'); setTimeout(mine, 1500);
     };
   }
   function place(i, who, num, self){

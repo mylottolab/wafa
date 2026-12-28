@@ -398,6 +398,99 @@ async function watchQA(callId: string, maxSec: number) {
   await finish();
 }
 
+// 🎧 2026-12-28 고객센터 대기 대신하기 (wafa/sql/44_weve_hold.sql)
+async function holdMaxSec() {
+  const { data } = await admin.from('weve_conf').select('v').eq('k', 'hold_max_min').maybeSingle();
+  return Math.max(5, Math.min(40, Number(data?.v || 20))) * 60;
+}
+// 「2,1,0」 → 안내가 나올 때까지 6초 기다리고, 번호마다 3초 간격 (W = 1초)
+const holdDigits = (d: string) => d ? 'WWWWWW' + d.replace(/[^0-9*#]/g, '').split('').join('WWW') : '';
+function instructionsHold(o: { name: string; center: string }) {
+  const who = o.name || '고객';
+  return [
+    `You are Weve, an AI phone secretary waiting on hold at "${o.center}" (a customer service center) for ${who}.`,
+    `Stay completely silent while you hear ringing, hold music or recorded announcements. Do not answer recordings. Only speak when the system tells you to.`,
+    `When the system says a live human agent is on the line, say exactly in Korean: "안녕하세요, 저는 ${who}님의 AI 비서 위브입니다. ${who}님을 바로 연결해 드릴게요. 잠시만 기다려 주세요." and then immediately call the transfer_to_owner tool.`,
+    `Never give personal information, passwords, card or account numbers. Do not try to handle the request yourself.`,
+  ].join('\n');
+}
+const HOLD_TOOLS = [{ type: 'function', name: 'transfer_to_owner', description: 'Transfer this call to the owner now that a live human agent has answered.', parameters: { type: 'object', properties: {} } }];
+async function holdJudge(lines: string[]): Promise<{ state: string; say?: string }> {
+  if (!KEY) return { state: 'wait' };
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0, response_format: { type: 'json_object' }, messages: [
+      { role: 'system', content: 'You hear the other side of a phone call to a Korean customer service center (speech-to-text, may be noisy). ' +
+        'Decide: "human" if a live human agent is now speaking to us (e.g. "네, 상담원 ○○○입니다, 무엇을 도와드릴까요"); ' +
+        '"say" if an automated voice menu asks the caller to SAY something to reach an agent (then give the shortest word, e.g. "상담원"); ' +
+        'otherwise "wait" (recordings, hold music, ads, "잠시만 기다려 주십시오", key-press menus). Return JSON {"state":"human|say|wait","say":"..."}' },
+      { role: 'user', content: lines.slice(-3).join('\n') }] }) }).catch(() => null);
+  const j = r && r.ok ? await r.json().catch(() => null) : null;
+  try { return JSON.parse(j?.choices?.[0]?.message?.content || '{}'); } catch { return { state: 'wait' }; }
+}
+async function watchHold(callId: string, rowId: string, sessionId: string, job: any, myName: string) {
+  const tr: { r: string; t: string }[] = []; const t0 = Date.now(); let done = false, human = false, referred = false, said = 0, judging = false;
+  const maxSec = (await holdMaxSec()) + 60;
+  const ws: any = new WS('wss://api.openai.com/v1/realtime?call_id=' + encodeURIComponent(callId), { headers: { Authorization: 'Bearer ' + KEY } });
+  const sys = (text: string) => { if (ws.readyState !== 1) return;
+    ws.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text }] } }));
+    ws.send(JSON.stringify({ type: 'response.create' })); };
+  const tick = setInterval(async () => {
+    if (!human) await Promise.resolve(admin.rpc('_interp_hold_half', { p_session: sessionId })).catch(() => {});   // 기다리는 동안 반값
+    const { data: left } = await admin.rpc('_interp_charge', { p_session: sessionId, p_close: false, p_reason: null });
+    if ((left ?? 0) <= 0 || (Date.now() - t0) / 1000 > maxSec) {
+      await admin.from('weve_sched').update({ hold_state: 'gave_up' }).eq('id', job.id).eq('hold_state', 'waiting');
+      await oa(callId + '/hangup').catch(() => {}); try { ws.close(); } catch { /* */ }
+    }
+  }, 20000);
+  const transfer = async () => {
+    if (referred) return; referred = true;
+    const to = String(job.hold_to || ''), e164 = 'tel:+82' + to.replace(/^0/, '');
+    const r = await oa(callId + '/refer', { target_uri: e164 }).catch(() => null);
+    console.log('[weve-phone] hold refer', job.id, r?.status);
+    if (!r || !r.ok) {
+      sys('Transfer failed. Say in Korean: "죄송합니다, 연결이 어려워 고객님께서 직접 다시 연락드리겠습니다. 감사합니다." and stop.');
+      await admin.from('weve_sched').update({ hold_state: 'gave_up' }).eq('id', job.id);
+      await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: job.owner, p_link: null, p_title: '🎧 상담원이 받았지만 연결하지 못했어요', p_preview: (job.to_name || pretty(job.to_number)) + ' · 직접 다시 걸어 주세요.' })).catch(() => {});
+    }
+  };
+  await new Promise<void>((resolve) => {
+    ws.on('message', async (raw: any) => {
+      try {
+        const e = JSON.parse(String(raw));
+        if (e.type === 'conversation.item.input_audio_transcription.completed' && e.transcript?.trim()) {
+          const t = e.transcript.trim().slice(0, 600); tr.push({ r: 'caller', t });
+          if (human || judging || t.length < 4) return;
+          judging = true;
+          const v = await holdJudge(tr.filter((x) => x.r === 'caller').map((x) => x.t)).finally(() => { judging = false; });
+          if (v.state === 'human' && !human) {
+            human = true;
+            await admin.from('weve_sched').update({ hold_state: 'human' }).eq('id', job.id);
+            await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: job.owner, p_link: null, p_title: '🎧 상담원이 받았어요 — 곧 전화가 가요', p_preview: (job.to_name || pretty(job.to_number)) + ' · 070으로 오는 전화를 받아 주세요.' })).catch(() => {});
+            sys('A live human agent is on the line now. Greet them and transfer as instructed.');
+          } else if (v.state === 'say' && v.say && said < 3) {
+            said++; sys(`An automated menu asks to say a word. Say only: "${String(v.say).slice(0, 20)}" — nothing else.`);
+          }
+        } else if ((e.type === 'response.output_audio_transcript.done' || e.type === 'response.audio_transcript.done') && e.transcript?.trim()) tr.push({ r: 'ai', t: e.transcript.trim().slice(0, 600) });
+        else if (e.type === 'response.function_call_arguments.done' && e.name === 'transfer_to_owner') {
+          ws.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: e.call_id, output: '{"ok":true}' } }));
+          await transfer();
+        } else if (e.type === 'error') console.error('[weve-phone] hold rt error', JSON.stringify(e.error || {}).slice(0, 200));
+      } catch { /* */ }
+    });
+    ws.on('close', () => resolve()); ws.on('error', () => resolve());
+  });
+  if (done) return; done = true; clearInterval(tick);
+  await Promise.resolve(admin.rpc('_interp_charge', { p_session: sessionId, p_close: true, p_reason: 'hold_end' })).catch(() => {});
+  const { data: jj } = await admin.from('weve_sched').select('hold_state, status').eq('id', job.id).maybeSingle();
+  const st = jj?.hold_state || 'gave_up';
+  const note = st === 'transferred' ? '상담원과 연결해 드렸어요' : st === 'human' ? '상담원이 받았지만 연결 중에 끊겼어요' : '정한 시간 안에 상담원이 받지 않았어요';
+  await admin.from('sec_calls').update({ ended_at: new Date().toISOString(), end_reason: st, transcript: tr, summary: note }).eq('id', rowId);
+  if (['dialing', 'bridging', 'talking'].includes(String(jj?.status))) {
+    await admin.from('weve_sched').update({ status: st === 'transferred' ? 'done' : 'fail', note, done_at: new Date().toISOString() }).eq('id', job.id);
+    if (st !== 'transferred') await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: job.owner, p_link: null, p_title: '🎧 고객센터 대기 · ' + (job.to_name || pretty(job.to_number)), p_preview: note })).catch(() => {});
+  }
+}
+
 async function sharedLines(): Promise<string[]> {
   const { data } = await admin.from('weve_conf').select('v').eq('k', 'shared_line').maybeSingle();
   return String(data?.v || '').replace(/\s/g, '').split(',').filter((x) => /^070\d{8}$/.test(x));
@@ -435,7 +528,7 @@ async function dial(jobId: string) {
   const r = await fetch('https://api.koreaaitel.com/v1/accounts/' + KAT_ACC + '/calls', {
     method: 'POST', headers: { Authorization: 'Bearer ' + KAT_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ To: j.to_number, From: j.line_number, Url: FN_URL + q + '&kat=vml', Method: 'POST', Timeout: 30,
-      StatusCallback: FN_URL + q + '&kat=status', StatusCallbackEvent: 'initiated ringing answered completed', MachineDetection: 'Enable', Record: false }) });
+      StatusCallback: FN_URL + q + '&kat=status', StatusCallbackEvent: 'initiated ringing answered completed', MachineDetection: j.hold_to ? 'Disable' : 'Enable', Record: false }) });
   const jr = await r.json().catch(() => ({}));
   if (!r.ok || !jr?.callId) {
     console.error('[weve-phone] kat dial', r.status, JSON.stringify(jr).slice(0, 300));
@@ -525,7 +618,18 @@ async function katCallback(req: Request, url: URL) {
     // 상대가 받음 → 오픈AI로 연결 (위브가 용건을 말함)
     if (!['dialing', 'bridging'].includes(j.status)) return xml('<Response><Hangup/></Response>');
     await admin.from('weve_sched').update({ status: 'bridging', bridged_at: new Date().toISOString(), kat_call_id: j.kat_call_id || f('CallId') || null }).eq('id', j.id);
+    if (j.hold_to) {   // 🎧 고객센터: 번호를 누르고 → 위브가 기다리다 상담원이 받으면 REFER → kat=refer 로 내 휴대폰 연결
+      const ref = (FN_URL + '?job=' + j.id + '&t=' + j.tok + '&kat=refer').replace(/&/g, '&amp;');
+      const dg = holdDigits(String(j.hold_digits || ''));
+      return xml('<Response>' + (dg ? '<Play digits="' + dg + '"/>' : '') + '<Dial timeLimit="' + ((await holdMaxSec()) + 120) + '" timeout="20" referUrl="' + ref + '"><Sip>sip:' + PROJ + '@sip.api.openai.com;transport=tls</Sip></Dial></Response>');
+    }
     return xml('<Response><Dial timeLimit="200" timeout="20"><Sip>sip:' + PROJ + '@sip.api.openai.com;transport=tls</Sip></Dial></Response>');
+  }
+  if (kind === 'refer') {   // 🎧 상담원이 받음 → 고객센터 쪽 통화를 내 휴대폰으로 (최대 30분)
+    if (!j.hold_to) return xml('<Response><Hangup/></Response>');
+    await admin.from('weve_sched').update({ hold_state: 'transferred' }).eq('id', j.id);
+    console.log('[weve-phone] hold transfer', j.id, f('ReferTransferTarget') ? 'target' : '');
+    return xml('<Response><Dial timeout="40" timeLimit="1800" callerId="' + j.line_number + '"><Number>' + j.hold_to + '</Number></Dial></Response>');
   }
   // 상태 알림
   const cs = f('CallStatus'), by = f('AnsweredBy');
@@ -597,6 +701,20 @@ async function acceptOutbound(callId: string, job: any, hs: any[]) {
     link_id: null, session_id: open.session_id, app: 'phone', lang: 'ko', direction: 'out', job_id: job.id,
     purge_at: new Date(Date.now() + (st?.keep_days || 30) * 86400e3).toISOString() }).select('id').single();
   if (ce) throw new Error('call ' + ce.message);
+  if (job.hold_to) {
+    const rh = await oa(callId + '/accept', { type: 'realtime', model: MODEL, instructions: instructionsHold({ name: st?.my_name || '', center: job.to_name || pretty(job.to_number) }),
+      tools: HOLD_TOOLS, tool_choice: 'auto',
+      audio: { input: { transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'server_vad', silence_duration_ms: 700, create_response: false } },
+               output: { voice: st?.voice || 'marin' } } });
+    if (!rh.ok) {
+      await Promise.resolve(admin.rpc('_interp_charge', { p_session: open.session_id, p_close: true, p_reason: 'accept_fail' })).catch(() => {});
+      await failJob(job.id, '위브 연결에 실패했어요'); console.error('[weve-phone] accept hold', rh.status, (await rh.text().catch(() => '')).slice(0, 200)); return ok();
+    }
+    await admin.from('weve_sched').update({ status: 'talking' }).eq('id', job.id);
+    // @ts-ignore EdgeRuntime 은 Supabase 서버에 있음
+    EdgeRuntime.waitUntil(watchHold(callId, row.id, open.session_id, job, st?.my_name || '').catch((e) => console.error('[weve-phone] hold watch', (e as Error).message)));
+    return ok();
+  }
   const r = await oa(callId + '/accept', {
     type: 'realtime', model: MODEL,
     instructions: instructionsOut({ name: st?.my_name || '', topic: String(job.topic || ''), toName: job.to_name || '', allow: job.allow_info || '', ulang: job.ulang || 'ko' }),
