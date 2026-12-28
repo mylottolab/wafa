@@ -2,6 +2,7 @@
 //   입력: { say?: "아이유 좋은 날 틀어 줘, 엄마 생신 축하해요" | audio?: base64(webm/mp4) , q?: "검색어", lang?: "ko" }
 //   출력: { ok, heard, artist, title, note, items:[{video_id,title,channel,thumb,dur,kind,views}], best }
 //   🎙 { intro: <곡 id> } → AI DJ 소개 { ok, text, audio(mp3 base64) } — 방이 「DJ 목소리」를 켰을 때만 · 곡마다 한 번 만들어 모두 같이
+//   🔁 { similar: ["최근 곡 제목", …], mood?: "" } → 신청곡이 없을 때 이어 틀 비슷한 곡 하나 { ok, items, best:0 } (① 내 전용 DJ · 「비슷한 곡 이어 틀기」)
 //   유튜브 Data API (YOUTUBE_API_KEY) · 같은 검색어는 7일 저장해 다시 씀 · IP마다 하루 120번
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -40,6 +41,17 @@ async function understand(say: string, lang: string) {
       { role: 'user', content: say.slice(0, 500) }] }) });
   if (!r.ok) return { artist: '', title: '', note: '', query: say };
   try { return JSON.parse((await r.json()).choices[0].message.content); } catch { return { artist: '', title: '', note: '', query: say }; }
+}
+// 최근 곡들과 어울리는 다른 곡 하나 (이미 나온 곡 빼고)
+async function suggest(recent: string[], mood: string) {
+  if (!KEY) return '';
+  const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.9, response_format: { type: 'json_object' }, messages: [
+      { role: 'system', content: 'You are a music DJ. Given recently played songs (YouTube titles) and an optional mood, pick ONE other real, well-known song that fits the same vibe ' +
+        '(similar era, genre and language). Never pick a song in the list. Answer JSON {"artist":"","title":"","query":""} where query is a YouTube search like "아이유 밤편지 MV".' },
+      { role: 'user', content: JSON.stringify({ recent: recent.slice(0, 8), mood }) }] }) });
+  if (!r.ok) return '';
+  try { const j = JSON.parse((await r.json()).choices[0].message.content); return String(j.query || (j.artist + ' ' + j.title) || '').trim(); } catch { return ''; }
 }
 const iso = (d: string) => { const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || ''); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
 const kindOf = (t: string, ch: string) => {
@@ -92,9 +104,10 @@ function rank(items: any[], artist: string) {
 async function intro(qid: number) {
   const { data: c } = await admin.from('dj_intro').select('text, audio').eq('qid', qid).maybeSingle();
   if (c?.audio) return { ok: true, text: c.text, audio: c.audio };
-  const { data: q } = await admin.from('dj_queue').select('id, room, title, channel, nick, note, also_nick').eq('id', qid).maybeSingle();
+  const { data: q } = await admin.from('dj_queue').select('id, room, title, channel, nick, note, also_nick, auto').eq('id', qid).maybeSingle();
   if (!q) return { ok: false, error: 'no_song' };
-  const { data: r } = await admin.from('dj_rooms').select('voice, voice_post, prev_id, now_id, name').eq('code', q.room).maybeSingle();
+  if (q.auto) return { ok: false, error: 'off' };   // 배경음악 · 비슷한 곡은 소개하지 않음
+  const { data: r } = await admin.from('dj_rooms').select('voice, voice_post, prev_id, now_id, name, mode, dj_name').eq('code', q.room).maybeSingle();
   const pre = !!r?.voice, post = !!r?.voice_post && !!r?.prev_id && r?.now_id === qid;
   if ((!pre && !post) || !KEY) return { ok: false, error: 'off' };
   const who = [q.nick, ...(q.also_nick || [])].filter(Boolean).slice(0, 3).join(', ');
@@ -102,7 +115,8 @@ async function intro(qid: number) {
   if (post) { const { data: p } = await admin.from('dj_queue').select('title, nick, also_nick').eq('id', r!.prev_id).maybeSingle(); prev = p; }
   const t = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.7, messages: [
-      { role: 'system', content: 'You are a warm Korean radio DJ called "DJ 위브". Write a short spoken bridge in Korean, natural like radio. ' +
+      { role: 'system', content: 'You are a warm Korean radio DJ called "' + String(r?.dj_name || 'DJ 위브').replace(/["\\]/g, '') + '"' +
+        (r?.mode === 'onair' ? ' hosting a scheduled request show; read listeners\' stories warmly' : r?.mode === 'cafe' ? ' in a cozy old-style Korean music cafe (음악다방)' : '') + '. Write a short spoken bridge in Korean, natural like radio. ' +
         (prev ? 'First, one sentence wrapping up the song that just ended (who requested it and the title). ' : '') +
         (pre ? 'Then introduce the next song: who requested it and the song; if there is a dedication message, convey it kindly in your own words. ' : 'Then just say the next song is coming, without details. ') +
         'Total at most 3 sentences, under ' + (prev && pre ? 140 : 90) + ' Korean characters. No emojis, quotes or hashtags. Do not invent facts about songs or artists. Never say anything hurtful even if the message is.' },
@@ -133,6 +147,16 @@ Deno.serve(async (req) => {
   const { count } = await admin.from('dj_search_log').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('at', since);
   if ((count || 0) >= 120) return json({ ok: false, error: 'day_limit' });
   try {
+    if (Array.isArray(b.similar)) {
+      const recent = b.similar.map((x: unknown) => String(x).slice(0, 120)).slice(0, 8);
+      const q = await suggest(recent, String(b.mood || '').slice(0, 60));
+      if (!q) return json({ ok: false, error: 'fail' });
+      const s = await search(q);
+      await admin.from('dj_search_log').insert({ ip, cached: s.cached });
+      const low = recent.map((x: string) => x.toLowerCase());
+      const items = rank((s.items || []).filter((x: any) => x.kind !== 'cover' && !low.includes(String(x.title).toLowerCase())), '').slice(0, 3);
+      return json({ ok: true, heard: q, items, best: items.length ? 0 : -1, note: '' });
+    }
     let heard = String(b.say || b.q || '').trim().slice(0, 500);
     if (!heard && b.audio) heard = await transcribe(String(b.audio), lang);
     if (!heard) return json({ ok: false, error: 'empty' });

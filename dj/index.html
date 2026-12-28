@@ -15,7 +15,9 @@
      · 서버: wafa/sql/45_dj.sql (방 · 신청곡 줄 · 함께 신청 합치기 · 번갈아 틀기 · 건너뛰기 투표 · 플레이리스트)
      · 찾기 · AI DJ 멘트: functions/dj-search (유튜브 Data API · 말 알아듣기 · 곡 앞뒤 멘트)
      · 재생은 유튜브 공식 플레이어를 화면에 보이게만(소리만 뽑기 · 화면 끄고 재생 · 내려받기 없음)
-     · 손님은 로그인 없이 닉네임만 · 플레이리스트 저장은 로그인한 분 -->
+     · 손님은 로그인 없이 닉네임만 · 플레이리스트 저장은 로그인한 분
+     · 12-29 네 종류: ① 내 전용 DJ · ② 신청곡 방송(편성 · 신청함) · ③ 가족 · 소모임(암호 · 허락) · ④ 음악다방(골목 · 방명록 · 배경음악)
+     · 다른 앱에서 만들기: /dj/?new=group&name=…&src=dantok:… (new = me · group · cafe · onair) -->
 <script src="../alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="../alias_common.js?v=20261228d"></script>
@@ -46,15 +48,29 @@ html,body{ margin:0 } body{ background:var(--bg); color:var(--ink); font-family:
 .song img{ width:96px; height:54px; object-fit:cover; border-radius:8px; flex:none; background:#222 } .song .t{ flex:1; min-width:0 } .song .t b{ display:block; font-size:15px; line-height:1.35; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
 .song .t span{ color:var(--sub); font-size:13px } .song .acts{ display:flex; flex-direction:column; gap:4px; flex:none }
 .tag{ display:inline-block; font-size:11.5px; font-weight:800; border-radius:6px; padding:1px 6px; background:var(--pl); color:var(--pd); margin-right:4px }
-.tabs{ display:flex; gap:6px } .tabs button{ flex:1 } .tabs .on{ background:var(--p); color:#fff }
+.tabs{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none } .tabs::-webkit-scrollbar{ display:none } .tabs button{ flex:1 0 auto; white-space:nowrap; padding:6px 10px } .tabs .on{ background:var(--p); color:#fff }
 .toast{ position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#1E1430; color:#fff; padding:10px 16px; border-radius:12px; font-weight:700; z-index:50; max-width:90vw; text-align:center }
 .sw{ display:flex; gap:8px; align-items:center; font-weight:700 } .sw input{ width:20px; height:20px }
 h2{ margin:0; font-size:17px } .muted{ color:var(--sub) }
-.modal{ position:fixed; inset:0; background:rgba(10,5,20,.55); display:flex; align-items:flex-end; justify-content:center; z-index:40 } .modal .card{ width:min(560px,100%); border-radius:20px 20px 0 0; padding-bottom:calc(16px + env(safe-area-inset-bottom)) }
+.modal{ position:fixed; inset:0; background:rgba(10,5,20,.55); display:flex; align-items:flex-end; justify-content:center; z-index:40 } .modal .card{ width:min(560px,100%); max-height:92vh; overflow:auto; border-radius:20px 20px 0 0; padding-bottom:calc(16px + env(safe-area-inset-bottom)) }
+/* 🎵 12-29 네 종류 */
+.types{ display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.tcard{ border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:18px; padding:14px 12px; text-align:left; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:4px; min-height:118px }
+.tcard .e{ font-size:30px } .tcard b{ font-size:16.5px } .tcard span{ color:var(--sub); font-size:13px; line-height:1.45 }
+.badge{ display:inline-block; font-size:12px; font-weight:800; border-radius:999px; padding:2px 8px; background:var(--pl); color:var(--pd); vertical-align:middle }
+.badge.live{ background:var(--bad); color:#fff } .badge.live::before{ content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#fff; margin-right:5px; animation:pulse 1s infinite }
+.poster{ background:linear-gradient(160deg,#1E1035,#4C1D95 60%,#9D174D); color:#fff; border:none } .poster h1{ margin:0; font-size:24px } .poster p{ margin:0; line-height:1.6; opacity:.95; white-space:pre-wrap }
+.count{ font-size:30px; font-weight:900; letter-spacing:1px; font-variant-numeric:tabular-nums }
+.memo{ display:flex; gap:8px; align-items:flex-start; border-bottom:1px solid var(--line); padding:8px 0 } .memo:last-child{ border-bottom:none } .memo .t{ flex:1; min-width:0; line-height:1.5 } .memo .t i{ color:var(--sub); font-style:normal; font-size:12.5px }
+.lnk{ background:none; border:none; color:var(--sub); font:inherit; font-size:13px; cursor:pointer; padding:4px; text-decoration:underline }
+.seg{ display:flex; flex-direction:column; gap:6px } .seg label{ display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:10px; font-weight:700 } .seg input{ width:18px; height:18px }
+.fl{ display:flex; flex-direction:column; gap:4px; font-weight:700; font-size:14px }
+.list .song{ cursor:pointer }
+:root[data-theme="dark"]{ --bg:#120B1E; --card:#1C1330; --ink:#F1EBFF; --sub:#B7A9D6; --line:#33264D; --p:#A78BFA; --pd:#DDD6FE; --pl:#2A1D45; --pk:#F472B6; --ok:#4ADE80; --bad:#FCA5A5; color-scheme:dark }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
-<script src="dj.js?v=20261228a"></script>
+<script src="dj.js?v=20261229a"></script>
 </body>
 </html>
