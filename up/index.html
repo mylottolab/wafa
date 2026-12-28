@@ -21,7 +21,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="../alias_common.js?v=20261227c"></script>
 <script src="countries.js?v=20261225a"></script>
-<script src="i18n.js?v=20261228a"></script>
+<script src="i18n.js?v=20261229a"></script>
 <script src="voice.js?v=20261228c"></script>
 <style>
 :root{ --bg:#F3F7EF; --card:#FFFFFF; --ink:#16231A; --sub:#566458; --line:#DCE6D6; --g:#15803D; --gd:#14532D; --gl:#DCFCE7; --o:#C2410C; --ol:#FFEDD5; --b:#1D4ED8; --bl:#DBEAFE; color-scheme:light }
@@ -55,6 +55,7 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
 .row{ display:flex; gap:8px; align-items:center } .row > *{ flex:1; min-width:0 }
 .msg{ color:var(--o); font-weight:700; min-height:1.2em }
 .hero{ font-size:72px; text-align:center; line-height:1 }
+.djs{ display:flex; align-items:center; gap:12px; margin:10px 0 0; padding:12px 14px; border-radius:16px; text-decoration:none; color:#fff; background:linear-gradient(135deg,#4C1D95,#7C3AED 60%,#DB2777) } .djs .i{ font-size:28px } .djs .tx{ flex:1; min-width:0 } .djs b{ display:block; font-size:17px } .djs small{ display:block; opacity:.9; font-size:13px; line-height:1.4 }
 </style>
 </head>
 <body>
@@ -137,6 +138,7 @@ select.t,input.t{ font:inherit; font-size:16px; padding:10px 12px; border-radius
     var n = mainNum();
     A.innerHTML = '<div class="bar"><b>🌱 ' + esc(t('app')) + '</b><span class="num">' + (n ? flag(S.upr.iso) + ' ✱' + esc(S.upr.dial) + '<br><b style="color:var(--ink);font-size:16px">' + fmt(n) + '</b>' : '') + '</span></div>' +
       '<nav class="dial">' + KEYS.map(function(k){ return '<a class="key' + (k[4] || '') + '" href="' + k[3] + '"><span class="d">' + k[0] + '</span><span class="i" aria-hidden="true">' + k[1] + '</span><span class="l">' + esc(t(k[2])) + '</span>' + (t2(k[2]) ? '<span class="l2" lang="' + lang2() + '">' + esc(t2(k[2])) + '</span>' : '') + '</a>'; }).join('') + '</nav>' +
+      '<a class="djs" href="../dj/?src=upr"><span class="i" aria-hidden="true">🎧</span><span class="tx"><b>' + esc(t('djT')) + '</b><small>' + esc(t('djD')) + '</small></span><span aria-hidden="true">›</span></a>' +   // 🎵 2026-12-29 DJ 위브
       '<p class="eco">' + esc(t('eco')) + '</p><div class="foot">' + langPicker() + '</div>';
     wireLang();
   }

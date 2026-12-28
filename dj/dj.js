@@ -103,6 +103,12 @@
   var nick = LS.get('dj_nick') || '';
   var P = new URLSearchParams(location.search);
   var code = (P.get('r') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
+  // 다른 앱(단톡 등)에서 만든 방: 방장 열쇠가 #g=… 로 옴 → 이 방에서는 그 열쇠로 (주소에서는 지움)
+  (function () {
+    var m = /[#&]g=([A-Za-z0-9_-]{12,64})/.exec(location.hash || '');
+    if (code && m) { LS.set('dj_g_' + code, m[1]); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    var k = code && LS.get('dj_g_' + code); if (k && /^[A-Za-z0-9_-]{12,64}$/.test(k)) guest = k;
+  })();
   var sb = window.AL && AL.sb;
   var S = { room: null, queue: [], memos: [], members: [], owner: false, joined: false, off: 0, listeners: 1, solo: false, voiceOn: LS.get('dj_voice') !== '0',
             started: false, player: null, ytReady: false, loaded: null, introFor: null, tab: null, live: false, autoFor: null, built: false };
