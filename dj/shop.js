@@ -98,7 +98,7 @@
     if (S.busy) return;
     if (CAN === 'app') {
       var uid = S.sess.user.id; S.busy = true; btn.disabled = true;
-      try { window.AliasNative.storeBuy(sku, uid); } catch (e) { S.busy = false; btn.disabled = false; toast(L('결제 창을 열지 못했어요.', 'Could not open payment.')); }
+      try { var n = window.AliasNative; if (typeof n.storeBuyFor === 'function') n.storeBuyFor(sku, uid); else n.storeBuy(sku); } catch (e) { S.busy = false; btn.disabled = false; toast(L('결제 창을 열지 못했어요.', 'Could not open payment.')); }
       setTimeout(function () { S.busy = false; if (btn) btn.disabled = false; }, 20000);
       return;
     }
@@ -196,5 +196,7 @@
   }
 
   if (!sb) { $('app').textContent = 'alias_common.js'; return; }
+  if (/DJWeve|WeveRadio/.test(navigator.userAgent) && window.AL) AL.registerPush = async function () { return false; };   // 이 앱은 알림을 쓰지 않음
   load();
+  if (CAN === 'app') { var n0 = window.AliasNative; try { if (n0.storeFlush) n0.storeFlush(); if (n0.storeRecover) n0.storeRecover(); } catch (e) {} }   // 못 끝낸 영수증 다시 받기
 })();

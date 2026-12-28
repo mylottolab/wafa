@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       const a = await appleTx(purchaseToken.slice(6), BUNDLE);
       if (!a.ok) return json({ ok: false, error: a.error }, a.status);
       const tx = a.tx;
-      if (tx.productId !== productId) return json({ ok: false, error: '상품 번호가 다릅니다' }, 400);
+      if (String(tx.productId).replace(/_nr\d*$/, '') !== productId) return json({ ok: false, error: '상품 번호가 다릅니다' }, 400);   // 애플 이용권은 _nr 이 붙을 수 있음
       if (String(tx.appAccountToken || '').toLowerCase() !== userId.toLowerCase()) return json({ ok: false, error: '다른 계정으로 산 결제입니다' }, 403);
       if (tx.revocationDate) return json({ ok: false, consume: true, canceled: true, error: '취소되었거나 환불된 결제입니다' });
       txKey = 'apple:' + tx.transactionId;

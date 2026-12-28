@@ -119,6 +119,13 @@
     var k = code && LS.get('dj_g_' + code); if (k && /^[A-Za-z0-9_-]{12,64}$/.test(k)) guest = k;
   })();
   var sb = window.AL && AL.sb;
+  if (/DJWeve|WeveRadio/.test(navigator.userAgent) && window.AL) AL.registerPush = async function () { return false; };   // DJ 앱은 알림을 쓰지 않음
+  // 노래가 나오는 동안 화면이 꺼지지 않게 (유튜브는 화면이 꺼지면 멈춤) — 앱이면 앱 창구, 브라우저면 Wake Lock
+  var WK = null;
+  function keepAwake(on) {
+    try { if (window.AliasNative && typeof AliasNative.keepAwake === 'function') { AliasNative.keepAwake(!!on); return; } } catch (e) {}
+    try { if (on && navigator.wakeLock && !WK) navigator.wakeLock.request('screen').then(function (w) { WK = w; w.addEventListener('release', function () { WK = null; }); }, function () {}); else if (!on && WK) { WK.release(); WK = null; } } catch (e) {}
+  }
   var S = { room: null, queue: [], memos: [], members: [], owner: false, joined: false, off: 0, listeners: 1, solo: false, voiceOn: LS.get('dj_voice') !== '0',
             started: false, player: null, ytReady: false, loaded: null, introFor: null, tab: null, live: false, autoFor: null, built: false };
   // 이 화면에서 이용권을 살 수 있나 (DJ · 라디오 앱 또는 인터넷) — 다른 앱 안에서는 사는 곳을 안내하지 않음(스토어 규칙)
@@ -310,7 +317,7 @@
       (isOwner() ? '<div class="card" id="setC"></div>' : '') +
       '<p class="note">' + esc(t('rules')) + (m === 'cafe' || m === 'onair' ? ' <button class="lnk" id="rpRoom">' + esc(t('reportRoom')) + '</button>' : '') + '</p>';
     if ($('shr')) $('shr').onclick = share;
-    if ($('tap')) $('tap').onclick = function () { S.started = true; $('tap').hidden = true; S.loaded = null; sync(true); };
+    if ($('tap')) $('tap').onclick = function () { S.started = true; $('tap').hidden = true; S.loaded = null; keepAwake(true); sync(true); };
     if ($('fd')) { $('fd').onclick = function () { find({ say: $('rq').value }); }; $('rq').onkeydown = function (e) { if (e.key === 'Enter') find({ say: $('rq').value }); }; $('mic').onclick = mic; }
     if ($('vOn')) $('vOn').onchange = function () { S.voiceOn = this.checked; LS.set('dj_voice', this.checked ? '1' : '0'); if (!this.checked && S.audio) { S.audio.pause(); hideSay(); } };
     if ($('rpRoom')) $('rpRoom').onclick = function () { ask(t('reportRoom') + '?', async function () { await rpc('dj_report', { p_code: code, p_guest: guest, p_kind: 'room', p_target: null }); toast(t('reported')); }); };
@@ -544,7 +551,7 @@
         toast(d.already ? t('already') : d.merged ? t('merged') : d.pend ? t('addedAir') : t('added'), d.pend ? 3500 : 2600);
         if ($('res')) $('res').innerHTML = ''; if ($('rq')) $('rq').value = '';
         if (d.pend) S.tab = 'mine';
-        if (mode() === 'me' && !S.started && $('tap')) { S.started = true; $('tap').hidden = true; S.loaded = null; }   // 내 전용: 「틀기」가 곧 시작
+        if (mode() === 'me' && !S.started && $('tap')) { S.started = true; $('tap').hidden = true; S.loaded = null; keepAwake(true); }   // 내 전용: 「틀기」가 곧 시작
       }
       refresh(); return d;
     };
@@ -671,7 +678,7 @@
     ch.on('presence', { event: 'sync' }, function () { S.listeners = Math.max(1, Object.keys(ch.presenceState()).length); drawHead(); });
     ch.subscribe(function (s) { S.live = s === 'SUBSCRIBED'; if (S.live) ch.track({ n: nick || '', at: Date.now() }); });
     (function poll() { setTimeout(async function () { if (!document.hidden) await state(); poll(); }, S.live ? 20000 : 5000); })();
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); sync(true); } });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); sync(true); if (S.started) keepAwake(true); } });
   }
   async function share() {
     var r = S.room, url = location.origin + location.pathname + '?r=' + code;
