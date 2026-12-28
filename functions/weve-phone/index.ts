@@ -127,6 +127,7 @@ async function watch(callId: string, rowId: string, sessionId: string, owner: st
     const urgent = s.flags.includes('urgent');
     if (job) {
       await admin.from('weve_sched').update({ status: 'done', note: (s.summary || '통화를 마쳤어요').slice(0, 200), done_at: new Date().toISOString() }).eq('id', job.id);
+      await groupCheck(job.id).catch((e) => console.warn('[weve-phone] group', String(e).slice(0, 120)));
       await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: owner, p_link: null,
         p_title: '📤 위브가 건 전화 · ' + (job.to_name || pretty(callerNo)), p_preview: s.summary || '통화 기록을 확인해 주세요.' })).catch(() => {});
     } else {
@@ -187,8 +188,37 @@ const KAT_KEY = Deno.env.get('KAT_API_KEY') || '';
 const KAT_ACC = Deno.env.get('KAT_ACCOUNT_ID') || '';
 const PROJ = Deno.env.get('OPENAI_PROJECT_ID') || 'proj_KxYn8lzWKqihiDwhQmNNDdCb';
 const xml = (s: string) => new Response('<?xml version="1.0" encoding="UTF-8"?>' + s, { headers: { 'Content-Type': 'application/xml' } });
-const failJob = (id: string, note: string, status = 'fail') =>
-  admin.from('weve_sched').update({ status, note, done_at: new Date().toISOString() }).eq('id', id);
+const failJob = async (id: string, note: string, status = 'fail') => {
+  const r = await admin.from('weve_sched').update({ status, note, done_at: new Date().toISOString() }).eq('id', id);
+  await groupCheck(id).catch((e) => console.warn('[weve-phone] group', String(e).slice(0, 120)));
+  return r;
+};
+// 2026-12-28 「여러 곳 물어보기」: 묶음의 전화가 모두 끝나면 답을 한 장으로 비교해 주인에게 알림
+async function groupCheck(jobId: string) {
+  const { data: j } = await admin.from('weve_sched').select('grp, owner').eq('id', jobId).maybeSingle();
+  if (!j || !j.grp) return;
+  const { data: all } = await admin.from('weve_sched').select('to_name, to_number, status, note').eq('grp', j.grp).order('run_at');
+  if (!all || all.some((x: any) => ['wait', 'dialing', 'bridging', 'talking'].includes(x.status))) return;
+  const { data: g } = await admin.from('weve_tel_groups').update({ done_at: new Date().toISOString() }).eq('id', j.grp).is('done_at', null).select('*').maybeSingle();
+  if (!g) return;   // 이미 다른 쪽에서 정리함
+  const lines = all.map((x: any, i: number) => `${i + 1}. ${x.to_name || pretty(x.to_number)} — [${x.status}] ${x.note || ''}`).join('\n');
+  let summary = '';
+  if (KEY) {
+    const r = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, messages: [
+        { role: 'system', content: 'An AI secretary called several places for its owner with the same question: "' + String(g.topic || '').slice(0, 400) + '". ' +
+          'Below are the results of each call. Write a short comparison for the owner in ' + (LANG_NAME[g.ulang] || 'Korean') + ': one line per place with the key facts they gave (price, date, availability, conditions), ' +
+          'then one final line starting with "👉" that says which place best fits the request, only if the answers make it clear; otherwise say what is still unclear. ' +
+          'Use only what is written in the results. Do not invent prices or facts. Under 400 characters. Plain text, no markdown.' },
+        { role: 'user', content: lines }] }) }).catch(() => null);
+    const jr = r && r.ok ? await r.json().catch(() => null) : null;
+    summary = String(jr?.choices?.[0]?.message?.content || '').trim().slice(0, 600);
+  }
+  if (!summary) summary = lines.slice(0, 600);
+  await admin.from('weve_tel_groups').update({ summary }).eq('id', g.id);
+  await Promise.resolve(admin.rpc('_weve_push_owner', { p_owner: g.owner, p_link: null, p_title: '📊 여러 곳 물어본 결과', p_preview: summary.slice(0, 180) })).catch(() => {});
+}
 
 // [지금 걸기] · 1분 타이머: 때가 된 예약 하나를 「거는 중」으로 잡고 한국AI통신에 발신 요청
 async function sharedLines(): Promise<string[]> {

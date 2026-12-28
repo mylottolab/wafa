@@ -32,6 +32,26 @@
     e_fail: ['잘 알아듣지 못했어요. 다시 말씀해 주세요.', 'Sorry, I did not catch that. Please try again.'], e_mic: ['마이크를 쓸 수 없어요. 글로 적어 주세요.', 'The microphone is not available. Please type instead.'],
     e_empty: ['용건을 조금 더 자세히 적어 주세요.', 'Please describe the task in a bit more detail.'], e_too_long: ['조금 짧게 말씀해 주세요.', 'Please keep it shorter.'], e_login: ['다시 로그인해 주세요.', 'Please log in again.'],
     e_past: ['지난 시간이에요.', 'That time has passed.'], e_too_far: ['7일 안으로만 맡길 수 있어요.', 'Only within 7 days.'], e_too_many: ['기다리는 전화가 너무 많아요.', 'Too many calls are waiting.'],
+    tplT: ['자주 맡기는 일', 'Common tasks'], tplHint: ['○ 부분을 내용에 맞게 고쳐 주세요.', 'Please replace the ○ parts with your details.'],
+    t_book: ['📅 예약하기', '📅 Book'], t_change: ['🔄 시간 바꾸기', '🔄 Change time'], t_cancel: ['❌ 예약 취소', '❌ Cancel booking'], t_ask: ['❓ 물어보기', '❓ Ask a question'],
+    t_care: ['💗 안부 전화', '💗 Check-in call'], t_self: ['⏰ 나에게 알림', '⏰ Remind me'], t_multi: ['🔎 여러 곳 물어보기', '🔎 Ask several places'], t_ticket: ['🎫 예매 알림', '🎫 Ticket alert'],
+    p_book: ['○월 ○일 ○시에 ○명 예약되는지 여쭤보고, 되면 예약해 주세요. 예약자 이름은 ○○○입니다.', 'Ask if a table/slot for ○ people is available on ○ (date) at ○ (time), and book it if possible. The name is ○○○.'],
+    p_change: ['○월 ○일 ○시 ○○○ 이름의 예약을 ○시로 바꿀 수 있는지 여쭤보고, 되면 바꿔 주세요.', 'Ask if the booking for ○○○ on ○ at ○ can move to ○, and change it if possible.'],
+    p_cancel: ['○월 ○일 ○시 ○○○ 이름의 예약을 취소해 주세요.', 'Please cancel the booking for ○○○ on ○ at ○.'],
+    p_ask: ['오늘 몇 시까지 영업하는지, ○○이 있는지 여쭤봐 주세요.', 'Ask until what time they are open today and whether they have ○○.'],
+    p_care: ['안부를 여쭙고, 식사와 약은 드셨는지, 불편한 곳은 없는지 여쭤봐 주세요.', 'Say hello, ask whether they have eaten and taken their medicine, and whether anything feels wrong.'],
+    p_self: ['○○○ 일정을 잊지 않도록 알려 주세요.', 'Remind me about ○○○ so I do not forget.'],
+    p_multi: ['○○ 가격과 가장 빠른 가능한 날짜를 여쭤봐 주세요.', 'Ask the price of ○○ and the earliest available date.'],
+    p_ticket: ['○○ 예매가 곧 열린다고 알려 주세요. 예매 앱을 열어 직접 예매하시라고 전해 주세요.', 'Tell me that ○○ tickets open soon and that I should open the ticket app and book myself.'],
+    me: ['나', 'Me'], myNum: ['내 휴대폰 번호', 'My mobile number'],
+    cDaily: ['🔁 매일 이 시각에', '🔁 Every day at'], cWeekdays: ['🔁 평일(월~금) 이 시각에', '🔁 Weekdays (Mon–Fri) at'], cWeekly: ['🔁 고른 요일마다', '🔁 On chosen days'],
+    dows: ['월,화,수,목,금,토,일', 'Mon,Tue,Wed,Thu,Fri,Sat,Sun'], addPlace: ['＋ 한 곳 더 (최대 3곳)', '+ One more place (up to 3)'], place: ['곳', 'Place'],
+    okRep: ['맡겼어요! 정한 시각마다 위브가 걸어요. 아래 「반복 전화」에서 언제든 멈출 수 있어요.', 'Done! Weve will call at that time. You can stop it any time under "Repeating calls".'],
+    okMulti: ['맡겼어요! 위브가 차례로 걸고, 다 끝나면 비교해서 알려 드려요.', 'Done! Weve will call them one by one and send you a comparison.'],
+    repT: ['🔁 반복 전화', '🔁 Repeating calls'], repStop: ['멈추기', 'Stop'], grpT: ['📊 여러 곳 물어본 결과', '📊 Comparison results'], grpWait: ['아직 전화하는 중이에요…', 'Still calling…'],
+    tkT: ['🎫 예매 앱 바로가기', '🎫 Ticket apps'], tkNote: ['위브는 표를 대신 사지 않아요. 예매 열리는 시각에 「🎫 예매 알림」으로 전화해 드려요.', 'Weve does not buy tickets for you. Use "🎫 Ticket alert" and Weve will call you when booking opens.'],
+    e_fill: ['○ 부분을 내용에 맞게 고쳐 주세요.', 'Please replace the ○ parts first.'], e_bad_time: ['시각을 골라 주세요.', 'Please pick a time.'], e_bad_days: ['요일을 하나 이상 골라 주세요.', 'Please pick at least one day.'],
+    e_repeat_limit: ['반복 전화는 5개까지예요.', 'Up to 5 repeating calls.'], e_multi_n: ['여러 곳은 2~3곳이에요.', 'Please enter 2 or 3 places.'],
     tip: ['🌏 외국어로 말씀하셔도, 위브는 한국 상대에게 한국어로 전하고 결과는 고른 언어로 알려 드려요.', '🌏 Speak in your language — Weve talks to Korean businesses in Korean and reports back in yours.']
   };
   var C = null, TR = {};
@@ -58,6 +78,19 @@
   var esc = function(s){ return C.esc(s); };
   function fmtNum(n){ n = String(n || '').replace(/\D/g, ''); if (/^02/.test(n)) return n.replace(/^(02)(\d{3,4})(\d{4})$/, '$1-$2-$3'); return n.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3'); }
 
+  /* 2026-12-28 자주 맡기는 일 · 여러 곳 · 반복 · 예매 알림 (wafa/sql/42_weve_more.sql) */
+  var TPL = ['book', 'change', 'cancel', 'ask', 'care', 'self', 'multi', 'ticket'];
+  var TK = [['코레일톡', 'https://www.letskorail.com', 'Korail'], ['SRT', 'https://etk.srail.kr', 'SRT'], ['NOL 티켓(인터파크)', 'https://tickets.interpark.com', 'NOL Ticket (Interpark)'],
+            ['예스24 티켓', 'https://ticket.yes24.com', 'YES24 Ticket'], ['멜론티켓', 'https://ticket.melon.com', 'Melon Ticket'], ['티켓링크', 'https://www.ticketlink.co.kr', 'Ticketlink']];
+  function openTpl(k){
+    var txt = vt('p_' + k), d = { intent: 'ai_call', topic_ko: C.LANG === 'ko' ? txt : '', topic_user: txt, heard: '[' + k + ']' };
+    var opt = { tpl: k };
+    if (k === 'care') opt.when = 'daily';
+    if (k === 'self' || k === 'ticket') { d.who = vt('me'); opt.self = true; opt.when = k === 'ticket' ? 'at' : 'daily'; }
+    if (k === 'multi') opt.multi = true;
+    document.getElementById('vOut').innerHTML = '';
+    card(d, opt).then(function(){ var c = document.getElementById('aSayU'); if (c) { c.focus(); c.scrollIntoView({ block: 'center' }); } });
+  }
   async function render(ctx){
     C = ctx; await loadTr();
     C.page('🎙 ' + esc(C.t('k8')),
@@ -65,9 +98,16 @@
       '<button class="btn" type="button" id="vMic" style="min-height:88px;font-size:22px">' + esc(vt('tap')) + '</button>' +
       '<p class="note" id="vSt" aria-live="polite"></p>' +
       '<details><summary class="note" style="cursor:pointer">' + esc(vt('or')) + '</summary><div class="row" style="margin-top:8px"><input class="t" id="vTx" maxlength="400" style="flex:3"><button class="btn g" type="button" id="vSend" style="min-height:48px;flex:1">' + esc(vt('send')) + '</button></div></details>' +
+      '<p class="note" style="margin:6px 0 0;font-weight:800;color:var(--ink)">' + esc(vt('tplT')) + '</p><div id="vTpl" style="display:flex;flex-wrap:wrap;gap:6px">' +
+        TPL.map(function(k){ return '<button class="btn g" type="button" data-tpl="' + k + '" style="min-height:40px;font-size:14.5px;flex:1 1 auto;width:auto">' + esc(vt('t_' + k)) + '</button>'; }).join('') + '</div>' +
       '<div id="vOut"></div>' +
       '<p class="note">' + esc(vt('tip')) + '</p>' +
-      '<h2 style="font-size:18px;margin:8px 0 0">📤 ' + esc(vt('mine')) + '</h2><div id="vMine" class="note">…</div>');
+      '<div id="vGrp"></div>' +
+      '<h2 style="font-size:18px;margin:8px 0 0">📤 ' + esc(vt('mine')) + '</h2><div id="vMine" class="note">…</div>' +
+      '<h2 style="font-size:18px;margin:12px 0 0">' + esc(vt('repT')) + '</h2><div id="vRep" class="note">…</div>' +
+      '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">' + esc(vt('tkT')) + '</summary><p class="note">' + esc(vt('tkNote')) + '</p><div style="display:flex;flex-wrap:wrap;gap:6px">' +
+        TK.map(function(x){ return '<a class="btn g" style="min-height:40px;font-size:14px;width:auto;flex:1 1 40%" href="' + x[1] + '" target="_blank" rel="noopener">' + esc(C.LANG === 'ko' ? x[0] : x[2]) + '</a>'; }).join('') + '</div></details>');
+    document.querySelectorAll('[data-tpl]').forEach(function(b){ b.onclick = function(){ openTpl(b.dataset.tpl); }; });
     document.getElementById('vMic').onclick = mic;
     document.getElementById('vSend').onclick = function(){ var v = document.getElementById('vTx').value.trim(); if (v) ask({ text: v }); };
     mine();
@@ -131,16 +171,21 @@
       ? '<a class="btn" style="margin-top:8px" href="../wafa_dial.html?n=' + encodeURIComponent(String(hit.number).replace(/\D/g, '')) + '">' + esc(vt('callBtn')) + ' · ' + esc(hit.name || '') + ' ' + esc(fmtNum(hit.number)) + '</a>'
       : '<p class="msg" style="margin-top:8px">' + esc(vt('noContact')) + '</p>');
   }
-  async function card(d){
+  async function card(d, opt){
+    opt = opt || {};
     var out = document.getElementById('vOut'), me = {};
     try { var r = await AL.sb.rpc('weve_tel_ready'); me = (r && r.data) || {}; } catch (e) {}
     var whenV = d.when ? d.when : '';
     out.insertAdjacentHTML('beforeend',
       '<div class="card" style="margin-top:8px;border-color:var(--g)"><h2 style="font-size:19px">' + esc(vt('cTitle')) + '</h2>' +
-      '<label class="note">' + esc(vt('cWho')) + '<input class="t" id="aWho" maxlength="30" value="' + esc(d.who || '') + '" style="width:100%"></label>' +
-      '<label class="note">' + esc(vt('cNum')) + '<input class="t" id="aNum" inputmode="tel" maxlength="16" value="' + esc(fmtNum(d.number || '')) + '" style="width:100%;font-size:20px"></label>' +
-      '<label class="note">' + esc(vt('cWhen')) + '<select class="t" id="aWhenK" style="width:100%"><option value="now">' + esc(vt('cNow')) + '</option><option value="at"' + (whenV ? ' selected' : '') + '>' + esc(vt('cAt')) + '</option></select>' +
-        '<input class="t" id="aWhen" type="datetime-local" value="' + esc(whenV) + '" style="width:100%;margin-top:6px' + (whenV ? '' : ';display:none') + '"></label>' +
+      (opt.tpl ? '<p class="note" style="margin:0;color:var(--g);font-weight:800">✏️ ' + esc(vt('tplHint')) + '</p>' : '') +
+      '<div id="aPlaces">' + place(1, d.who, d.number, opt.self) + '</div>' +
+      (opt.multi ? '<button class="btn g" type="button" id="aAdd" style="min-height:38px;font-size:14px">' + esc(vt('addPlace')) + '</button>' : '') +
+      '<label class="note">' + esc(vt('cWhen')) + '<select class="t" id="aWhenK" style="width:100%"><option value="now">' + esc(vt('cNow')) + '</option><option value="at"' + (whenV || opt.when === 'at' ? ' selected' : '') + '>' + esc(vt('cAt')) + '</option>' +
+        (opt.multi ? '' : '<option value="daily"' + (opt.when === 'daily' ? ' selected' : '') + '>' + esc(vt('cDaily')) + '</option><option value="weekdays">' + esc(vt('cWeekdays')) + '</option><option value="weekly">' + esc(vt('cWeekly')) + '</option>') + '</select>' +
+        '<input class="t" id="aWhen" type="datetime-local" value="' + esc(whenV) + '" style="width:100%;margin-top:6px' + (whenV || opt.when === 'at' ? '' : ';display:none') + '">' +
+        '<input class="t" id="aHH" type="time" value="09:00" style="width:100%;margin-top:6px' + (opt.when === 'daily' ? '' : ';display:none') + '">' +
+        '<span id="aDows" style="display:none;flex-wrap:wrap;gap:6px;margin-top:6px">' + vt('dows').split(',').map(function(w, i){ return '<label style="display:inline-flex;gap:4px;align-items:center;color:var(--ink)"><input type="checkbox" data-dow="' + (i + 1) + '"' + (i < 5 ? ' checked' : '') + '>' + esc(w) + '</label>'; }).join('') + '</span></label>' +
       '<label class="note">' + esc(vt('cSay')) + '<textarea class="t" id="aSayU" rows="4" style="width:100%;font:inherit;font-size:16px;line-height:1.5">' + esc(C.LANG === 'ko' ? (d.topic_ko || '') : (d.topic_user || '')) + '</textarea></label>' +
       (C.LANG === 'ko' ? '' : '<p class="note" style="margin:0">🇰🇷 ' + esc(vt('cKo')) + ': <span id="aKo" style="color:var(--ink)">' + esc(d.topic_ko || '') + '</span> <button class="btn g" type="button" id="aRe" style="min-height:34px;font-size:13px;display:inline-flex">' + esc(vt('again')) + '</button></p>') +
       '<label class="note">' + esc(vt('cAllow')) + '<input class="t" id="aAllow" maxlength="300" value="' + esc(C.LANG === 'ko' ? (d.allow_ko || '') : (d.allow_user || '')) + '" style="width:100%"></label>' +
@@ -149,7 +194,13 @@
       '<div class="row"><button class="btn" type="button" id="aGo">✅ ' + esc(vt('cGo')) + '</button><button class="btn g" type="button" id="aNo">' + esc(vt('cCancel')) + '</button></div>' +
       '<p class="msg" id="aMsg" aria-live="polite"></p></div>');
     var ko = d.topic_ko || '', allowKo = d.allow_ko || '';
-    document.getElementById('aWhenK').onchange = function(){ document.getElementById('aWhen').style.display = this.value === 'at' ? '' : 'none'; };
+    document.getElementById('aWhenK').onchange = function(){ var v = this.value;
+      document.getElementById('aWhen').style.display = v === 'at' ? '' : 'none';
+      document.getElementById('aHH').style.display = /^(daily|weekdays|weekly)$/.test(v) ? '' : 'none';
+      document.getElementById('aDows').style.display = v === 'weekly' ? 'flex' : 'none'; };
+    var add = document.getElementById('aAdd');
+    if (add) add.onclick = function(){ var n = document.querySelectorAll('#aPlaces [data-place]').length; if (n < 3) document.getElementById('aPlaces').insertAdjacentHTML('beforeend', place(n + 1)); if (n + 1 >= 3) add.remove(); };
+    if (opt.multi) add.onclick();
     document.getElementById('aNo').onclick = function(){ document.getElementById('vOut').innerHTML = ''; };
     var re = document.getElementById('aRe');
     if (re) re.onclick = async function(){   /* 고친 말을 다시 한국어로 정리 */
@@ -162,22 +213,42 @@
       if (!document.getElementById('aAck').checked) { m.textContent = '☑ ' + vt('cAck'); return; }
       var say = document.getElementById('aSayU').value.trim();
       var topic = C.LANG === 'ko' ? say : (ko || say);
-      var at = null; if (document.getElementById('aWhenK').value === 'at' && document.getElementById('aWhen').value) at = new Date(document.getElementById('aWhen').value).toISOString();
+      var wk = document.getElementById('aWhenK').value;
+      var at = null; if (wk === 'at' && document.getElementById('aWhen').value) at = new Date(document.getElementById('aWhen').value).toISOString();
+      var allow = C.LANG === 'ko' ? document.getElementById('aAllow').value : (allowKo ? allowKo + ' (' + document.getElementById('aAllow').value + ')' : document.getElementById('aAllow').value);
+      var P = [].slice.call(document.querySelectorAll('#aPlaces [data-place]')).map(function(el){ return { name: el.querySelector('.pW').value, number: el.querySelector('.pN').value.replace(/\D/g, '') }; }).filter(function(p){ return p.number; });
+      if (/○/.test(topic)) { m.textContent = vt('e_fill'); return; }
       b.disabled = true;
-      var r; try { r = await AL.sb.rpc('weve_tel_add2', { p_to: document.getElementById('aNum').value, p_name: document.getElementById('aWho').value, p_topic: topic,
-        p_allow: C.LANG === 'ko' ? document.getElementById('aAllow').value : (allowKo ? allowKo + ' (' + document.getElementById('aAllow').value + ')' : document.getElementById('aAllow').value),
-        p_lang: C.LANG, p_myname: document.getElementById('aMe').value, p_req: d.heard, p_at: at }); } catch (e) { r = { error: e }; }   // 2026-12-28 rpc 에는 .catch 가 없어 단추가 멈췄음
+      var r, mode = /^(daily|weekdays|weekly)$/.test(wk) ? 'rep' : (P.length > 1 ? 'multi' : 'one');
+      try {
+        if (mode === 'rep') {
+          var days = wk === 'daily' ? [1,2,3,4,5,6,7] : wk === 'weekdays' ? [1,2,3,4,5] : [].slice.call(document.querySelectorAll('#aDows [data-dow]')).filter(function(c){ return c.checked; }).map(function(c){ return +c.dataset.dow; });
+          r = await AL.sb.rpc('weve_tel_repeat_add', { p_to: (P[0] || {}).number || '', p_name: (P[0] || {}).name || '', p_topic: topic, p_allow: allow, p_lang: C.LANG,
+            p_myname: document.getElementById('aMe').value, p_hhmm: document.getElementById('aHH').value, p_days: days });
+        } else if (mode === 'multi') {
+          r = await AL.sb.rpc('weve_tel_multi', { p_targets: P, p_topic: topic, p_allow: allow, p_lang: C.LANG, p_myname: document.getElementById('aMe').value, p_req: d.heard, p_at: at });
+        } else {
+          r = await AL.sb.rpc('weve_tel_add2', { p_to: (P[0] || {}).number || '', p_name: (P[0] || {}).name || '', p_topic: topic, p_allow: allow,
+            p_lang: C.LANG, p_myname: document.getElementById('aMe').value, p_req: d.heard, p_at: at });
+        }
+      } catch (e) { r = { error: e }; }   // rpc 에는 .catch 가 없음 → try 로
       var x = r && r.data;
       if (!x || !x.ok) { b.disabled = false; m.textContent = vt('e_' + ((x && x.error) || 'fail')) + ((r && r.error && r.error.message) ? ' (' + String(r.error.message).slice(0, 60) + ')' : ''); return; }
+      if (mode !== 'one') { m.style.color = 'var(--g)'; m.textContent = vt(mode === 'rep' ? 'okRep' : 'okMulti'); setTimeout(mine, 1500); return; }
       m.style.color = 'var(--g)'; m.textContent = x.now ? vt('okNow') : vt('okLater');
       setTimeout(mine, 1500);
     };
+  }
+  function place(i, who, num, self){
+    return '<div data-place="' + i + '" style="display:flex;flex-direction:column;gap:4px;' + (i > 1 ? 'border-top:1px dashed var(--line);padding-top:6px' : '') + '">' +
+      '<label class="note">' + esc(vt('cWho')) + (i > 1 || document.querySelector('#aAdd') ? ' · ' + esc(vt('place')) + ' ' + i : '') + '<input class="t pW"' + (i === 1 ? ' id="aWho"' : '') + ' maxlength="30" value="' + esc(who || '') + '" style="width:100%"></label>' +
+      '<label class="note">' + esc(self ? vt('myNum') : vt('cNum')) + '<input class="t pN"' + (i === 1 ? ' id="aNum"' : '') + ' inputmode="tel" maxlength="16" value="' + esc(fmtNum(num || '')) + '" style="width:100%;font-size:20px"></label></div>';
   }
   async function mine(){
     var el = document.getElementById('vMine'); if (!el) return;
     var r; try { r = await AL.sb.rpc('weve_tel_mine'); } catch (e) { r = null; }
     var L = (r && r.data) || [];
-    if (!L.length) { el.textContent = vt('none'); return; }
+    if (!L.length) { el.textContent = vt('none'); extras(); return; }
     el.innerHTML = L.slice(0, 15).map(function(j){
       var tm = new Date(j.at); var ts = (tm.getMonth() + 1) + '/' + tm.getDate() + ' ' + String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0');
       return '<div class="card" style="padding:12px;margin-top:8px;gap:4px"><div style="display:flex;justify-content:space-between;gap:8px;color:var(--ink)"><b>' + esc(j.name || fmtNum(j.to)) + '</b><span>' + esc(vt('s_' + j.status)) + '</span></div>' +
@@ -186,6 +257,26 @@
     }).join('');
     el.querySelectorAll('[data-cx]').forEach(function(b){ b.onclick = async function(){ try { await AL.sb.rpc('weve_tel_cancel', { p_id: b.dataset.cx }); } catch (e) {} mine(); }; });
     if (L.some(function(j){ return /^(wait|dialing|bridging|talking)$/.test(j.status); })) setTimeout(function(){ if (document.getElementById('vMine')) mine(); }, 10000);
+    extras();
+  }
+  async function extras(){
+    var g = null, rp = null;
+    try { g = await AL.sb.rpc('weve_tel_groups_mine'); } catch (e) {}
+    try { rp = await AL.sb.rpc('weve_tel_repeat_mine'); } catch (e) {}
+    var G = (g && g.data) || [], R = (rp && rp.data) || [], ge = document.getElementById('vGrp'), re = document.getElementById('vRep');
+    if (ge) ge.innerHTML = G.slice(0, 3).map(function(x){
+      return '<div class="card" style="padding:12px;margin-top:8px;gap:4px;border-color:var(--g)"><b style="color:var(--ink)">' + esc(vt('grpT')) + '</b><span class="note">' + esc(String(x.topic || '').slice(0, 80)) + '</span>' +
+        '<span style="color:var(--ink);white-space:pre-line">' + esc(x.summary || vt('grpWait')) + '</span></div>';
+    }).join('');
+    if (re) { if (!R.length) re.textContent = vt('none'); else {
+      var W = vt('dows').split(',');
+      re.innerHTML = R.map(function(x){ var dd = (x.days || []).length === 7 ? vt('cDaily').replace('🔁 ', '') : (x.days || []).map(function(n){ return W[n - 1]; }).join('·');
+        return '<div class="card" style="padding:12px;margin-top:8px;gap:4px"><div style="display:flex;justify-content:space-between;gap:8px;color:var(--ink)"><b>' + esc(x.name || fmtNum(x.to)) + '</b><span>' + esc(x.hhmm) + '</span></div>' +
+          '<span class="note">' + esc(dd) + ' · ' + esc(fmtNum(x.to)) + '</span><span style="color:var(--ink)">' + esc(String(x.topic || '').slice(0, 90)) + '</span>' +
+          '<button class="btn g" type="button" data-rs="' + x.id + '" style="min-height:38px;font-size:14px">' + esc(vt('repStop')) + '</button></div>';
+      }).join('');
+      re.querySelectorAll('[data-rs]').forEach(function(b){ b.onclick = async function(){ b.disabled = true; try { await AL.sb.rpc('weve_tel_repeat_stop', { p_id: +b.dataset.rs }); } catch (e) {} extras(); }; });
+    } }
   }
   window.UPR_VOICE = { render: render };
 })();
