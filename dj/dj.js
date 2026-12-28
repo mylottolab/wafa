@@ -82,7 +82,16 @@
     pickIn: ['✅ 채택', '✅ Pick'], noPick: ['다음에', 'Not now'], picked: ['채택했어요', 'Picked'], st_pend: ['접수됨', 'Received'], st_no: ['이번엔 못 틀어요', 'Not this time'], st_wait2: ['방송 순서에 들어감', 'In the run-down'],
     startNow: ['🔴 지금 방송 시작', '🔴 Go on air now'], endNow: ['방송 끝내기', 'End the show'], endQ: ['방송을 끝낼까요?', 'End the show?'],
     toAir: ['방송까지', 'Until on air'], closesAt: ['신청 마감 {t}', 'Requests close {t}'], ics: ['📅 내 달력에 넣기', '📅 Add to my calendar'],
-    back: ['‹ 처음으로', '‹ Home'], reportRoom: ['이 방 신고', 'Report this room'], yesBtn: ['네', 'Yes'], noBtn: ['아니요', 'No']
+    back: ['‹ 처음으로', '‹ Home'],
+    acctNo: ['방을 만드는 분은 로그인 · 이용권이 필요해요. 초대받아 들어오는 분은 무료예요.', 'Hosts need to sign in with a pass. Invited guests join free.'],
+    acct: ['🤖 AI {n}회 · {d}까지', '🤖 {n} AI · until {d}'], acctNone: ['이용권이 없어요', 'No pass'], shop: ['💳 이용권 · 🎙 내 목소리', '💳 Passes · 🎙 My voice'],
+    needPlan: ['방을 만들려면 이용권이 필요해요', 'You need a pass to create a room'], noBuyHere: ['이 앱에서는 이용권을 살 수 없어요.', 'Passes can’t be purchased in this app.'],
+    e_expired: ['방장 이용권이 끝나 이 방은 쉬고 있어요.', 'This room is paused — the host’s pass has ended.'], expiredMine: ['이용권이 끝나 방이 쉬고 있어요. 이용권을 사면 바로 다시 열려요.', 'Your pass ended. Buy a pass to reopen the room.'],
+    e_ai_empty: ['방장 AI 횟수가 다 떨어졌어요. 글로 적어 신청해 주세요.', 'The host is out of AI. Please type your request.'],
+    aiOutOwner: ['🤖 AI 횟수가 다 떨어져 DJ 멘트 · 말로 신청 · 비슷한 곡이 쉬고 있어요.', '🤖 Out of AI — DJ lines, voice requests and similar songs are paused.'], aiLeft: ['🤖 남은 AI {n}회', '🤖 {n} AI left'],
+    jT: ['🎙 내 목소리(징글) 넣기', '🎙 My voice jingles'], jWhen: ['언제 틀까요?', 'When to play'], j_off: ['끔', 'Off'], j_every: ['곡마다', 'Before every song'], j_n3: ['3곡마다', 'Every 3 songs'],
+    j_rand: ['가끔(무작위)', 'Now and then'], j_start: ['방(방송)을 시작할 때만', 'Only at the start'], jNone: ['아직 녹음한 목소리가 없어요.', 'No recordings yet.'], jMake: ['녹음 · 올리기', 'Record / upload'], jSave: ['징글 저장', 'Save jingles'],
+    login2: ['로그인', 'Sign in'], reportRoom: ['이 방 신고', 'Report this room'], yesBtn: ['네', 'Yes'], noBtn: ['아니요', 'No']
   };
   function t(k, v) { var x = T[k]; var s = Array.isArray(x) ? x[EN ? 1 : 0] : k; if (v) for (var n in v) s = s.split('{' + n + '}').join(v[n]); return s; }
   function mt(m, i) { var x = T['m_' + m]; return i === 0 ? x[0] : x[EN ? i + 2 : i]; }   // 종류: 0 그림 · 1 이름 · 2 설명
@@ -112,6 +121,14 @@
   var sb = window.AL && AL.sb;
   var S = { room: null, queue: [], memos: [], members: [], owner: false, joined: false, off: 0, listeners: 1, solo: false, voiceOn: LS.get('dj_voice') !== '0',
             started: false, player: null, ytReady: false, loaded: null, introFor: null, tab: null, live: false, autoFor: null, built: false };
+  // 이 화면에서 이용권을 살 수 있나 (DJ · 라디오 앱 또는 인터넷) — 다른 앱 안에서는 사는 곳을 안내하지 않음(스토어 규칙)
+  function shopOk() {
+    if (window.AliasNative && /DJWeve|WeveRadio/.test(navigator.userAgent)) return true;
+    if (window.AliasNative || window.KFNative || window.BurumApp) return false;
+    try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return false; } catch (e) { return false; }
+    if (window.webkit && window.webkit.messageHandlers && Object.keys(window.webkit.messageHandlers).length) return false;
+    return !/; wv\)/.test(navigator.userAgent);
+  }
   async function rpc(fn, args) { try { var r = await sb.rpc(fn, args || {}); return r && r.data; } catch (e) { return null; } }
 
   function rememberRoom(r) {
@@ -133,6 +150,7 @@
     $('app').innerHTML =
       '<div class="top"><div class="logo">🎵 DJ <span>위브</span></div><div class="sp"></div></div>' +
       '<div class="card hero"><h1>' + esc(t('tag')) + '</h1><p>' + esc(t('heroP')) + '</p></div>' +
+      '<div class="card" id="acct" style="flex-direction:row;align-items:center;flex-wrap:wrap"></div>' +
       '<div class="types">' + ['me', 'group', 'cafe', 'onair'].map(function (m) {
         return '<button class="tcard" data-new="' + m + '"><span class="e">' + mt(m, 0) + '</span><b>' + esc(mt(m, 1)) + '</b><span>' + esc(mt(m, 2)) + '</span></button>'; }).join('') + '</div>' +
       '<div class="card" id="shows" hidden><h2>' + esc(t('shows')) + '</h2><div class="list" id="showL"></div></div>' +
@@ -143,6 +161,7 @@
     document.querySelectorAll('[data-new]').forEach(function (b) { b.onclick = function () { newRoom(b.dataset.new, ''); }; });
     $('jg').onclick = function () { var c = $('jc').value.trim().toLowerCase(); if (c) location.href = '?r=' + encodeURIComponent(c); };
     if (P.get('new')) newRoom(P.get('new'), P.get('name') || '');
+    acct();
     var sh = await rpc('dj_onair_list'), cf = await rpc('dj_cafe_list');
     if (sh && sh.length) { $('shows').hidden = false; $('showL').innerHTML = sh.map(function (x) {
       return '<a class="song" style="text-decoration:none;color:inherit" href="?r=' + esc(x.code) + '"><div class="t"><b>📻 ' + esc(x.name) + ' ' + (x.state === 'live' ? '<i class="badge live">' + esc(t('onAirNow')) + '</i>' : '') + '</b><span>' +
@@ -150,6 +169,15 @@
     if (cf && cf.length) { $('cafes').hidden = false; $('cafeL').innerHTML = cf.map(function (x) {
       return '<a class="song" style="text-decoration:none;color:inherit" href="?r=' + esc(x.code) + '"><div class="t"><b>☕ ' + esc(x.name) + (x.mood ? ' <i class="badge">' + esc(x.mood) + '</i>' : '') + '</b><span>' +
         (x.now_title ? '🎶 ' + esc(x.now_title) : esc(x.intro || '')) + '</span></div></a>'; }).join(''); }
+  }
+  // 💳 내 이용권 한 줄 (46)
+  async function acct() {
+    var el = $('acct'); if (!el) return;
+    var ss = await sb.auth.getSession(), on = ss && ss.data && ss.data.session;
+    if (!on) { el.innerHTML = '<span class="note" style="flex:1">' + esc(t('acctNo')) + '</span><a class="btn g s" href="../alias_auth.html?next=' + encodeURIComponent('dj/') + '">' + esc(t('login2')) + '</a>'; return; }
+    var me = await rpc('dj_me'); S.me = me;
+    el.innerHTML = '<span style="flex:1;font-weight:800">' + esc(me && me.plan ? t('acct', { n: Number(me.ai_left || 0).toLocaleString(), d: new Date(me.dj_until || me.radio_until).toLocaleDateString(EN ? 'en-US' : 'ko-KR') }) : t('acctNone')) + '</span>' +
+      '<a class="btn g s" href="shop.html">' + esc(t('shop')) + '</a>';
   }
   // 방 만들기 (종류마다 묻는 것이 다름)
   function newRoom(mode, preName) {
@@ -186,6 +214,8 @@
   }
   async function create(mode, name, opts) {
     var x = await rpc('dj_room_create', { p_name: name, p_guest: guest, p_nick: nick, p_src: P.get('src') || 'dj', p_mode: mode, p_opts: opts });
+    if (x && x.error === 'login') { location.href = '../alias_auth.html?next=' + encodeURIComponent('dj/?new=' + mode); return false; }
+    if (x && x.error === 'need_plan') { if (shopOk()) { toast(t('needPlan')); setTimeout(function () { location.href = 'shop.html'; }, 900); } else toast(t('needPlan') + ' · ' + t('noBuyHere'), 4000); return false; }
     if (!x || !x.ok) { toast(x && x.error === 'pin_form' ? t('pinForm') : x && x.error === 'need_time' ? t('needTime') : x && x.error === 'too_many' ? t('e_too_many') : t('e_fail')); return false; }
     location.href = '?r=' + x.code; return true;
   }
@@ -225,6 +255,11 @@
         (e === 'wait' ? '<h2>' + esc(t('waitT')) + '</h2><p class="note">' + esc(t('waitS')) + '</p>' : '<button class="btn" id="kn">' + esc(t('knock')) + '</button>') + '</div>';
       if ($('kn')) $('kn').onclick = function () { askNick(async function () { var j = await rpc('dj_join', { p_code: code, p_guest: guest, p_nick: nick }); if (j && j.ok) enter(); else gate({ error: 'wait', name: d.name }); }); };
       if (e === 'wait') { clearTimeout(S.gw); S.gw = setTimeout(enter, 6000); }
+      return;
+    }
+    if (e === 'expired') {
+      $('app').innerHTML = '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a></div><div class="card">' + nm + '<p>' + esc(d.owner ? t('expiredMine') : t('e_expired')) + '</p>' +
+        (d.owner && shopOk() ? '<a class="btn" href="shop.html">' + esc(t('shop')) + '</a>' : '') + '<a class="btn g" href="./">' + esc(t('back')) + '</a></div>';
       return;
     }
     $('app').innerHTML = '<div class="card"><p>' + esc(t('e_' + (e || 'fail'))) + '</p><a class="btn g" href="./">' + esc(t('back')) + '</a></div>';
@@ -398,7 +433,8 @@
   // ⚙️ 방장 설정 (종류마다)
   function drawSet() {
     var r = S.room, m = r.mode, el = $('setC'); if (!el) return;
-    var h = '<h2>' + esc(t('setT')) + '</h2><input class="in" id="sName" maxlength="40" value="' + esc(r.name) + '">';
+    var h = '<h2>' + esc(t('setT')) + '</h2>' + (r.ai_out ? '<p class="saying">' + esc(t('aiOutOwner')) + (shopOk() ? ' <a href="shop.html" style="color:inherit;font-weight:800">' + esc(t('shop')) + '</a>' : '') + '</p>' : '') +
+      '<p class="note" id="aiL"></p><input class="in" id="sName" maxlength="40" value="' + esc(r.name) + '">';
     if (m === 'group') h += '<b>' + esc(t('lockT')) + '</b><div class="seg">' + ['link', 'pin', 'approve'].map(function (k) { return '<label><input type="radio" name="slk" value="' + k + '"' + (r.lock_kind === k ? ' checked' : '') + '>' + esc(t('lk_' + k)) + '</label>'; }).join('') +
       '</div><input class="in" id="sPin" inputmode="numeric" maxlength="8" placeholder="' + esc(t('pinP')) + '"' + (r.lock_kind === 'pin' ? '' : ' hidden') + '>';
     if (m === 'cafe' || m === 'onair') h += '<textarea class="in" id="sIntro" rows="3" maxlength="400" placeholder="' + esc(m === 'cafe' ? t('cafeIntro') : t('showIntro')) + '">' + esc(r.intro || '') + '</textarea>' +
@@ -413,7 +449,8 @@
     h += '<label class="sw"><input type="checkbox" id="vPre"' + (r.voice ? ' checked' : '') + '>' + esc(t('vPre')) + '</label><label class="sw"><input type="checkbox" id="vPost"' + (r.voice_post ? ' checked' : '') + '>' + esc(t('vPost')) + '</label>' +
       '<p class="note">' + esc(t('vNote')) + '</p><button class="btn s" id="sGo">' + esc(t('saveSet')) + '</button>' +
       (m === 'onair' && r.onair_state === 'live' ? '<button class="btn g s" id="sEnd">' + esc(t('endNow')) + '</button>' : '');
-    el.innerHTML = h;
+    el.innerHTML = h + '<div id="jset" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px"></div>';
+    drawJingles();
     el.querySelectorAll('[name=slk]').forEach(function (x) { x.onchange = function () { $('sPin').hidden = x.value !== 'pin'; }; });
     if ($('sPl')) {
       var showPl = async function () {
@@ -435,6 +472,22 @@
       if (x && x.ok) { await state(); build(); }
     };
     if ($('sEnd')) $('sEnd').onclick = function () { ask(t('endQ'), async function () { await rpc('dj_onair', { p_code: code, p_guest: guest, p_start: false }); refresh(); }); };
+  }
+  // 🎙 방장 목소리 징글 고르기 (46)
+  async function drawJingles() {
+    var el = $('jset'); if (!el) return;
+    var me = await rpc('dj_me'); if (!me || !me.ok) { el.innerHTML = ''; return; }
+    if ($('aiL')) $('aiL').textContent = t('aiLeft', { n: Number(me.ai_left || 0).toLocaleString() });
+    var r = S.room, on = (r.jingle_ids || []).map(Number), J = me.jingles || [];
+    el.innerHTML = '<b>' + esc(t('jT')) + '</b>' + (J.length ? J.map(function (x) { return '<label class="sw"><input type="checkbox" data-jid="' + x.id + '"' + (on.indexOf(x.id) >= 0 ? ' checked' : '') + '>' + esc(x.name) + ' <span class="note">' + x.dur + (EN ? 's' : '초') + '</span></label>'; }).join('') +
+        '<label class="fl">' + esc(t('jWhen')) + '<select class="in" id="jW">' + ['off', 'every', 'n3', 'rand', 'start'].map(function (k) { return '<option value="' + k + '"' + (r.jingle_when === k ? ' selected' : '') + '>' + esc(t('j_' + k)) + '</option>'; }).join('') + '</select></label>' +
+        '<button class="btn g s" id="jGo">' + esc(t('jSave')) + '</button>' : '<p class="note">' + esc(t('jNone')) + '</p>') +
+      (shopOk() ? '<a class="btn g s" href="shop.html#jg">' + esc(t('jMake')) + '</a>' : '');
+    if ($('jGo')) $('jGo').onclick = async function () {
+      var ids = Array.from(el.querySelectorAll('[data-jid]:checked')).map(function (x) { return +x.dataset.jid; });
+      var x = await rpc('dj_jingle_set', { p_code: code, p_guest: guest, p_ids: ids, p_when: $('jW').value });
+      toast(x && x.ok ? t('savedSet') : t('e_fail')); if (x && x.ok) refresh();
+    };
   }
   async function saveSongs(items, defName) {
     var ss = await sb.auth.getSession();
@@ -464,7 +517,7 @@
   async function find(body) {
     if (!body.audio && !(body.say || '').trim()) return;
     var msg = $('rqMsg'), res = $('res'); msg.textContent = t('finding'); res.innerHTML = '';
-    body.lang = lang;
+    body.lang = lang; body.room = code;
     var d = await call(body);
     if (!d || !d.ok) { msg.textContent = t('e_' + ((d && d.error) || 'fail')); return; }
     msg.textContent = d.heard && body.audio ? t('heard') + d.heard : '';
@@ -535,7 +588,7 @@
       var recent = H.slice(0, 6).map(function (x) { return x.title; }); if (cur && recent.indexOf(cur.title) < 0) recent.unshift(cur.title);
       if (!recent.length) return;
       S.autoFor = key;
-      var d = await call({ similar: recent, mood: r.mood || '', lang: lang });
+      var d = await call({ similar: recent, mood: r.mood || '', lang: lang, room: code });
       if (!d || !d.ok) return;
       for (var i = 0; i < (d.items || []).length; i++) { var x = await add(d.items[i], null, false, true); if (x && x.ok) break; }
     } finally { S.autoBusy = false; }
@@ -588,16 +641,24 @@
 
   /* 🎙 AI DJ 멘트 — 곡이 바뀔 때 (방장이 켠 경우 · 이 폰에서 끄지 않았으면) */
   function hideSay() { if ($('say')) $('say').hidden = true; }
+  function playUrl(src) {   // 끝나면 풀리는 약속
+    return new Promise(function (ok) {
+      try { if (S.audio) S.audio.pause(); S.audio = new Audio(src); S.audio.onended = ok; S.audio.onerror = ok; var p = S.audio.play(); if (p && p.catch) p.catch(ok); setTimeout(ok, 35000); } catch (e) { ok(); }
+    });
+  }
   async function intro() {
     var r = S.room; if (!r || !r.now_id || S.introFor === r.now_id) return;
     S.introFor = r.now_id;
+    if (r.now_jingle && pos() < 0 && S.voiceOn && S.started) {   // 🎙 방장 목소리 징글 먼저
+      if ($('say')) { $('say').innerHTML = '🎙 ' + esc(r.dj_name || t('owner')); $('say').hidden = false; }
+      await playUrl(AL.SUPABASE_URL + '/storage/v1/object/public/dj-jingles/' + r.now_jingle);
+      hideSay(); if (S.room.now_id !== r.now_id) return;
+    }
     if (!(r.voice || (r.voice_post && r.prev_id)) || pos() > 1) return;
     var cur = S.queue.find(function (x) { return x.id === r.now_id; }); if (cur && cur.auto) return;
     var d = await call({ intro: r.now_id }); if (!d || !d.ok) return;
     if ($('say')) { $('say').innerHTML = esc(t('aiVoice')) + ' · ' + esc(d.text); $('say').hidden = false; }
-    if (S.voiceOn && S.started && d.audio) {
-      try { if (S.audio) S.audio.pause(); S.audio = new Audio('data:audio/mpeg;base64,' + d.audio); S.audio.onended = hideSay; await S.audio.play(); } catch (e) {}
-    }
+    if (S.voiceOn && S.started && d.audio) { playUrl('data:audio/mpeg;base64,' + d.audio).then(hideSay); }
     setTimeout(hideSay, 20000);
   }
 

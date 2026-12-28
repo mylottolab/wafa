@@ -2,6 +2,7 @@
 //   입력: { say?: "아이유 좋은 날 틀어 줘, 엄마 생신 축하해요" | audio?: base64(webm/mp4) , q?: "검색어", lang?: "ko" }
 //   출력: { ok, heard, artist, title, note, items:[{video_id,title,channel,thumb,dur,kind,views}], best }
 //   🎙 { intro: <곡 id> } → AI DJ 소개 { ok, text, audio(mp3 base64) } — 방이 「DJ 목소리」를 켰을 때만 · 곡마다 한 번 만들어 모두 같이
+//   💳 46: 말로 신청({audio, room}) · 멘트({intro}) · 비슷한 곡({similar, room}) 은 방장 AI 1회씩 (dj_ai_take) — 글로 찾기는 무료
 //   🔁 { similar: ["최근 곡 제목", …], mood?: "" } → 신청곡이 없을 때 이어 틀 비슷한 곡 하나 { ok, items, best:0 } (① 내 전용 DJ · 「비슷한 곡 이어 틀기」)
 //   유튜브 Data API (YOUTUBE_API_KEY) · 같은 검색어는 7일 저장해 다시 씀 · IP마다 하루 120번
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -101,6 +102,13 @@ function rank(items: any[], artist: string) {
   return items.map((x) => ({ ...x, score: sc(x) })).sort((p, q) => q.score - p.score);
 }
 
+// 💳 46: AI 1회 = 방장 지갑에서 (이용권이 끝났거나 횟수가 없으면 쓰지 않음)
+async function take(room: string, kind: string) {
+  if (!room) return { ok: false, error: 'no_room' };
+  const { data, error } = await admin.rpc('dj_ai_take', { p_room: room, p_kind: kind, p_n: 1 });
+  if (error) { console.error('[dj-search] take', error.message); return { ok: false, error: 'fail' }; }
+  return data || { ok: false, error: 'fail' };
+}
 async function intro(qid: number) {
   const { data: c } = await admin.from('dj_intro').select('text, audio').eq('qid', qid).maybeSingle();
   if (c?.audio) return { ok: true, text: c.text, audio: c.audio };
@@ -110,6 +118,7 @@ async function intro(qid: number) {
   const { data: r } = await admin.from('dj_rooms').select('voice, voice_post, prev_id, now_id, name, mode, dj_name').eq('code', q.room).maybeSingle();
   const pre = !!r?.voice, post = !!r?.voice_post && !!r?.prev_id && r?.now_id === qid;
   if ((!pre && !post) || !KEY) return { ok: false, error: 'off' };
+  const tk: any = await take(q.room, 'intro'); if (!tk.ok) return { ok: false, error: tk.error };   // 💳 멘트 1회
   const who = [q.nick, ...(q.also_nick || [])].filter(Boolean).slice(0, 3).join(', ');
   let prev: any = null;
   if (post) { const { data: p } = await admin.from('dj_queue').select('title, nick, also_nick').eq('id', r!.prev_id).maybeSingle(); prev = p; }
@@ -148,6 +157,7 @@ Deno.serve(async (req) => {
   if ((count || 0) >= 120) return json({ ok: false, error: 'day_limit' });
   try {
     if (Array.isArray(b.similar)) {
+      const tk: any = await take(String(b.room || ''), 'similar'); if (!tk.ok) return json({ ok: false, error: tk.error });   // 💳 비슷한 곡 1회
       const recent = b.similar.map((x: unknown) => String(x).slice(0, 120)).slice(0, 8);
       const q = await suggest(recent, String(b.mood || '').slice(0, 60));
       if (!q) return json({ ok: false, error: 'fail' });
@@ -158,7 +168,10 @@ Deno.serve(async (req) => {
       return json({ ok: true, heard: q, items, best: items.length ? 0 : -1, note: '' });
     }
     let heard = String(b.say || b.q || '').trim().slice(0, 500);
-    if (!heard && b.audio) heard = await transcribe(String(b.audio), lang);
+    if (!heard && b.audio) {
+      const tk: any = await take(String(b.room || ''), 'voice'); if (!tk.ok) return json({ ok: false, error: tk.error });   // 💳 말로 신청 1회
+      heard = await transcribe(String(b.audio), lang);
+    }
     if (!heard) return json({ ok: false, error: 'empty' });
     const u = b.q ? { artist: '', title: '', note: '', query: heard, mood: '' } : await understand(heard, lang);
     const q = String(u.query || heard).slice(0, 120);
