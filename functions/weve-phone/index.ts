@@ -221,6 +221,183 @@ async function groupCheck(jobId: string) {
 }
 
 // [지금 걸기] · 1분 타이머: 때가 된 예약 하나를 「거는 중」으로 잡고 한국AI통신에 발신 요청
+// ☎️ 2026-12-28 「위브에게 무엇이든 물어보세요」 — 누구나 거는 번호 · 날씨는 기상청 단기예보 (wafa/sql/43_weve_qa.sql)
+const KMA_KEY = Deno.env.get('KMA_SERVICE_KEY') || '';
+const KAKAO_KEY = Deno.env.get('KAKAO_REST_KEY') || '';
+async function qaLines(): Promise<string[]> {
+  const { data } = await admin.from('weve_conf').select('v').eq('k', 'qa_lines').maybeSingle();
+  return String(data?.v || '').replace(/\s/g, '').split(',').filter((x) => /^0\d{8,10}$|^1\d{7}$/.test(x));
+}
+// 카카오 키가 없을 때 알아듣는 곳 (시청 · 구청 근처 좌표)
+const PLACES: [string, number, number][] = [
+  ['서울', 37.5665, 126.978], ['강남', 37.5172, 127.0473], ['부산', 35.1796, 129.0756], ['해운대', 35.1631, 129.1636], ['대구', 35.8714, 128.6014],
+  ['인천', 37.4563, 126.7052], ['광주', 35.1595, 126.8526], ['대전', 36.3504, 127.3845], ['울산', 35.5384, 129.3114], ['세종', 36.48, 127.289],
+  ['수원', 37.2636, 127.0286], ['성남', 37.42, 127.1267], ['분당', 37.3827, 127.1189], ['용인', 37.2411, 127.1776], ['수지', 37.322, 127.098],
+  ['고양', 37.6584, 126.832], ['일산', 37.6584, 126.77], ['부천', 37.5034, 126.766], ['안산', 37.3219, 126.8309], ['안양', 37.3943, 126.9568],
+  ['화성', 37.1995, 126.8312], ['평택', 36.9921, 127.1129], ['의정부', 37.7381, 127.0337], ['파주', 37.76, 126.78], ['김포', 37.6153, 126.7156],
+  ['남양주', 37.636, 127.2165], ['시흥', 37.38, 126.803], ['광명', 37.4786, 126.8646], ['하남', 37.5393, 127.2148], ['오산', 37.1498, 127.0772],
+  ['이천', 37.272, 127.435], ['양주', 37.7853, 127.0458], ['춘천', 37.8813, 127.7298], ['원주', 37.3422, 127.9202], ['강릉', 37.7519, 128.8761],
+  ['속초', 38.207, 128.5918], ['청주', 36.6424, 127.489], ['충주', 36.991, 127.9259], ['천안', 36.8151, 127.1139], ['아산', 36.7898, 127.0018],
+  ['전주', 35.8242, 127.148], ['군산', 35.9676, 126.7369], ['익산', 35.9483, 126.9577], ['목포', 34.8118, 126.3922], ['여수', 34.7604, 127.6622],
+  ['순천', 34.9507, 127.4872], ['포항', 36.019, 129.3435], ['경주', 35.8562, 129.2247], ['구미', 36.1195, 128.3446], ['안동', 36.5684, 128.7294],
+  ['창원', 35.228, 128.6811], ['김해', 35.2285, 128.8894], ['진주', 35.18, 128.1076], ['통영', 34.8544, 128.4331], ['거제', 34.8806, 128.6211],
+  ['서귀포', 33.2541, 126.56], ['제주', 33.4996, 126.5312],
+];
+async function geocode(place: string): Promise<{ name: string; lat: number; lon: number } | null> {
+  const q = String(place || '').trim().slice(0, 40);
+  if (!q) return null;
+  if (KAKAO_KEY) {
+    for (const kind of ['address', 'keyword']) {
+      try {
+        const r = await fetch(`https://dapi.kakao.com/v2/local/search/${kind}.json?size=1&query=` + encodeURIComponent(q), { headers: { Authorization: 'KakaoAK ' + KAKAO_KEY } });
+        const j = r.ok ? await r.json() : null; const d = j?.documents?.[0];
+        if (d) return { name: d.address_name || d.place_name || q, lat: +d.y, lon: +d.x };
+      } catch { /* */ }
+    }
+  }
+  const s = q.replace(/\s/g, '');
+  const hit = PLACES.filter(([n]) => s.includes(n)).sort((a, b) => b[0].length - a[0].length)[0];
+  return hit ? { name: hit[0], lat: hit[1], lon: hit[2] } : null;
+}
+// 위경도 → 기상청 격자 (기상청 공개 변환식)
+function grid(lat: number, lon: number) {
+  const RE = 6371.00877 / 5.0, D = Math.PI / 180, s1 = 30 * D, s2 = 60 * D, olon = 126 * D, olat = 38 * D;
+  let sn = Math.tan(Math.PI * 0.25 + s2 * 0.5) / Math.tan(Math.PI * 0.25 + s1 * 0.5); sn = Math.log(Math.cos(s1) / Math.cos(s2)) / Math.log(sn);
+  let sf = Math.tan(Math.PI * 0.25 + s1 * 0.5); sf = Math.pow(sf, sn) * Math.cos(s1) / sn;
+  let ro = Math.tan(Math.PI * 0.25 + olat * 0.5); ro = RE * sf / Math.pow(ro, sn);
+  let ra = Math.tan(Math.PI * 0.25 + lat * D * 0.5); ra = RE * sf / Math.pow(ra, sn);
+  let th = lon * D - olon; if (th > Math.PI) th -= 2 * Math.PI; if (th < -Math.PI) th += 2 * Math.PI; th *= sn;
+  return { nx: Math.floor(ra * Math.sin(th) + 43 + 0.5), ny: Math.floor(ro - ra * Math.cos(th) + 136 + 0.5) };
+}
+const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3);
+const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '');
+async function kma(op: string, base: Date, hhmm: string, g: { nx: number; ny: number }) {
+  const key = KMA_KEY.includes('%') ? KMA_KEY : encodeURIComponent(KMA_KEY);
+  const u = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/${op}?serviceKey=${key}&pageNo=1&numOfRows=1000&dataType=JSON&base_date=${ymd(base)}&base_time=${hhmm}&nx=${g.nx}&ny=${g.ny}`;
+  const r = await fetch(u); const t = await r.text();
+  let j: any = null; try { j = JSON.parse(t); } catch { throw new Error('kma ' + t.slice(0, 80)); }
+  return (j?.response?.body?.items?.item || []) as any[];
+}
+const SKY: Record<string, string> = { '1': '맑음', '3': '구름 많음', '4': '흐림' };
+const PTY: Record<string, string> = { '0': '', '1': '비', '2': '비나 눈', '3': '눈', '4': '소나기', '5': '빗방울', '6': '빗방울·눈날림', '7': '눈날림' };
+async function weather(place: string, day = 'today') {
+  if (!KMA_KEY) return { ok: false, error: '날씨 서비스가 아직 준비 중이에요.' };
+  const g0 = await geocode(place);
+  if (!g0) return { ok: false, error: '그 지역을 찾지 못했어요. 시나 구 이름으로 다시 말씀해 주세요.' };
+  const g = grid(g0.lat, g0.lon), now = kst();
+  // 단기예보: 02·05·08·11·14·17·20·23시 발표(10분 뒤부터)
+  const slots = [2, 5, 8, 11, 14, 17, 20, 23];
+  const mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+  let bh = slots.filter((h) => h * 60 + 10 <= mins).pop(); let bd = now;
+  if (bh === undefined) { bh = 23; bd = kst(Date.now() - 86400e3); }
+  const items = await kma('getVilageFcst', bd, String(bh).padStart(2, '0') + '00', g);
+  const off = day === 'tomorrow' ? 1 : day === 'day_after' ? 2 : 0;
+  const want = ymd(kst(Date.now() + off * 86400e3));
+  const at = items.filter((x) => x.fcstDate === want);
+  if (!at.length) return { ok: false, error: '그날 예보가 아직 없어요.' };
+  const v = (cat: string, from = 0, to = 2400) => at.filter((x) => x.category === cat && +x.fcstTime >= from && +x.fcstTime < to).map((x) => x.fcstValue);
+  const nums = (a: string[]) => a.map(Number).filter((n) => !isNaN(n));
+  const tmp = nums(v('TMP'));
+  const part = (from: number, to: number) => {
+    const sky = v('SKY', from, to), pty = v('PTY', from, to).filter((p) => p !== '0'), pop = nums(v('POP', from, to));
+    const mode = (a: string[]) => a.sort((x, y) => a.filter((z) => z === y).length - a.filter((z) => z === x).length)[0];
+    return sky.length ? { sky: SKY[mode([...sky])] || '', rain: pty.length ? PTY[mode([...pty])] : '', pop_max: pop.length ? Math.max(...pop) : null } : null;
+  };
+  const out: any = { ok: true, place: g0.name, date: want.slice(4, 6) + '월 ' + want.slice(6) + '일',
+    min: nums(v('TMN'))[0] ?? (tmp.length ? Math.min(...tmp) : null), max: nums(v('TMX'))[0] ?? (tmp.length ? Math.max(...tmp) : null),
+    morning: part(600, 1200), afternoon: part(1200, 1800), evening: part(1800, 2400) };
+  const wind = nums(v('WSD')); if (wind.length) out.wind_max_ms = Math.max(...wind);
+  if (off === 0) {   // 지금 기온: 초단기실황 (매시 40분 이후 그 시각 자료)
+    try {
+      const b = kst(Date.now() - (now.getUTCMinutes() < 40 ? 3600e3 : 0));
+      const n = await kma('getUltraSrtNcst', b, String(b.getUTCHours()).padStart(2, '0') + '00', g);
+      const f = (c: string) => n.find((x) => x.category === c)?.obsrValue;
+      out.now = { temp: f('T1H') != null ? Number(f('T1H')) : null, rain_1h_mm: f('RN1') ?? null, precip: PTY[String(f('PTY') ?? '0')] || '', humidity: f('REH') ?? null };
+    } catch { /* 실황이 없어도 예보로 답함 */ }
+  }
+  return out;
+}
+function instructionsQA(o: { region?: string | null; warn: boolean; leftCalls: number; callMin: number }) {
+  const d = kst(), wd = '일월화수목금토'[d.getUTCDay()];
+  return [
+    `You are Weve (위브), the "ask me anything" phone line run by 위브앱솔루션 (WeaveApp Solution) in Korea. Speak warm, natural Korean unless the caller speaks another language — then answer in that language.`,
+    `Today is ${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()} (${wd}요일), Korea time ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}.`,
+    `First words: "안녕하세요, 위브에게 무엇이든 물어보세요입니다. 저는 AI이고, 더 나은 답을 위해 통화 내용이 기록돼요. 무엇이 궁금하세요?"` +
+      (o.warn ? ` Then add one short sentence: "오늘 많은 분들이 이용하고 계셔서, 짧게 이용해 주시면 더 많은 분이 쓰실 수 있어요."` : ''),
+    `You help with everyday questions: weather, general knowledge, how-to and recipes, spelling and Korean/English expressions, simple math and unit conversion, health and safety basics, friendly small talk, short stories or riddles.`,
+    `WEATHER: always use the get_weather tool for weather; never guess. If you do not know the place, ask "어느 지역 날씨를 알려 드릴까요?"` +
+      (o.region ? ` This caller asked about "${o.region}" last time — offer it first: "지난번처럼 ${o.region} 날씨 알려 드릴까요?"` : '') +
+      ` Read the result naturally in 2–3 short sentences (now/low/high, sky, rain chance, whether to bring an umbrella or a warm coat).`,
+    `You have no live internet except the weather tool. For news, stock prices, sports scores, traffic, store hours or anything happening now, say honestly that you cannot check live information on this line.`,
+    `Medical, legal, tax or investment questions: give general information only and recommend a professional. Emergencies (fire, crime, someone hurt, thoughts of self-harm): tell them to call 119 or 112 right away (for crisis counseling 109), calmly and first.`,
+    `Never ask for or repeat personal data (resident number, card, account, passwords). Do not sell anything. Keep each answer short — this is a phone call; at most 3–4 sentences, then let them talk.`,
+    `The call can last up to about ${o.callMin} minutes.` + (o.leftCalls <= 0 ? ' This is their last free call today on this line.' : ''),
+    `When the caller is done, or near the end, say goodbye warmly and add once: "위브와 더 길게 이야기하시려면 중고폰 부활이나 와파 앱에서 위브를 만나 보세요."`,
+  ].join('\n');
+}
+const QA_TOOLS = [{ type: 'function', name: 'get_weather', description: 'Korean weather forecast from the Korea Meteorological Administration for a place in Korea.',
+  parameters: { type: 'object', properties: { place: { type: 'string', description: 'Place in Korea as the caller said it, e.g. 수원, 용인 수지, 부산 해운대, 제주' },
+    day: { type: 'string', enum: ['today', 'tomorrow', 'day_after'], description: 'today, tomorrow or the day after tomorrow' } }, required: ['place'] } }];
+async function acceptQA(callId: string, from: string, to: string) {
+  const { data: o } = await admin.rpc('_weve_qa_open', { p_ext: callId, p_from: from || '', p_line: to });
+  const turned = !o?.ok;
+  const ins = turned
+    ? `You are Weve. Say only, warmly in Korean: "${o?.why === 'caller_full' ? '오늘은 이 번호로 이용하실 수 있는 통화를 모두 쓰셨어요. 내일 다시 걸어 주세요.' : '오늘은 이용하시는 분이 많아 상담을 마감했어요. 내일 다시 걸어 주세요.'} 위브와 더 이야기하시려면 중고폰 부활이나 와파 앱에서 만나 보세요. 감사합니다." Then stop talking.`
+    : instructionsQA({ region: o?.region, warn: !!o?.warn, leftCalls: o?.left_calls ?? 0, callMin: Math.round((o?.call_sec || 300) / 60) });
+  const r = await oa(callId + '/accept', { type: 'realtime', model: MODEL, instructions: ins, ...(turned ? {} : { tools: QA_TOOLS, tool_choice: 'auto' }),
+    audio: { input: { transcription: { model: 'gpt-4o-mini-transcribe' }, turn_detection: { type: 'server_vad', silence_duration_ms: 600 } }, output: { voice: 'marin' } } });
+  if (!r.ok) { console.error('[weve-phone] qa accept', r.status, (await r.text().catch(() => '')).slice(0, 200)); return ok(); }
+  // @ts-ignore EdgeRuntime 은 Supabase 서버에 있음
+  EdgeRuntime.waitUntil(watchQA(callId, turned ? 25 : (o?.call_sec || 300)).catch((e) => console.error('[weve-phone] qa watch', (e as Error).message)));
+  return ok();
+}
+async function watchQA(callId: string, maxSec: number) {
+  const tr: { r: string; t: string }[] = []; const t0 = Date.now(); let done = false, wrapped = false, region = '';
+  const ws: any = new WS('wss://api.openai.com/v1/realtime?call_id=' + encodeURIComponent(callId), { headers: { Authorization: 'Bearer ' + KEY } });
+  const say = (text: string) => { if (ws.readyState !== 1) return;
+    ws.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text }] } }));
+    ws.send(JSON.stringify({ type: 'response.create' })); };
+  const tick = setInterval(async () => {
+    const sec = (Date.now() - t0) / 1000;
+    if (!wrapped && sec > maxSec - 30 && maxSec > 60) { wrapped = true; say('Time is almost up. Answer briefly, then say goodbye warmly now.'); }
+    if (sec > maxSec) { await oa(callId + '/hangup').catch(() => {}); try { ws.close(); } catch { /* */ } }
+  }, 5000);
+  const finish = async () => {
+    if (done) return; done = true; clearInterval(tick);
+    let summary = '';
+    if (KEY && tr.length) {
+      const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.2, messages: [
+          { role: 'system', content: 'In Korean, under 80 characters, list what the caller asked about on this phone line (topics only, no personal data).' },
+          { role: 'user', content: tr.map((m) => (m.r === 'ai' ? 'AI: ' : 'Caller: ') + m.t).join('\n').slice(0, 6000) }] }) }).catch(() => null);
+      const j = r && r.ok ? await r.json().catch(() => null) : null; summary = String(j?.choices?.[0]?.message?.content || '').trim();
+    }
+    await Promise.resolve(admin.rpc('_weve_qa_close', { p_ext: callId, p_tr: tr, p_summary: summary, p_region: region })).catch(() => {});
+  };
+  await new Promise<void>((resolve) => {
+    let greeted = false;
+    const greet = () => { if (greeted || ws.readyState !== 1) return; greeted = true; ws.send(JSON.stringify({ type: 'response.create' })); };
+    ws.on('open', greet);
+    ws.on('message', async (raw: any) => {
+      try {
+        const e = JSON.parse(String(raw));
+        if (e.type === 'session.created' || e.type === 'session.updated') greet();
+        else if (e.type === 'conversation.item.input_audio_transcription.completed' && e.transcript?.trim()) tr.push({ r: 'caller', t: e.transcript.trim().slice(0, 1000) });
+        else if ((e.type === 'response.output_audio_transcript.done' || e.type === 'response.audio_transcript.done') && e.transcript?.trim()) tr.push({ r: 'ai', t: e.transcript.trim().slice(0, 1000) });
+        else if (e.type === 'response.function_call_arguments.done' && e.name === 'get_weather') {
+          let a: any = {}; try { a = JSON.parse(e.arguments || '{}'); } catch { /* */ }
+          const w = await weather(String(a.place || ''), String(a.day || 'today')).catch((x) => ({ ok: false, error: '날씨를 가져오지 못했어요.', why: String(x).slice(0, 60) }));
+          if ((w as any).ok) region = String(a.place || '').slice(0, 30);
+          ws.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: e.call_id, output: JSON.stringify(w) } }));
+          ws.send(JSON.stringify({ type: 'response.create' }));
+        } else if (e.type === 'error') console.error('[weve-phone] qa rt error', JSON.stringify(e.error || {}).slice(0, 200));
+      } catch { /* */ }
+    });
+    ws.on('close', () => resolve()); ws.on('error', () => resolve());
+  });
+  await finish();
+}
+
 async function sharedLines(): Promise<string[]> {
   const { data } = await admin.from('weve_conf').select('v').eq('k', 'shared_line').maybeSingle();
   return String(data?.v || '').replace(/\s/g, '').split(',').filter((x) => /^070\d{8}$/.test(x));
@@ -472,6 +649,8 @@ Deno.serve(async (req) => {
     const outJob = await findOutbound(hs);
     if (outJob) return await acceptOutbound(callId, outJob, hs);
 
+    // ☎️ 2026-12-28 「무엇이든 물어보세요」 번호
+    if ((await qaLines()).includes(to)) return await acceptQA(callId, from, to);
     // 🌱 2026-12-27 「위브 대표 070」으로 다시 걸어 온 전화: 최근 이 번호에 위브가 건 사람에게 전해 줌
     if ((await sharedLines()).includes(to)) {
       const cb = await acceptCallback(callId, from, reject, true);
