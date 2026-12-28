@@ -11,6 +11,16 @@
   var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   var lang = (LS.get('upr_lang') || (LS.get('alias_lang_v1') === 'kr' ? 'ko' : LS.get('alias_lang_v1')) || (navigator.language || 'ko')).slice(0, 2);
   var EN = lang !== 'ko';
+  // 🌍 16개 언어 고르기 (중고폰 부활과 같은 열쇠 upr_lang — 한국어 · 영어 말고는 영어 화면을 번역기(up/tr.js)가 그 언어로)
+  var LANGS = [['ko','한국어'],['en','English'],['ja','日本語'],['zh-Hans','简体中文'],['zh-Hant','繁體中文'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['ru','Русский'],['ar','العربية'],['hi','हिन्दी'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['it','Italiano']];
+  var LANGF = (function () { var u = LS.get('upr_lang'); if (u && LANGS.some(function (x) { return x[0] === u; })) return u; return EN ? 'en' : 'ko'; })();
+  function langPick() {
+    return '<select class="pill" id="lgP" aria-label="Language" style="max-width:120px">' + LANGS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === LANGF ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
+  }
+  function langWire() {
+    var el = document.getElementById('lgP'); if (!el) return;
+    el.onchange = function () { LS.set('upr_lang', el.value); LS.set('alias_lang_v1', el.value === 'ko' ? 'kr' : 'en'); location.reload(); };
+  }
   var T = {
     tag: ['말로 신청하면 찾아서 틀어 드려요', 'Say a song — DJ Weve finds and plays it'],
     heroP: ['나만의 DJ, 가족 음악방, 음악다방, 신청곡 방송까지. 같은 노래를 같은 순간에 함께 들어요.', 'Your own DJ, family rooms, music cafés and request shows — the same song at the same moment.'],
@@ -91,7 +101,7 @@
     aiOutOwner: ['🤖 AI 횟수가 다 떨어져 DJ 멘트 · 말로 신청 · 비슷한 곡이 쉬고 있어요.', '🤖 Out of AI — DJ lines, voice requests and similar songs are paused.'], aiLeft: ['🤖 남은 AI {n}회', '🤖 {n} AI left'],
     jT: ['🎙 내 목소리(징글) 넣기', '🎙 My voice jingles'], jWhen: ['언제 틀까요?', 'When to play'], j_off: ['끔', 'Off'], j_every: ['곡마다', 'Before every song'], j_n3: ['3곡마다', 'Every 3 songs'],
     j_rand: ['가끔(무작위)', 'Now and then'], j_start: ['방(방송)을 시작할 때만', 'Only at the start'], jNone: ['아직 녹음한 목소리가 없어요.', 'No recordings yet.'], jMake: ['녹음 · 올리기', 'Record / upload'], jSave: ['징글 저장', 'Save jingles'],
-    login2: ['로그인', 'Sign in'], reportRoom: ['이 방 신고', 'Report this room'], yesBtn: ['네', 'Yes'], noBtn: ['아니요', 'No']
+    login2: ['로그인', 'Sign in'], roomLang: ['🌍 AI DJ 진행 언어', '🌍 AI DJ language'], reportRoom: ['이 방 신고', 'Report this room'], yesBtn: ['네', 'Yes'], noBtn: ['아니요', 'No']
   };
   function t(k, v) { var x = T[k]; var s = Array.isArray(x) ? x[EN ? 1 : 0] : k; if (v) for (var n in v) s = s.split('{' + n + '}').join(v[n]); return s; }
   function mt(m, i) { var x = T['m_' + m]; return i === 0 ? x[0] : x[EN ? i + 2 : i]; }   // 종류: 0 그림 · 1 이름 · 2 설명
@@ -155,7 +165,7 @@
   async function home() {
     var L = []; try { L = JSON.parse(LS.get('dj_rooms') || '[]'); } catch (e) {}
     $('app').innerHTML =
-      '<div class="top"><div class="logo">🎵 DJ <span>위브</span></div><div class="sp"></div></div>' +
+      '<div class="top"><div class="logo">🎵 DJ <span>위브</span></div><div class="sp"></div>' + langPick() + '</div>' +
       '<div class="card hero"><h1>' + esc(t('tag')) + '</h1><p>' + esc(t('heroP')) + '</p></div>' +
       '<div class="card" id="acct" style="flex-direction:row;align-items:center;flex-wrap:wrap"></div>' +
       '<div class="types">' + ['me', 'group', 'cafe', 'onair'].map(function (m) {
@@ -168,7 +178,7 @@
     document.querySelectorAll('[data-new]').forEach(function (b) { b.onclick = function () { newRoom(b.dataset.new, ''); }; });
     $('jg').onclick = function () { var c = $('jc').value.trim().toLowerCase(); if (c) location.href = '?r=' + encodeURIComponent(c); };
     if (P.get('new')) newRoom(P.get('new'), P.get('name') || '');
-    acct();
+    acct(); langWire();
     var sh = await rpc('dj_onair_list'), cf = await rpc('dj_cafe_list');
     if (sh && sh.length) { $('shows').hidden = false; $('showL').innerHTML = sh.map(function (x) {
       return '<a class="song" style="text-decoration:none;color:inherit" href="?r=' + esc(x.code) + '"><div class="t"><b>📻 ' + esc(x.name) + ' ' + (x.state === 'live' ? '<i class="badge live">' + esc(t('onAirNow')) + '</i>' : '') + '</b><span>' +
@@ -220,6 +230,7 @@
     };
   }
   async function create(mode, name, opts) {
+    opts = Object.assign({ lang: LANGF }, opts || {});   // 🌍 AI DJ 진행 언어 = 지금 화면 언어
     var x = await rpc('dj_room_create', { p_name: name, p_guest: guest, p_nick: nick, p_src: P.get('src') || 'dj', p_mode: mode, p_opts: opts });
     if (x && x.error === 'login') { location.href = '../alias_auth.html?next=' + encodeURIComponent('dj/?new=' + mode); return false; }
     if (x && x.error === 'need_plan') { if (shopOk()) { toast(t('needPlan')); setTimeout(function () { location.href = 'shop.html'; }, 900); } else toast(t('needPlan') + ' · ' + t('noBuyHere'), 4000); return false; }
@@ -453,6 +464,7 @@
     if (m === 'cafe') h += '<b>' + esc(t('bgT')) + '</b><div class="seg">' + ['off', 'hist', 'pl'].map(function (k) { return '<label><input type="radio" name="sbg" value="' + k + '"' + (r.bg_mode === k ? ' checked' : '') + '>' + esc(t('bg_' + k)) + '</label>'; }).join('') +
       '</div><select class="in" id="sPl" hidden></select>';
     if (m !== 'onair') h += '<label class="sw"><input type="checkbox" id="sAuto"' + (r.auto_next ? ' checked' : '') + '>' + esc(t('autoNext')) + '</label>';
+    h += '<label class="fl">' + esc(t('roomLang')) + '<select class="in" id="sLang">' + LANGS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === (r.lang || 'ko') ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>';
     h += '<label class="sw"><input type="checkbox" id="vPre"' + (r.voice ? ' checked' : '') + '>' + esc(t('vPre')) + '</label><label class="sw"><input type="checkbox" id="vPost"' + (r.voice_post ? ' checked' : '') + '>' + esc(t('vPost')) + '</label>' +
       '<p class="note">' + esc(t('vNote')) + '</p><button class="btn s" id="sGo">' + esc(t('saveSet')) + '</button>' +
       (m === 'onair' && r.onair_state === 'live' ? '<button class="btn g s" id="sEnd">' + esc(t('endNow')) + '</button>' : '');
@@ -468,7 +480,7 @@
       el.querySelectorAll('[name=sbg]').forEach(function (x) { x.onchange = showPl; }); showPl();
     }
     $('sGo').onclick = async function () {
-      var o = { name: $('sName').value, voice: $('vPre').checked, voice_post: $('vPost').checked };
+      var o = { name: $('sName').value, voice: $('vPre').checked, voice_post: $('vPost').checked, lang: $('sLang').value };
       if (m === 'group') { o.lock_kind = el.querySelector('[name=slk]:checked').value; if ($('sPin').value) o.pin = $('sPin').value; else if (o.lock_kind === 'pin' && r.lock_kind !== 'pin') return toast(t('pinForm')); }
       if ($('sIntro')) o.intro = $('sIntro').value; if ($('sDj')) o.dj_name = $('sDj').value; if ($('sMood')) o.mood = $('sMood').value; if ($('sList')) o.listed = $('sList').checked;
       if ($('sAt')) { if (!$('sAt').value) return toast(t('needTime')); o.on_air_at = new Date($('sAt').value).toISOString(); o.req_close_at = $('sClose').value ? new Date($('sClose').value).toISOString() : ''; }
@@ -524,7 +536,7 @@
   async function find(body) {
     if (!body.audio && !(body.say || '').trim()) return;
     var msg = $('rqMsg'), res = $('res'); msg.textContent = t('finding'); res.innerHTML = '';
-    body.lang = lang; body.room = code;
+    body.lang = LANGF; body.room = code;
     var d = await call(body);
     if (!d || !d.ok) { msg.textContent = t('e_' + ((d && d.error) || 'fail')); return; }
     msg.textContent = d.heard && body.audio ? t('heard') + d.heard : '';
@@ -595,7 +607,7 @@
       var recent = H.slice(0, 6).map(function (x) { return x.title; }); if (cur && recent.indexOf(cur.title) < 0) recent.unshift(cur.title);
       if (!recent.length) return;
       S.autoFor = key;
-      var d = await call({ similar: recent, mood: r.mood || '', lang: lang, room: code });
+      var d = await call({ similar: recent, mood: r.mood || '', lang: LANGF, room: code });
       if (!d || !d.ok) return;
       for (var i = 0; i < (d.items || []).length; i++) { var x = await add(d.items[i], null, false, true); if (x && x.ok) break; }
     } finally { S.autoBusy = false; }

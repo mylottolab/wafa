@@ -13,6 +13,16 @@
   var lang = (LS.get('upr_lang') || (LS.get('alias_lang_v1') === 'kr' ? 'ko' : LS.get('alias_lang_v1')) || (navigator.language || 'ko')).slice(0, 2);
   var EN = lang !== 'ko';
   var L = function (k, e) { return EN ? e : k; };
+  // 🌍 16개 언어 고르기 (중고폰 부활과 같은 열쇠 upr_lang — 한국어 · 영어 말고는 영어 화면을 번역기(up/tr.js)가 그 언어로)
+  var LANGS = [['ko','한국어'],['en','English'],['ja','日本語'],['zh-Hans','简体中文'],['zh-Hant','繁體中文'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['ru','Русский'],['ar','العربية'],['hi','हिन्दी'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['it','Italiano']];
+  var LANGF = (function () { var u = LS.get('upr_lang'); if (u && LANGS.some(function (x) { return x[0] === u; })) return u; return EN ? 'en' : 'ko'; })();
+  function langPick() {
+    return '<select class="pill" id="lgP" aria-label="Language" style="max-width:120px">' + LANGS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === LANGF ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
+  }
+  function langWire() {
+    var el = document.getElementById('lgP'); if (!el) return;
+    el.onchange = function () { LS.set('upr_lang', el.value); LS.set('alias_lang_v1', el.value === 'ko' ? 'kr' : 'en'); location.reload(); };
+  }
   var P = new URLSearchParams(location.search);
   var RADIO = P.get('radio') === '1' || /WeveRadio/.test(navigator.userAgent);
   var sb = window.AL && AL.sb;
@@ -21,9 +31,9 @@
   function date(iso) { return iso ? new Date(iso).toLocaleDateString(EN ? 'en-US' : 'ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : ''; }
 
   var ITEMS = {
-    pass: [['dj_pass_250', 5500, 250], ['dj_pass_600', 9900, 600], ['dj_pass_1000', 13200, 1000], ['dj_pass_2000', 22000, 2000]],
-    ai: [['dj_ai_300', 3300, 300], ['dj_ai_500', 4400, 500], ['dj_ai_1000', 7700, 1000]],
-    radio: [['radio_open', 30000, 0], ['radio_1m', 9900, 1500], ['radio_12m', 99000, 18000]]
+    pass: [['dj_pass_250', 5500, 250, 3.99], ['dj_pass_600', 9900, 600, 6.99], ['dj_pass_1000', 13200, 1000, 9.99], ['dj_pass_2000', 22000, 2000, 15.99]],
+    ai: [['dj_ai_300', 3300, 300, 2.49], ['dj_ai_500', 4400, 500, 2.99], ['dj_ai_1000', 7700, 1000, 5.49]],
+    radio: [['radio_open', 30000, 0, 21.99], ['radio_1m', 9900, 1500, 6.99], ['radio_12m', 99000, 18000, 69.99]]
   };
   /* 어디서 열었나 */
   function storeApp() { var n = window.AliasNative; return !!(n && typeof n.storeBuy === 'function' && /DJWeve|WeveRadio/.test(navigator.userAgent)); }
@@ -45,12 +55,12 @@
   }
   function draw() {
     var me = S.me || {}, logged = !!S.sess;
-    var html = '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a><div class="logo" style="font-size:18px">💳 ' + L('이용권 · 내 목소리', 'Passes · My voice') + '</div><div class="sp"></div></div>';
+    var html = '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a><div class="logo" style="font-size:18px">💳 ' + L('이용권 · 내 목소리', 'Passes · My voice') + '</div><div class="sp"></div>' + langPick() + '</div>';
     if (!logged) {
       html += '<div class="card"><h2>' + L('로그인이 필요해요', 'Please sign in') + '</h2><p class="note">' +
         L('방을 만드는 분만 이용권이 필요해요. 초대받아 들어오는 가족 · 손님은 무료예요.', 'Only room hosts need a pass. Invited family and guests join free.') + '</p>' +
         '<a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('dj/shop.html' + location.search) + '">' + L('로그인 · 가입', 'Sign in') + '</a></div>';
-      $('app').innerHTML = html; return;
+      $('app').innerHTML = html; langWire(); return;
     }
     html += '<div class="card hero"><h1>' + (me.plan ? '🎧 ' + L('이용 중', 'Active') : L('이용권이 없어요', 'No pass yet')) + '</h1>' +
       '<p>' + (me.dj_until ? L('DJ 위브', 'DJ Weve') + ' · ' + L(date(me.dj_until) + '까지', 'until ' + date(me.dj_until)) + '<br>' : '') +
@@ -64,8 +74,11 @@
         var name = kind === 'pass' ? L('1년 이용권 · AI ' + x[2].toLocaleString() + '회', '1-year pass · ' + x[2].toLocaleString() + ' AI')
           : kind === 'ai' ? L('AI 보충권 ' + x[2].toLocaleString() + '회', 'AI top-up ' + x[2].toLocaleString())
           : x[0] === 'radio_open' ? L('방송국 개설 (1개)', 'Open a station (1)') : x[0] === 'radio_1m' ? L('1개월 · AI 1,500회', '1 month · 1,500 AI') : L('12개월 · AI 18,000회', '12 months · 18,000 AI');
-        return '<div class="song"><div class="t"><b>' + esc(name) + '</b><span>' + won(x[1]) + '</span></div><div class="acts">' +
-          (CAN === 'none' ? '' : '<button class="btn s" data-buy="' + x[0] + '">' + L('사기', 'Buy') + '</button>') + '</div></div>'; }).join('') + '</div></div>';
+        // 🌍 인터넷: 한국어 → 국내카드(원) + PayPal · 다른 언어 → PayPal(달러)만 / 앱: 애플 · 구글(그 나라 값)
+        var krw = CAN === 'app' || (CAN === 'web' && LANGF === 'ko');
+        return '<div class="song"><div class="t"><b>' + esc(name) + '</b><span>' + (krw ? won(x[1]) : '') + (CAN === 'web' ? (krw ? ' · ' : '') + 'US$' + x[3].toFixed(2) : '') + '</span></div><div class="acts">' +
+          (CAN === 'none' ? '' : (krw ? '<button class="btn s" data-buy="' + x[0] + '">' + L('카드', 'Card') + '</button>' : '') +
+            (CAN === 'web' ? '<button class="btn ' + (krw ? 'g ' : '') + 's" data-pp="' + x[0] + '">PayPal</button>' : '')) + '</div></div>'; }).join('') + '</div></div>';
     };
     html += block('🎧 ' + L('DJ 위브 1년 이용권', 'DJ Weve 1-year pass'),
       L('방을 만드는 분만 사면 돼요. 더 사면 남은 기간에 1년이 붙고 AI 횟수도 더해져요. 자동 결제는 없어요.', 'Only hosts need it. Buying again adds a year and more AI. No auto-renewal.'), ITEMS.pass, 'pass');
@@ -85,7 +98,8 @@
         '<div class="row"><button class="btn s" id="jRec">⏺ ' + L('녹음 (30초까지)', 'Record (30s)') + '</button><label class="btn g s" style="cursor:pointer">📁 ' + L('파일 올리기', 'Upload') +
         '<input type="file" id="jF" accept="audio/*" hidden></label></div><p class="note" id="jMsg"></p>' : '<p class="note">' + L('이용권이 있으면 쓸 수 있어요.', 'Available with a pass.') + '</p>') +
       J.map(function (x) { return '<div class="memo"><div class="t"><b>' + esc(x.name) + '</b> <i>' + x.dur + L('초', 's') + '</i></div><button class="btn g s" data-play="' + esc(x.path) + '">▶</button><button class="lnk" data-del="' + x.id + '">' + L('지우기', 'Delete') + '</button></div>'; }).join('') + '</div>';
-    $('app').innerHTML = html;
+    $('app').innerHTML = html; langWire();
+    document.querySelectorAll('[data-pp]').forEach(function (b) { b.onclick = function () { paypal(b.dataset.pp); }; });
     document.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { buy(b.dataset.buy, b); }; });
     document.querySelectorAll('[data-play]').forEach(function (b) { b.onclick = function () { play(b.dataset.play); }; });
     document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { del(+b.dataset.del); }; });
@@ -144,6 +158,34 @@
       toast('✅ ' + L('들어왔어요!', 'Done!')); load();
     } catch (e) { toast(L('확인하지 못했어요. 앱을 다시 열어 주세요.', 'Could not verify. Reopen the app.')); }
   };
+
+  /* ── 🌍 PayPal (해외 · 달러) — 함수 dj-paypal ── */
+  var PP = AL.SUPABASE_URL + '/functions/v1/dj-paypal';
+  async function pp(body) {
+    var h = { 'Content-Type': 'application/json', apikey: AL.SUPABASE_ANON, Authorization: 'Bearer ' + ((S.sess && S.sess.access_token) || AL.SUPABASE_ANON) };
+    var r = await fetch(PP, { method: 'POST', headers: h, body: JSON.stringify(body) }); return r.json();
+  }
+  async function paypal(sku) {
+    if (CAN !== 'web') return;
+    var m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = '<div class="card"><h2>PayPal</h2><div id="ppBox" style="min-height:120px"></div><button class="btn g s" id="ppX">' + L('닫기', 'Close') + '</button></div>';
+    document.body.appendChild(m); $('ppX').onclick = function () { m.remove(); };
+    try {
+      if (!window.paypal) {
+        var c = await pp({ action: 'client' }); if (!c || !c.clientId) throw new Error('client');
+        await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'https://www.paypal.com/sdk/js?client-id=' + encodeURIComponent(c.clientId) + '&currency=USD&intent=capture'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      }
+      window.paypal.Buttons({
+        createOrder: async function () { var d = await pp({ action: 'create', sku: sku }); if (!d.ok) throw new Error(d.error || 'create'); return d.id; },
+        onApprove: async function (data) {
+          var d = await pp({ action: 'capture', orderID: data.orderID });
+          m.remove();
+          if (d && d.ok) { toast('✅ ' + L('들어왔어요!', 'Done!')); load(); } else toast(L('결제를 확인하지 못했어요. 고객센터(weapps.kr@gmail.com)에 알려 주세요.', 'Could not confirm payment. Please contact weapps.kr@gmail.com.'), 5000);
+        },
+        onError: function () { toast(L('결제를 마치지 못했어요.', 'Payment failed.')); }
+      }).render('#ppBox');
+    } catch (e) { m.remove(); toast(L('PayPal 을 열지 못했어요.', 'Could not open PayPal.')); }
+  }
 
   /* ── 🎙 내 목소리 ── */
   var R = null;

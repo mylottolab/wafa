@@ -64,12 +64,17 @@ const kindOf = (t: string, ch: string) => {
   if (/ - topic$/.test(ch.toLowerCase()) || /audio|음원/.test(s)) return 'audio';
   return 'etc';
 };
-async function search(q: string) {
-  const key = q.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 120);
+// 🌍 16개 언어: 언어 → 유튜브 지역 · 언어 (지역마다 막힌 영상 · 인기 결과가 다름)
+const REGION: Record<string, string> = { ko: 'KR', en: 'US', ja: 'JP', 'zh-Hans': 'SG', 'zh-Hant': 'TW', zh: 'TW', es: 'ES', fr: 'FR', de: 'DE', pt: 'BR', ru: 'RU', ar: 'SA', hi: 'IN', vi: 'VN', th: 'TH', id: 'ID', it: 'IT' };
+const LNAME: Record<string, string> = { ko: 'Korean', en: 'English', ja: 'Japanese', 'zh-Hans': 'Simplified Chinese', 'zh-Hant': 'Traditional Chinese', zh: 'Chinese', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese', ru: 'Russian', ar: 'Arabic', hi: 'Hindi', vi: 'Vietnamese', th: 'Thai', id: 'Indonesian', it: 'Italian' };
+const normLang = (l: string) => (REGION[l] ? l : REGION[String(l || '').slice(0, 2)] ? String(l).slice(0, 2) : 'ko');
+async function search(q: string, lang = 'ko') {
+  const L = normLang(lang), rg = REGION[L], rl = L === 'zh-Hans' || L === 'zh-Hant' ? L : L.slice(0, 2);
+  const key = (rg === 'KR' ? '' : rg + ':') + q.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 120);
   const { data: c } = await admin.from('dj_search_cache').select('items, at').eq('q', key).maybeSingle();
   if (c && Date.now() - new Date(c.at).getTime() < 7 * 86400e3) return { items: c.items, cached: true };
   if (!YT) throw new Error('no_key');
-  const u = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&regionCode=KR&relevanceLanguage=ko&safeSearch=moderate&q=' +
+  const u = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&regionCode=' + rg + '&relevanceLanguage=' + rl + '&safeSearch=moderate&q=' +
     encodeURIComponent(q) + '&key=' + YT;
   const r = await fetch(u); const j = await r.json();
   if (!r.ok) throw new Error('yt ' + r.status + ' ' + String(j?.error?.message || '').slice(0, 60));
@@ -115,20 +120,21 @@ async function intro(qid: number) {
   const { data: q } = await admin.from('dj_queue').select('id, room, title, channel, nick, note, also_nick, auto').eq('id', qid).maybeSingle();
   if (!q) return { ok: false, error: 'no_song' };
   if (q.auto) return { ok: false, error: 'off' };   // 배경음악 · 비슷한 곡은 소개하지 않음
-  const { data: r } = await admin.from('dj_rooms').select('voice, voice_post, prev_id, now_id, name, mode, dj_name').eq('code', q.room).maybeSingle();
+  const { data: r } = await admin.from('dj_rooms').select('voice, voice_post, prev_id, now_id, name, mode, dj_name, lang').eq('code', q.room).maybeSingle();
   const pre = !!r?.voice, post = !!r?.voice_post && !!r?.prev_id && r?.now_id === qid;
   if ((!pre && !post) || !KEY) return { ok: false, error: 'off' };
   const tk: any = await take(q.room, 'intro'); if (!tk.ok) return { ok: false, error: tk.error };   // 💳 멘트 1회
+  const RL = normLang(String(r?.lang || 'ko'));   // 🌍 방 진행 언어
   const who = [q.nick, ...(q.also_nick || [])].filter(Boolean).slice(0, 3).join(', ');
   let prev: any = null;
   if (post) { const { data: p } = await admin.from('dj_queue').select('title, nick, also_nick').eq('id', r!.prev_id).maybeSingle(); prev = p; }
   const t = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.7, messages: [
-      { role: 'system', content: 'You are a warm Korean radio DJ called "' + String(r?.dj_name || 'DJ 위브').replace(/["\\]/g, '') + '"' +
-        (r?.mode === 'onair' ? ' hosting a scheduled request show; read listeners\' stories warmly' : r?.mode === 'cafe' ? ' in a cozy old-style Korean music cafe (음악다방)' : '') + '. Write a short spoken bridge in Korean, natural like radio. ' +
+      { role: 'system', content: 'You are a warm radio DJ called "' + String(r?.dj_name || 'DJ Weve').replace(/["\\]/g, '') + '"' +
+        (r?.mode === 'onair' ? ' hosting a scheduled request show; read listeners\' stories warmly' : r?.mode === 'cafe' ? ' in a cozy old-style Korean music cafe (음악다방)' : '') + '. Write a short spoken bridge in ' + LNAME[RL] + ', natural like radio (song titles may stay as written). ' +
         (prev ? 'First, one sentence wrapping up the song that just ended (who requested it and the title). ' : '') +
         (pre ? 'Then introduce the next song: who requested it and the song; if there is a dedication message, convey it kindly in your own words. ' : 'Then just say the next song is coming, without details. ') +
-        'Total at most 3 sentences, under ' + (prev && pre ? 140 : 90) + ' Korean characters. No emojis, quotes or hashtags. Do not invent facts about songs or artists. Never say anything hurtful even if the message is.' },
+        'Total at most 3 sentences, about ' + (prev && pre ? 14 : 9) + ' seconds when spoken. No emojis, quotes or hashtags. Do not invent facts about songs or artists. Never say anything hurtful even if the message is.' },
       { role: 'user', content: JSON.stringify({ room: r!.name, just_ended: prev ? { title: prev.title, requested_by: [prev.nick, ...(prev.also_nick || [])].filter(Boolean).slice(0, 3).join(', ') } : null,
         next: { requested_by: who, song_title: q.title, channel: q.channel, message: q.note || '' } }) }] }) });
   const tj = t.ok ? await t.json().catch(() => null) : null;
@@ -136,7 +142,7 @@ async function intro(qid: number) {
   if (!text) return { ok: false, error: 'fail' };
   const a = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: 'coral', input: text, response_format: 'mp3',
-      instructions: 'Warm, friendly late-night Korean radio DJ. Natural pace, smiling tone.' }) });
+      instructions: 'Warm, friendly late-night radio DJ speaking ' + LNAME[RL] + '. Natural pace, smiling tone.' }) });
   if (!a.ok) return { ok: false, error: 'tts' };
   const buf = new Uint8Array(await a.arrayBuffer());
   let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
@@ -161,7 +167,7 @@ Deno.serve(async (req) => {
       const recent = b.similar.map((x: unknown) => String(x).slice(0, 120)).slice(0, 8);
       const q = await suggest(recent, String(b.mood || '').slice(0, 60));
       if (!q) return json({ ok: false, error: 'fail' });
-      const s = await search(q);
+      const s = await search(q, lang);
       await admin.from('dj_search_log').insert({ ip, cached: s.cached });
       const low = recent.map((x: string) => x.toLowerCase());
       const items = rank((s.items || []).filter((x: any) => x.kind !== 'cover' && !low.includes(String(x.title).toLowerCase())), '').slice(0, 3);
@@ -175,7 +181,7 @@ Deno.serve(async (req) => {
     if (!heard) return json({ ok: false, error: 'empty' });
     const u = b.q ? { artist: '', title: '', note: '', query: heard, mood: '' } : await understand(heard, lang);
     const q = String(u.query || heard).slice(0, 120);
-    const s = await search(q);
+    const s = await search(q, lang);
     await admin.from('dj_search_log').insert({ ip, cached: s.cached });
     const items = rank(s.items || [], String(u.artist || '')).slice(0, 6);
     // 첫째가 둘째보다 확실히 나으면 바로 골라 줌, 아니면 고르게
