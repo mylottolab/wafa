@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>wafa.kr</title>
+<script>
+/* 📻 2026-12-29 보이는 개인 라디오: wafa.kr/fm/<방송국> 짧은 주소 → 방송국 화면 (주소창에는 짧은 주소 그대로) */
+(function(){
+  var m = location.pathname.match(/^\/fm\/([a-z0-9-]{3,20})\/?$/i);
+  if (m) location.replace('/radio/station.html?s=' + encodeURIComponent(m[1].toLowerCase()));
+})();
+</script>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center;padding:30vh 20px;color:#444}a{color:#6D28D9}</style>
+</head><body><p>페이지를 찾을 수 없어요. · Page not found.</p><p><a href="/">wafa.kr</a></p></body></html>

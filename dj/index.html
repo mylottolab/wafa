@@ -67,10 +67,15 @@ h2{ margin:0; font-size:17px } .muted{ color:var(--sub) }
 .fl{ display:flex; flex-direction:column; gap:4px; font-weight:700; font-size:14px }
 .list .song{ cursor:pointer }
 :root[data-theme="dark"]{ --bg:#120B1E; --card:#1C1330; --ink:#F1EBFF; --sub:#B7A9D6; --line:#33264D; --p:#A78BFA; --pd:#DDD6FE; --pl:#2A1D45; --pk:#F472B6; --ok:#4ADE80; --bad:#FCA5A5; color-scheme:dark }
+.player.trkon iframe{ visibility:hidden } .trk{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:#fff; text-align:center; padding:16px; background:radial-gradient(circle at 50% 40%,#3B1D6E,#0B0612) }
+.trk img{ width:46%; aspect-ratio:1; object-fit:cover; border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.5) } .trk .big{ font-size:64px } .trk b{ font-size:16px }
+.pcard{ display:block; width:100%; max-height:360px; object-fit:contain; border-radius:12px; margin-top:8px; background:#fff8ef }
+.pcard.txt{ padding:16px; font-family:'Nanum Pen Script',cursive,serif; font-size:20px; line-height:1.5; color:#3b2a1a; background:repeating-linear-gradient(#fffaf0,#fffaf0 28px,#f0dfc6 29px); white-space:pre-wrap } .pcard.txt i{ display:block; text-align:right; font-size:16px }
+.tthumb{ width:64px; height:48px; border-radius:8px; display:flex; align-items:center; justify-content:center; background:var(--pl); font-size:22px; flex:none }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
-<script src="dj.js?v=20261229f"></script>
+<script src="dj.js?v=20261229g"></script>
 </body>
 </html>

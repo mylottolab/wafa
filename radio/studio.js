@@ -1,0 +1,211 @@
+/* 🎛 보이는 개인 라디오 — 진행자 스튜디오 (2026-12-29)  wafa.kr/radio/studio.html?s=<방송국>
+   🎨 꾸미기(이름 · 로고 · 배경 · 색 · 슬로건 · 소개 · 링크 · 언어 · 시간대 · 전화/엽서 · 빈 시간) · 📅 편성표(프로그램)
+   📥 엽서함(공개 승인 · 숨기기) · 🎤 내 곡(올리기: 폰에서 MP3 로 줄여서 · 권리 확인) — 신청함(곡 고르기)은 방송 화면의 📥 탭에서 */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } } };
+  var lang = (LS.get('upr_lang') || (LS.get('alias_lang_v1') === 'kr' ? 'ko' : '') || (navigator.language || 'ko')).slice(0, 2), EN = lang !== 'ko';
+  var L = function (k, e) { return EN ? e : k; };
+  var slug = (new URLSearchParams(location.search).get('s') || '').toLowerCase();
+  var G = null, ME = null, PL = [], tab = 'look';
+  var DAYS = EN ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['월', '화', '수', '목', '금', '토', '일'];
+  var LANGS = [['ko','한국어'],['en','English'],['ja','日本語'],['zh-Hans','简体中文'],['zh-Hant','繁體中文'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['ru','Русский'],['ar','العربية'],['hi','हिन्दी'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['it','Italiano']];
+  var TZS = ['Asia/Seoul', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Taipei', 'Asia/Ho_Chi_Minh', 'Asia/Bangkok', 'Asia/Jakarta', 'Asia/Kolkata', 'Asia/Dubai', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Rome', 'Europe/Madrid', 'Europe/Moscow', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Sao_Paulo', 'Australia/Sydney'];
+  function toast(m, ms) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, ms || 2800); }
+  function hm(m) { return m >= 1440 ? '24:00' : RADIO.hhmm(m); }
+  function toMin(v) { if (!v) return null; if (v === '24:00') return 1440; var p = v.split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  if (window.AL) AL.registerPush = async function () { return false; };
+
+  async function load() {
+    try { G = (await AL.sb.rpc('radio_get', { p_slug: slug })).data; ME = (await AL.sb.rpc('dj_me')).data; PL = (await AL.sb.rpc('dj_pl_mine')).data || []; } catch (e) {}
+  }
+  async function draw() {
+    await load();
+    if (!G || !G.ok) { $('app').innerHTML = '<div class="card"><p>' + L('방송국을 찾지 못했어요.', 'Station not found.') + '</p><a class="btn g" href="./">‹</a></div>'; return; }
+    if (!G.owner) { $('app').innerHTML = '<div class="card"><p>' + L('방송국 주인만 들어올 수 있어요. 로그인을 확인해 주세요.', 'Only the station owner can open the studio.') + '</p><a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('radio/studio.html?s=' + slug) + '">' + L('로그인', 'Sign in') + '</a></div>'; return; }
+    RADIO.theme(G.station); document.title = '🎛 ' + G.station.call_name;
+    var s = G.station;
+    $('app').innerHTML = '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a><div class="logo" style="font-size:18px;flex:1;min-width:0">🎛 ' + esc(s.call_name) + '</div>' +
+      '<a class="pill" href="/fm/' + esc(slug) + '" target="_blank" rel="noopener" style="text-decoration:none">📻 ' + L('방송 화면', 'On air') + '</a></div>' +
+      (G.live ? '' : '<div class="card"><p class="saying">' + L('라디오 이용권이 끝나 방송이 쉬고 있어요.', 'Your radio pass has ended; the station is paused.') + ' <a href="../dj/shop.html?radio=1">💳</a></p></div>') +
+      '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · <a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>' +
+      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')]].map(function (x) {
+        return '<button class="btn g s' + (tab === x[0] ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div id="body"></div>';
+    document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; draw(); }; });
+    ({ look: look, prog: prog, inbox: inbox, tracks: tracks })[tab]();
+  }
+
+  /* 🎨 꾸미기 */
+  function look() {
+    var s = G.station, th = s.theme || {}, links = (s.links || []).slice(); while (links.length < 3) links.push({ name: '', url: '' });
+    $('body').innerHTML = '<div class="card"><h2>🎨 ' + L('청취자에게 보이는 모습', 'What listeners see') + '</h2>' +
+      '<label class="fl">' + L('호출 명칭', 'Station name') + '<input class="in" id="lC" maxlength="30" value="' + esc(s.call_name) + '"></label>' +
+      '<label class="fl">' + L('주파수 느낌 번호 (전화 다이얼 번호로도 써요)', 'Frequency (also the dial number)') + '<input class="in" id="lF" maxlength="10" value="' + esc(s.freq || '') + '"></label>' +
+      '<label class="fl">' + L('슬로건', 'Slogan') + '<input class="in" id="lS" maxlength="60" value="' + esc(s.slogan || '') + '"></label>' +
+      '<label class="fl">' + L('방송국 소개', 'About') + '<textarea class="in" id="lI" rows="4" maxlength="600">' + esc(s.intro || '') + '</textarea></label>' +
+      '<div class="row"><div style="flex:1;min-width:140px"><b>' + L('로고', 'Logo') + '</b><br>' + (s.logo ? '<img src="' + esc(s.logo) + '" alt="" style="width:72px;height:72px;border-radius:16px;object-fit:cover">' : '<span class="note">' + L('없음 (글자 아이콘)', 'None (letter icon)') + '</span>') +
+        '<label class="btn g s" style="cursor:pointer">📁 ' + L('올리기', 'Upload') + '<input type="file" id="lLogo" accept="image/*" hidden></label>' + (s.logo ? '<button class="lnk" id="lLogoX">' + L('빼기', 'Remove') + '</button>' : '') + '</div>' +
+      '<div style="flex:1;min-width:140px"><b>' + L('배경 그림', 'Cover image') + '</b><br>' + (s.cover ? '<img src="' + esc(s.cover) + '" alt="" style="width:140px;height:72px;border-radius:10px;object-fit:cover">' : '<span class="note">' + L('없음 (색으로)', 'None (color)') + '</span>') +
+        '<label class="btn g s" style="cursor:pointer">📁 ' + L('올리기', 'Upload') + '<input type="file" id="lCover" accept="image/*" hidden></label>' + (s.cover ? '<button class="lnk" id="lCoverX">' + L('빼기', 'Remove') + '</button>' : '') + '</div></div>' +
+      '<div class="row"><label class="fl" style="flex:1">' + L('분위기', 'Style') + '<select class="in" id="lSt">' + [['classic', L('보라 · 밝게', 'Classic')], ['paper', L('종이 · 따뜻하게', 'Paper')], ['night', L('밤 · 어둡게', 'Night')], ['neon', L('네온', 'Neon')]].map(function (x) {
+        return '<option value="' + x[0] + '"' + ((th.style || 'classic') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fl">' + L('대표 색', 'Accent') + '<input type="color" id="lA" value="' + esc(th.accent || '#7C3AED') + '" style="width:64px;height:44px;border:none;background:none"></label></div>' +
+      '<b>' + L('링크 (인스타 · 유튜브 · 홈페이지)', 'Links') + '</b>' + links.slice(0, 6).map(function (l, i) { return '<div class="row" style="flex-wrap:nowrap"><input class="in" data-ln="' + i + '" maxlength="20" style="width:34%" placeholder="' + L('이름', 'Name') + '" value="' + esc(l.name || '') + '"><input class="in" data-lu="' + i + '" style="flex:1" placeholder="https://" value="' + esc(l.url || '') + '"></div>'; }).join('') +
+      '</div><div class="card"><h2>⚙️ ' + L('방송 설정', 'Settings') + '</h2>' +
+      '<div class="row"><label class="fl" style="flex:1">' + L('진행 언어 (AI DJ · 전화 인사)', 'Language (AI DJ)') + '<select class="in" id="lL">' + LANGS.map(function (x) { return '<option value="' + x[0] + '"' + (s.lang === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="fl" style="flex:1">' + L('시간대 (편성표 기준)', 'Time zone') + '<select class="in" id="lZ">' + TZS.concat(TZS.indexOf(s.tz) < 0 ? [s.tz] : []).map(function (z) { return '<option' + (s.tz === z ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="fl">' + L('편성이 빈 시간', 'Unscheduled time') + '<select class="in" id="lO"><option value="auto"' + (s.offair === 'auto' ? ' selected' : '') + '>' + L('자동 편성(나온 곡 · 플레이리스트)으로 계속', 'Keep playing (auto)') + '</option><option value="rest"' + (s.offair === 'rest' ? ' selected' : '') + '>' + L('방송 쉬기', 'Off air') + '</option></select></label>' +
+      '<label class="sw"><input type="checkbox" id="lP"' + (s.phone_open ? ' checked' : '') + '>☎️ ' + L('전화 신청 받기', 'Take phone calls') + '</label>' +
+      '<label class="sw"><input type="checkbox" id="lK"' + (s.cards_open ? ' checked' : '') + '>💌 ' + L('엽서 받기', 'Take postcards') + '</label>' +
+      '<label class="sw"><input type="checkbox" id="lLi"' + (s.listed ? ' checked' : '') + '>📡 ' + L('「방송국 둘러보기」에 올리기', 'List in the directory') + '</label>' +
+      '<p class="note">' + L('청취자 주소: ', 'Listener link: ') + '<b>wafa.kr/fm/' + esc(slug) + '</b></p><button class="btn" id="lGo">' + L('저장', 'Save') + '</button></div>';
+    var up = async function (inp, key, max) {
+      var f = inp.files[0]; if (!f) return; toast(L('올리는 중…', 'Uploading…'));
+      try { var b = await RADIO.shrink(f, max, 0.88); var u = await RADIO.upload('image', b, 'jpg'); if (!u.ok) throw new Error(u.error);
+        var o = {}; o[key] = u.url; var r = (await AL.sb.rpc('radio_set', { p_slug: slug, p: o })).data; toast(r && r.ok ? L('바꿨어요', 'Updated') : L('저장하지 못했어요', 'Could not save')); draw();
+      } catch (e) { toast(L('올리지 못했어요', 'Upload failed')); }
+    };
+    $('lLogo').onchange = function () { up(this, 'logo', 512); }; $('lCover').onchange = function () { up(this, 'cover', 1600); };
+    if ($('lLogoX')) $('lLogoX').onclick = async function () { await AL.sb.rpc('radio_set', { p_slug: slug, p: { logo: '' } }); draw(); };
+    if ($('lCoverX')) $('lCoverX').onclick = async function () { await AL.sb.rpc('radio_set', { p_slug: slug, p: { cover: '' } }); draw(); };
+    $('lGo').onclick = async function () {
+      var ls = []; document.querySelectorAll('[data-lu]').forEach(function (u) { var n = document.querySelector('[data-ln="' + u.dataset.lu + '"]').value.trim(); if (u.value.trim()) ls.push({ name: n || u.value.trim(), url: u.value.trim() }); });
+      var p = { call_name: $('lC').value, freq: $('lF').value, slogan: $('lS').value, intro: $('lI').value, theme: { style: $('lSt').value, accent: $('lA').value }, links: ls,
+                lang: $('lL').value, tz: $('lZ').value, offair: $('lO').value, phone_open: $('lP').checked, cards_open: $('lK').checked, listed: $('lLi').checked };
+      var r = null; try { r = (await AL.sb.rpc('radio_set', { p_slug: slug, p: p })).data; } catch (e) {}
+      toast(r && r.ok ? L('저장했어요', 'Saved') : r && r.error === 'call_name' ? L('실제 방송사 이름은 쓸 수 없어요', 'Real broadcaster names are not allowed') : r && r.error === 'bad_url' ? L('링크는 https:// 로 시작해야 해요', 'Links must start with https://') : L('저장하지 못했어요', 'Could not save'));
+      if (r && r.ok) draw();
+    };
+  }
+
+  /* 📅 편성표 */
+  function prog(edit) {
+    var ps = (G.programs || []).slice().sort(function (a, b) { return a.start_min - b.start_min; });
+    if (edit !== undefined) return progEdit(edit);
+    $('body').innerHTML = '<div class="card"><h2>📅 ' + L('프로그램', 'Programs') + '</h2><p class="note">' + L('요일 · 시간마다 프로그램을 짜면 그 시각에 저절로 바뀌어요(1분마다 확인). 겹치면 짧은 프로그램이 이겨요(특집).', 'Programs switch automatically on time. If they overlap, the shorter one wins.') + '</p>' +
+      (ps.length ? ps.map(function (p) {
+        var on = G.program && G.program.id === p.id;
+        return '<div class="prog' + (on ? ' now' : '') + '"><span class="tm">' + hm(p.start_min) + '–' + hm(p.end_min) + '</span><div style="flex:1;min-width:0"><b>' + esc(p.name) + (on ? ' <span class="onair">ON AIR</span>' : '') + '</b><div class="note">' +
+          DAYS.filter(function (d, i) { return p.days & (1 << i); }).join(' ') + (p.dj_name ? ' · 🎙 ' + esc(p.dj_name) : '') + ' · ' + (p.req_open ? (p.req_mode === 'auto' ? L('신청 바로', 'Requests: auto') : L('신청함에서 고름', 'Requests: pick')) : L('신청 닫힘', 'No requests')) + '</div></div>' +
+          '<button class="btn g s" data-ed="' + p.id + '">' + L('고치기', 'Edit') + '</button></div>'; }).join('') : '<p class="note">' + L('프로그램이 없어요.', 'No programs.') + '</p>') +
+      '<button class="btn" id="pNew">➕ ' + L('프로그램 더하기', 'Add a program') + '</button></div>';
+    document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { progEdit(+b.dataset.ed); }; });
+    $('pNew').onclick = function () { progEdit(0); };
+  }
+  function progEdit(id) {
+    var p = (G.programs || []).find(function (x) { return x.id === id; }) || { name: '', days: 127, start_min: 1260, end_min: 1380, voice: true, voice_post: false, req_open: true, req_mode: 'pick', phone: true, cards: true, jingle_ids: [], jingle_when: 'start' };
+    var J = (ME && ME.jingles) || [], jon = (p.jingle_ids || []).map(Number);
+    $('body').innerHTML = '<div class="card"><h2>' + (id ? L('프로그램 고치기', 'Edit program') : L('새 프로그램', 'New program')) + '</h2>' +
+      '<label class="fl">' + L('이름', 'Name') + '<input class="in" id="gN" maxlength="40" value="' + esc(p.name) + '" placeholder="' + L('예: 밤의 신청곡', 'e.g. Late-night requests') + '"></label>' +
+      '<label class="fl">' + L('DJ 이름', 'DJ name') + '<input class="in" id="gD" maxlength="20" value="' + esc(p.dj_name || '') + '"></label>' +
+      '<b>' + L('요일', 'Days') + '</b><div class="row">' + DAYS.map(function (d, i) { return '<label class="sw" style="min-width:auto"><input type="checkbox" data-dy="' + i + '"' + (p.days & (1 << i) ? ' checked' : '') + '>' + d + '</label>'; }).join('') + '</div>' +
+      '<div class="row"><label class="fl" style="flex:1">' + L('시작', 'Start') + '<input class="in" type="time" id="gS" value="' + hm(p.start_min) + '"></label><label class="fl" style="flex:1">' + L('끝 (자정은 24:00)', 'End (24:00 = midnight)') + '<input class="in" id="gE" value="' + hm(p.end_min) + '" placeholder="23:00"></label></div>' +
+      '<label class="fl">' + L('소개 (편성표에 보임)', 'Description') + '<textarea class="in" id="gI" rows="2" maxlength="300">' + esc(p.intro || '') + '</textarea></label>' +
+      '<label class="fl">' + L('분위기 (AI 가 비슷한 곡을 고를 때)', 'Mood') + '<input class="in" id="gM" maxlength="40" value="' + esc(p.mood || '') + '"></label>' +
+      '<label class="fl">' + L('신청이 없을 때 틀 플레이리스트', 'Playlist when there are no requests') + '<select class="in" id="gP"><option value="">' + L('이 방송국에서 나온 곡 중에서', 'Songs played here') + '</option>' +
+        PL.map(function (x) { return '<option value="' + x.id + '"' + (x.id === p.pl ? ' selected' : '') + '>⭐ ' + esc(x.name) + ' (' + x.n + ')</option>'; }).join('') + '</select></label>' +
+      '<label class="sw"><input type="checkbox" id="gV"' + (p.voice ? ' checked' : '') + '>🗣 ' + L('곡 앞 AI DJ 소개', 'AI DJ intro') + '</label><label class="sw"><input type="checkbox" id="gVp"' + (p.voice_post ? ' checked' : '') + '>🗣 ' + L('곡 뒤 마무리 멘트', 'AI DJ wrap-up') + '</label>' +
+      '<label class="sw"><input type="checkbox" id="gR"' + (p.req_open ? ' checked' : '') + '>📝 ' + L('신청 받기', 'Take requests') + '</label>' +
+      '<label class="fl">' + L('신청이 오면', 'Requests go') + '<select class="in" id="gRm"><option value="pick"' + (p.req_mode === 'pick' ? ' selected' : '') + '>' + L('신청함으로 → 내가 골라 순서 정하기', 'to my inbox (I pick)') + '</option><option value="auto"' + (p.req_mode === 'auto' ? ' selected' : '') + '>' + L('바로 다음 곡 줄로', 'straight into the queue') + '</option></select></label>' +
+      '<label class="sw"><input type="checkbox" id="gPh"' + (p.phone ? ' checked' : '') + '>☎️ ' + L('전화 받기', 'Phone calls') + '</label><label class="sw"><input type="checkbox" id="gC"' + (p.cards ? ' checked' : '') + '>💌 ' + L('엽서 받기', 'Postcards') + '</label>' +
+      '<b>🎙 ' + L('내 목소리(징글)', 'Jingles') + '</b>' + (J.length ? J.map(function (j) { return '<label class="sw"><input type="checkbox" data-jg="' + j.id + '"' + (jon.indexOf(j.id) >= 0 ? ' checked' : '') + '>' + esc(j.name) + '</label>'; }).join('') +
+        '<select class="in" id="gJw">' + [['start', L('프로그램 · 방송을 시작할 때', 'At the start')], ['n3', L('3곡마다', 'Every 3 songs')], ['every', L('곡마다', 'Every song')], ['rand', L('가끔', 'Now and then')], ['off', L('끔', 'Off')]].map(function (x) {
+          return '<option value="' + x[0] + '"' + (p.jingle_when === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' : '<p class="note">' + L('아직 녹음한 목소리가 없어요.', 'No recordings yet.') + ' <a href="../dj/shop.html#jg">🎙</a></p>') +
+      '<div class="row"><button class="btn" id="gGo">' + L('저장', 'Save') + '</button><button class="btn g" id="gX">' + L('취소', 'Cancel') + '</button>' + (id ? '<button class="lnk" id="gDel">' + L('지우기', 'Delete') + '</button>' : '') + '</div></div>';
+    $('gX').onclick = function () { prog(); };
+    if ($('gDel')) $('gDel').onclick = async function () { await AL.sb.rpc('radio_program_del', { p_slug: slug, p_id: id }); toast(L('지웠어요', 'Deleted')); await load(); prog(); };
+    $('gGo').onclick = async function () {
+      var days = 0; document.querySelectorAll('[data-dy]').forEach(function (c) { if (c.checked) days |= (1 << +c.dataset.dy); });
+      var o = { id: id || null, name: $('gN').value, dj_name: $('gD').value, days: days, start_min: toMin($('gS').value), end_min: toMin($('gE').value.trim()), intro: $('gI').value, mood: $('gM').value, pl: $('gP').value || null,
+                voice: $('gV').checked, voice_post: $('gVp').checked, req_open: $('gR').checked, req_mode: $('gRm').value, phone: $('gPh').checked, cards: $('gC').checked,
+                jingle_ids: Array.from(document.querySelectorAll('[data-jg]:checked')).map(function (c) { return +c.dataset.jg; }), jingle_when: $('gJw') ? $('gJw').value : 'off' };
+      var r = null; try { r = (await AL.sb.rpc('radio_program_save', { p_slug: slug, p: o })).data; } catch (e) {}
+      if (!r || !r.ok) return toast({ name: L('이름을 넣어 주세요', 'Enter a name'), time: L('시간을 확인해 주세요 (예: 21:00 ~ 23:00)', 'Check the times'), days: L('요일을 골라 주세요', 'Pick days') }[r && r.error] || L('저장하지 못했어요', 'Could not save'));
+      toast(L('저장했어요', 'Saved')); await load(); prog();
+    };
+  }
+
+  /* 📥 엽서함 */
+  function inbox() {
+    var I = G.inbox || [];
+    var st = { private: L('진행자만', 'Private'), review: L('공개 기다림', 'Awaiting approval'), public: L('게시판에 공개', 'Public'), hidden: L('숨김', 'Hidden') };
+    $('body').innerHTML = '<div class="card"><h2>📥 ' + L('엽서함', 'Postcards') + '</h2><p class="note">' + L('곡 신청(신청함 · 순서)은 방송 화면의 📥 신청함 탭에서 골라요. 여기서는 엽서를 엽서 게시판에 걸지 정해요.', 'Pick requests in the On-air page inbox tab. Here you choose which postcards go on the board.') + '</p>' +
+      (I.length ? I.map(function (c) {
+        var fl = c.flags || {};
+        return '<div class="memo" style="align-items:center"><div style="width:110px;flex:none">' + (c.kind === 'image' ? '<img alt="" src="' + esc(c.url) + '" style="width:110px;height:90px;object-fit:cover;border-radius:8px">' : '<div class="pcard txt" style="font-size:13px;padding:8px;margin:0;max-height:90px;overflow:hidden">' + esc(c.text) + '</div>') + '</div>' +
+          '<div class="t"><b>' + esc(c.nick) + '</b> <i class="badge">' + esc(st[c.status] || c.status) + '</i>' + (fl.unsafe ? ' <i class="badge" style="background:#FEE2E2;color:#991B1B">⚠ ' + L('부적절 의심', 'Flagged') + '</i>' : '') + (fl.pii ? ' <i class="badge" style="background:#FEF3C7;color:#92400E">🔒 ' + L('개인정보', 'Personal info') + '</i>' : '') +
+          (c.kind === 'image' && c.text ? '<div class="note">' + esc(c.text) + '</div>' : '') + '<div class="note">' + (c.public_ok ? L('공개 동의함', 'OK to publish') : L('공개 동의 안 함', 'Not for publishing')) + '</div></div>' +
+          '<div class="acts">' + (c.public_ok && c.status !== 'public' && !fl.unsafe ? '<button class="btn s" data-cv="' + c.id + ':public">' + L('공개', 'Publish') + '</button>' : '') + (c.status !== 'hidden' ? '<button class="btn g s" data-cv="' + c.id + ':hidden">' + L('숨기기', 'Hide') + '</button>' : '<button class="btn g s" data-cv="' + c.id + ':private">' + L('되돌리기', 'Restore') + '</button>') + '</div></div>'; }).join('')
+        : '<p class="note">' + L('아직 온 엽서가 없어요.', 'No postcards yet.') + '</p>') + '</div>';
+    document.querySelectorAll('[data-cv]').forEach(function (b) { b.onclick = async function () { var a = b.dataset.cv.split(':'); b.disabled = true; await AL.sb.rpc('radio_card_review', { p_slug: slug, p_id: +a[0], p_status: a[1] }); await load(); inbox(); }; });
+  }
+
+  /* 🎤 내 곡 */
+  function tracks() {
+    var T = G.my_tracks || [], mx = (ME && ME.track_max) || 0;
+    var st = { active: L('방송 가능', 'Active'), held: L('신고로 잠시 내림', 'Paused (reported)') };
+    $('body').innerHTML = '<div class="card"><h2>🎤 ' + L('내 곡 올리기', 'Upload my song') + ' <span class="note">' + T.length + ' / ' + mx + '</span></h2>' +
+      '<p class="note">' + L('직접 만든 곡(작사 · 작곡)이나 직접 연주 · 녹음한 곡만 올릴 수 있어요. 남의 노래를 부른 커버 · 라이브는 올릴 수 없어요(저작권). 파일은 폰에서 MP3 로 줄여서 올라가요(20MB까지).',
+        'Only songs you wrote or performed yourself. No covers of other people’s songs. Files are compressed to MP3 on your phone (max 20MB).') + '</p>' +
+      (mx ? '<label class="btn g" style="cursor:pointer">🎵 ' + L('음악 파일 고르기', 'Choose an audio file') + '<input type="file" id="tF" accept="audio/*" hidden></label><p class="note" id="tFn"></p>' +
+        '<label class="fl">' + L('곡 제목', 'Title') + '<input class="in" id="tT" maxlength="80"></label><label class="fl">' + L('아티스트', 'Artist') + '<input class="in" id="tA" maxlength="60" value="' + esc(G.station.call_name) + '"></label>' +
+        '<label class="btn g s" style="cursor:pointer">🖼 ' + L('표지 그림 (선택)', 'Cover (optional)') + '<input type="file" id="tC" accept="image/*" hidden></label>' +
+        '<label class="fl">' + L('가사 (선택)', 'Lyrics (optional)') + '<textarea class="in" id="tL" rows="3" maxlength="4000"></textarea></label>' +
+        '<label class="sw" style="align-items:flex-start"><input type="checkbox" id="tR"><span>' + L('이 곡은 제가 직접 만들었거나 권리를 가진 곡이며, 다른 사람의 곡(커버 포함)이 아닙니다. 권리자 신고가 오면 내려질 수 있다는 것에 동의합니다.',
+          'I wrote or own the rights to this song; it is not someone else’s song (including covers). I agree it may be removed if a rights holder reports it.') + '</span></label>' +
+        '<button class="btn" id="tGo">' + L('올리기', 'Upload') + '</button><p class="note" id="tMsg"></p>'
+        : '<p class="note">' + L('라디오 이용권이 있으면 5곡까지 올릴 수 있어요. 더 필요하면 보관권(월 10 · 50 · 100곡)을 구매해 주세요.', 'With a radio pass you can upload 5 songs; buy storage passes for more.') + ' <a href="../dj/shop.html?radio=1">💳</a></p>') + '</div>' +
+      '<div class="card"><h2>' + L('올린 곡', 'Uploaded') + '</h2>' + (T.length ? T.map(function (x) {
+        return '<div class="song">' + (x.cover ? '<img alt="" src="' + esc(x.cover) + '">' : '<span class="tthumb">🎤</span>') + '<div class="t"><b>' + esc(x.title) + '</b><span>' + esc(x.artist || '') + ' · ' + esc(st[x.status] || x.status) + ' · ▶ ' + x.plays +
+          (x.reports ? ' · 🚩 ' + x.reports : '') + '</span></div><div class="acts"><button class="lnk" data-td="' + x.id + '">' + L('지우기', 'Delete') + '</button></div></div>'; }).join('') : '<p class="note">—</p>') + '</div>';
+    var file = null, cover = null;
+    if ($('tF')) {
+      $('tF').onchange = function () { file = this.files[0] || null; $('tFn').textContent = file ? file.name + ' · ' + (file.size / 1048576).toFixed(1) + 'MB' : ''; if (file && !$('tT').value) $('tT').value = file.name.replace(/\.[^.]+$/, '').slice(0, 80); };
+      $('tC').onchange = function () { cover = this.files[0] || null; if (cover) toast('🖼 ' + cover.name); };
+      $('tGo').onclick = upload;
+    }
+    document.querySelectorAll('[data-td]').forEach(function (b) { b.onclick = async function () { if (!confirmIn(b)) return; await AL.sb.rpc('radio_track_del', { p_id: +b.dataset.td }); await load(); tracks(); }; });
+    function confirmIn(b) { if (b.dataset.sure) return true; b.dataset.sure = 1; b.textContent = L('한 번 더 누르면 지워요', 'Tap again to delete'); return false; }
+    async function upload() {
+      var msg = $('tMsg'), btn = $('tGo');
+      if (!file) return toast(L('음악 파일을 골라 주세요', 'Choose a file'));
+      if (!$('tT').value.trim()) return toast(L('곡 제목을 넣어 주세요', 'Enter a title'));
+      if (!$('tR').checked) return toast(L('권리 확인에 체크해 주세요', 'Please confirm your rights'));
+      btn.disabled = true;
+      try {
+        msg.textContent = L('소리를 줄이는 중… (곡 길이에 따라 몇십 초)', 'Compressing… (may take a little while)');
+        var out = await toMp3(file, function (p) { msg.textContent = L('줄이는 중 ', 'Compressing ') + Math.round(p * 100) + '%'; });
+        msg.textContent = L('올리는 중…', 'Uploading…');
+        var u = await RADIO.upload('track', out.blob, 'mp3');
+        if (!u.ok) throw new Error(u.error === 'track_full' ? 'full' : 'up');
+        var cu = null; if (cover) { var cb = await RADIO.shrink(cover, 800, 0.85); var c = await RADIO.upload('image', cb, 'jpg'); if (c.ok) cu = c.url; }
+        var r = (await AL.sb.rpc('radio_track_add', { p_path: u.path, p_url: u.url, p_title: $('tT').value, p_artist: $('tA').value, p_cover: cu, p_dur: Math.round(out.dur), p_lyrics: $('tL').value, p_rights: true, p_size_kb: Math.round(out.blob.size / 1024) })).data;
+        if (!r || !r.ok) throw new Error(r && r.error === 'track_full' ? 'full' : 'add');
+        toast('🎤 ' + L('올렸어요! 방송 화면의 「노래」에서 신청할 수 있어요', 'Uploaded!'), 3500); await load(); tracks();
+      } catch (e) { btn.disabled = false; msg.textContent = e.message === 'full' ? L('칸이 다 찼어요. 보관권을 구매하거나 곡을 지워 주세요.', 'Storage full.') : e.message === 'decode' ? L('이 파일은 읽을 수 없어요. MP3 로 올려 주세요.', 'Cannot read this file; try MP3.') : L('올리지 못했어요. 다시 해 주세요.', 'Upload failed.'); }
+    }
+  }
+  // 🎵 폰에서 MP3(112kbps)로 줄이기 — MP3 이고 6MB 이하면 그대로
+  async function toMp3(file, prog) {
+    var buf = await file.arrayBuffer();
+    var Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx(), ab;
+    try { ab = await ctx.decodeAudioData(buf.slice(0)); } catch (e) { throw new Error('decode'); } finally { try { ctx.close(); } catch (e) {} }
+    if (/mpeg|mp3/.test(file.type || file.name) && file.size <= 6 * 1048576) return { blob: new Blob([buf], { type: 'audio/mpeg' }), dur: ab.duration };
+    if (!window.lamejs) throw new Error('decode');
+    var ch = Math.min(2, ab.numberOfChannels), sr = ab.sampleRate, enc = new lamejs.Mp3Encoder(ch, sr, 112), out = [], N = 1152 * 20;
+    var L0 = ab.getChannelData(0), R0 = ch > 1 ? ab.getChannelData(1) : null;
+    var conv = function (src, a, b) { var o = new Int16Array(b - a); for (var i = a; i < b; i++) { var v = Math.max(-1, Math.min(1, src[i])); o[i - a] = v < 0 ? v * 32768 : v * 32767; } return o; };
+    for (var i = 0; i < L0.length; i += N) {
+      var e = Math.min(L0.length, i + N), d = ch > 1 ? enc.encodeBuffer(conv(L0, i, e), conv(R0, i, e)) : enc.encodeBuffer(conv(L0, i, e));
+      if (d.length) out.push(new Uint8Array(d));
+      if ((i / N) % 25 === 0) { prog(i / L0.length); await new Promise(function (r) { setTimeout(r, 0); }); }
+    }
+    var f = enc.flush(); if (f.length) out.push(new Uint8Array(f));
+    return { blob: new Blob(out, { type: 'audio/mpeg' }), dur: ab.duration };
+  }
+
+  if (!slug) { location.href = './'; return; }
+  draw();
+})();
