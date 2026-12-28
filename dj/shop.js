@@ -77,15 +77,15 @@
         // 🌍 인터넷: 한국어 → 국내카드(원) + PayPal · 다른 언어 → PayPal(달러)만 / 앱: 애플 · 구글(그 나라 값)
         var krw = CAN === 'app' || (CAN === 'web' && LANGF === 'ko');
         return '<div class="song"><div class="t"><b>' + esc(name) + '</b><span>' + (krw ? won(x[1]) : '') + (CAN === 'web' ? (krw ? ' · ' : '') + 'US$' + x[3].toFixed(2) : '') + '</span></div><div class="acts">' +
-          (CAN === 'none' ? '' : (krw ? '<button class="btn s" data-buy="' + x[0] + '">' + L('카드', 'Card') + '</button>' : '') +
-            (CAN === 'web' ? '<button class="btn ' + (krw ? 'g ' : '') + 's" data-pp="' + x[0] + '">PayPal</button>' : '')) + '</div></div>'; }).join('') + '</div></div>';
+          (CAN === 'none' ? '' : (krw ? '<button class="btn s" data-buy="' + x[0] + '">' + (CAN === 'web' ? L('카드 구매', 'Card') : L('구매', 'Buy')) + '</button>' : '') +
+            (CAN === 'web' ? '<button class="btn ' + (krw ? 'g ' : '') + 's" data-pp="' + x[0] + '">' + L('PayPal 구매', 'PayPal') + '</button>' : '')) + '</div></div>'; }).join('') + '</div></div>';
     };
     html += block('🎧 ' + L('DJ 위브 1년 이용권', 'DJ Weve 1-year pass'),
-      L('방을 만드는 분만 사면 돼요. 더 사면 남은 기간에 1년이 붙고 AI 횟수도 더해져요. 자동 결제는 없어요.', 'Only hosts need it. Buying again adds a year and more AI. No auto-renewal.'), ITEMS.pass, 'pass');
+      L('방을 만드는 분만 구매하면 돼요. 더 구매하면 남은 기간에 1년이 붙고 AI 횟수도 더해져요. 자동 결제는 없어요.', 'Only hosts need it. Buying again adds a year and more AI. No auto-renewal.'), ITEMS.pass, 'pass');
     html += block('🤖 ' + L('AI 보충권', 'AI top-ups'),
       L('AI 1회 = 말로 신청 1번 · AI DJ 멘트 1번 · 비슷한 곡 고르기 1번. 글로 찾기는 세지 않아요. 이용권 기간 안에 써요.', '1 AI = one voice request, one DJ line or one similar-song pick. Typing is free. Use within your pass period.'), ITEMS.ai, 'ai');
     if (RADIO) html += block('📻 ' + L('보이는 개인 라디오', 'Personal radio'), L('개설비는 방송국 하나에 한 번 · 월 이용권은 더 살수록 기간이 이어져요.', 'Opening fee once per station · monthly passes stack.'), ITEMS.radio, 'radio');
-    if (CAN === 'none') html += '<div class="card"><p class="note">' + L('이 앱에서는 이용권을 살 수 없어요.', 'Passes can’t be purchased in this app.') + '</p></div>';
+    if (CAN === 'none') html += '<div class="card"><p class="note">' + L('이 앱에서는 이용권을 구매할 수 없어요.', 'Passes can’t be purchased in this app.') + '</p></div>';
     html += '<p class="note">' + L('노래는 유튜브 공식 플레이어로 화면에 띄워 재생해요(광고 포함). 이용권은 방 만들기 · AI DJ · 내 목소리 같은 도구 값이에요. 노래 값이 아니에요.',
       'Songs play in the official YouTube player (ads included). Passes pay for our tools — rooms, AI DJ, your voice — not for the music.') +
       ' <a href="../wafa_terms.html" style="color:inherit">' + L('이용약관', 'Terms') + '</a> · <a href="../wafa_privacy.html" style="color:inherit">' + L('개인정보처리방침', 'Privacy') + '</a></p>';

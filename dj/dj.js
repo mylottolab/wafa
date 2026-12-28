@@ -95,7 +95,7 @@
     back: ['‹ 처음으로', '‹ Home'],
     acctNo: ['방을 만드는 분은 로그인 · 이용권이 필요해요. 초대받아 들어오는 분은 무료예요.', 'Hosts need to sign in with a pass. Invited guests join free.'],
     acct: ['🤖 AI {n}회 · {d}까지', '🤖 {n} AI · until {d}'], acctNone: ['이용권이 없어요', 'No pass'], shop: ['💳 이용권 · 🎙 내 목소리', '💳 Passes · 🎙 My voice'],
-    needPlan: ['방을 만들려면 이용권이 필요해요', 'You need a pass to create a room'], noBuyHere: ['이 앱에서는 이용권을 살 수 없어요.', 'Passes can’t be purchased in this app.'],
+    needPlan: ['방을 만들려면 이용권이 필요해요', 'You need a pass to create a room'], noBuyHere: ['이 앱에서는 이용권을 구매할 수 없어요.', 'Passes can’t be purchased in this app.'],
     e_expired: ['방장 이용권이 끝나 이 방은 쉬고 있어요.', 'This room is paused — the host’s pass has ended.'], expiredMine: ['이용권이 끝나 방이 쉬고 있어요. 이용권을 사면 바로 다시 열려요.', 'Your pass ended. Buy a pass to reopen the room.'],
     e_ai_empty: ['방장 AI 횟수가 다 떨어졌어요. 글로 적어 신청해 주세요.', 'The host is out of AI. Please type your request.'],
     aiOutOwner: ['🤖 AI 횟수가 다 떨어져 DJ 멘트 · 말로 신청 · 비슷한 곡이 쉬고 있어요.', '🤖 Out of AI — DJ lines, voice requests and similar songs are paused.'], aiLeft: ['🤖 남은 AI {n}회', '🤖 {n} AI left'],
