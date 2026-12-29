@@ -118,7 +118,7 @@
     if (!on) { var m0 = modal('<h2>⭐ ' + L(s.call_name + ' 응원하기', 'Cheer ' + s.call_name) + '</h2><p class="note">' + L('응원 별을 보내려면 로그인해 주세요.', 'Please sign in to send stars.') + '</p><a class="btn" href="/alias_auth.html?next=' + encodeURIComponent('radio/station.html?s=' + slug) + '">' + L('로그인', 'Sign in') + '</a><button class="btn g s" id="cX0">' + L('닫기', 'Close') + '</button>'); $('cX0').onclick = function () { m0.remove(); }; return; }
     var me = null; try { me = (await AL.sb.rpc('radio_star_me')).data; } catch (e) {}
     var have = (me && me.stars) || 0, pick = 10;
-    var m = modal('<h2>⭐ ' + L(s.call_name + ' 응원하기', 'Cheer ' + s.call_name) + '</h2><p class="note">' + L('내 별 ', 'My stars ') + '<b>' + have + '</b>' + L('개 · 보낸 별은 방송국을 운영하는 분께 돌아가요.', ' · stars go to the station host.') + '</p>' +
+    var m = modal('<h2>⭐ ' + L(s.call_name + ' 응원하기', 'Cheer ' + s.call_name) + '</h2><p class="note">' + L('내 별 ', 'My stars ') + '<b>' + have + '</b>' + L('개 · 별 1개(110원)에서 부가세 · 결제 수수료 · 운영비를 빼고 절반인 55원이 방송국 진행자에게 돌아가요.', ' · of each 110 KRW star, half (55 KRW) goes to the host after VAT, payment fees and running costs.') + '</p>' +
       '<div class="row">' + [10, 50, 100, 500].map(function (n) { return '<button class="btn g s' + (n === 10 ? ' on' : '') + '" data-n="' + n + '">⭐ ' + n + '</button>'; }).join('') + '</div>' +
       '<input class="in" id="cN" inputmode="numeric" placeholder="' + L('직접 넣기', 'Custom') + '"><input class="in" id="cNick" maxlength="20" placeholder="' + L('닉네임', 'Nickname') + '" value="' + esc((window.DJ && DJ.nick()) || '') + '">' +
       '<input class="in" id="cM" maxlength="60" placeholder="' + L('응원 한마디 (선택)', 'A message (optional)') + '">' +

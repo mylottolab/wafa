@@ -77,7 +77,7 @@
     document.querySelectorAll('[data-se]').forEach(function (d) { d.onclick = function () { spon(+d.dataset.se); }; });
   }
 
-  /* 💰 수익 — 응원 별 정산 (별 1개 = 60원 · 1일~말일 → 다음 달 20일 · 1만 원 미만은 이월) */
+  /* 💰 수익 — 응원 별 정산 (별 1개 = 55원 · 1일~말일 → 다음 달 20일 · 1만 원 미만은 이월) */
   async function earn() {
     $('body').innerHTML = '<div class="card"><p class="note">…</p></div>';
     var e = null; try { e = (await AL.sb.rpc('radio_earn_me')).data; } catch (er) {}
@@ -86,7 +86,7 @@
     var ST = { pending: L('지급 예정', 'Scheduled'), paid: L('지급 완료', 'Paid'), carried: L('다음 달로 이월', 'Carried over'), held: L('합쳐서 정산', 'Merged') };
     var i = e.info || {};
     $('body').innerHTML = '<div class="card"><h2>💰 ' + L('이번 달 응원 별', 'Stars this month') + '</h2><p class="big" style="font-size:26px;font-weight:900">⭐ ' + Number(e.this_month.stars).toLocaleString() + ' → ' + won(e.this_month.won) + '</p>' +
-      '<p class="note">' + L('별 1개당 60원이 진행자 몫이에요. 매달 1일~말일에 받은 별을 다음 달 20일에 등록한 계좌로 보내 드려요. 합계가 1만 원이 안 되면 다음 달로 넘어가요.', 'You get 60 KRW per star. Stars from the 1st to the end of a month are paid on the 20th of the next month (minimum 10,000 KRW; otherwise carried over).') + '</p></div>' +
+      '<p class="note">' + L('별 1개(110원)에서 부가세 · 결제 수수료(앱은 앱 마켓 수수료) · 운영비를 빼고 절반인 55원이 진행자 몫이에요. 매달 1일~말일에 받은 별을 다음 달 20일에 등록한 계좌로 보내 드려요. 합계가 1만 원이 안 되면 다음 달로 넘어가요.', 'Of each 110 KRW star, after VAT, payment/app-store fees and running costs, half — 55 KRW — goes to you. Stars from the 1st to the end of a month are paid on the 20th of the next month (minimum 10,000 KRW; otherwise carried over).') + '</p></div>' +
       '<div class="card"><h2>📒 ' + L('정산 내역', 'Payouts') + '</h2>' + ((e.payouts || []).length ? e.payouts.map(function (p) {
         return '<div class="memo"><div class="t"><b>' + esc(p.ym) + '</b> · ' + won(p.amount) + (p.carried_in ? ' + ' + L('이월 ', 'carried ') + won(p.carried_in) : '') + ' · ' + (ST[p.status] || p.status) + (p.pay_on && p.status === 'pending' ? ' (' + esc(p.pay_on) + ')' : '') + '</div></div>'; }).join('') : '<p class="note">' + L('아직 없어요.', 'None yet.') + '</p>') +
       ((e.months || []).length ? '<p class="note">' + e.months.map(function (m) { return esc(m.ym) + ' ⭐' + m.stars; }).join(' · ') + '</p>' : '') + '</div>' +

@@ -1,6 +1,6 @@
 -- 💰 49 · 보이는 개인 라디오 수익 (2026-12-29) — 부름 서버 · 48 다음에 Run · 다시 돌려도 안전 · 맨 아래 'radio money ok'
 --   ① 📣 협찬 자리: 진행자가 광고주와 직접 계약 · 방송국 화면 협찬 띠 + AI DJ 협찬 멘트(프로그램 시작 · 몇 곡마다) — 수익은 모두 진행자 것(우리는 거치지 않음)
---   ② ⭐ 응원 별: 청취자가 별을 사서(1개 110원 · 부가세 포함) 방송국에 보냄 → 진행자 몫 1개 60원
+--   ② ⭐ 응원 별: 청취자가 별을 사서(1개 110원 · 부가세 포함) 방송국에 보냄 → 진행자 몫 1개 55원(50번에서 바꿈)
 --      매달 1일 ~ 말일에 받은 별 → 다음 달 20일 정산 · 1만 원이 안 되면 다음 달로 넘어감 · 앱에는 예금주 · 은행 · 계좌만(세금 서류는 세무사 절차로 따로)
 --      환불: 안 쓴 별만 7일 안(운영자가 처리) · 보낸 별은 환불 없음
 --   ③ 🚫 직접 돈 받는 링크 금지(송금 · 후원 사이트 · 계좌번호) — 굿즈 · 광고주 쇼핑몰 링크는 진행자 자유
@@ -238,7 +238,7 @@ begin
   end loop;
   update dj_wallet set stars = stars - p_stars, updated_at = now() where user_id = me;
   insert into radio_star_sends(from_user, station, owner, stars, nick, message, host_won, ym)
-  values (me, s.id, s.owner, p_stars, coalesce(nullif(left(btrim(coalesce(p_nick, '')), 20), ''), '청취자'), nullif(left(btrim(coalesce(p_message, '')), 60), ''), p_stars * 60,
+  values (me, s.id, s.owner, p_stars, coalesce(nullif(left(btrim(coalesce(p_nick, '')), 20), ''), '청취자'), nullif(left(btrim(coalesce(p_message, '')), 60), ''), p_stars * 55,
           to_char(now() at time zone 'Asia/Seoul', 'YYYY-MM'));
   update dj_rooms set active_at = now() where code = s.room;
   return jsonb_build_object('ok', true, 'stars', w.stars - p_stars);
@@ -276,7 +276,7 @@ begin
     'payouts', (select coalesce(jsonb_agg(jsonb_build_object('ym', p.ym, 'amount', p.amount, 'carried_in', p.carried_in, 'status', p.status, 'pay_on', p.pay_on, 'paid_at', p.paid_at) order by p.ym desc), '[]') from radio_payouts p where p.user_id = me),
     'info', case when pi.user_id is not null then jsonb_build_object('holder', pi.holder, 'bank', pi.bank, 'account', regexp_replace(pi.account, '.(?=.{4})', '*', 'g')) end);
 end $$;
--- 지난달(또는 p_ym) 정산 만들기: 진행자마다 그 달 별 × 60원 + 이월 → 1만 원 이상이면 다음 달 20일 지급 대기 · 아니면 이월 (같은 달은 한 번만)
+-- 지난달(또는 p_ym) 정산 만들기: 진행자마다 그 달 별 × 55원 + 이월 → 1만 원 이상이면 다음 달 20일 지급 대기 · 아니면 이월 (같은 달은 한 번만)
 create or replace function public.radio_payout_build(p_ym text default null) returns int
 language plpgsql volatile security definer set search_path = public as $$
 declare v_ym text := coalesce(p_ym, to_char((date_trunc('month', now() at time zone 'Asia/Seoul') - interval '1 month'), 'YYYY-MM')); o record; carry int; n int := 0; pay date;
