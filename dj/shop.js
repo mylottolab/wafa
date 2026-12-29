@@ -60,7 +60,7 @@
   }
   function draw() {
     var me = S.me || {}, logged = !!S.sess;
-    var html = '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a><div class="logo" style="font-size:18px">💳 ' + L('이용권 · 내 목소리', 'Passes · My voice') + '</div><div class="sp"></div>' + langPick() + '</div>';
+    var html = '<div class="top"><a class="pill" href="' + esc(BACK || (RADIO ? '../radio/' : './')) + '" style="text-decoration:none">‹</a><div class="logo" style="font-size:18px">💳 ' + L('이용권 · 내 목소리', 'Passes · My voice') + '</div><div class="sp"></div>' + langPick() + '</div>';
     if (!logged) {
       html += '<div class="card"><h2>' + L('로그인이 필요해요', 'Please sign in') + '</h2><p class="note">' +
         L('방을 만드는 분만 이용권이 필요해요. 초대받아 들어오는 가족 · 손님은 무료예요.', 'Only room hosts need a pass. Invited family and guests join free.') + '</p>' +
