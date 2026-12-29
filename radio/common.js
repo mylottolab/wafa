@@ -6,6 +6,13 @@
 (function () {
   'use strict';
   var R = window.RADIO = {};
+  // 🛒 이 화면에서 사는 곳을 보여도 되나 — 인터넷 · DJ 위브 앱 · 위브 라디오 앱만. 다른 앱(와파 · 부름 · 폰플러스원 · 중고폰 · 단톡방 등) 안에서는 사는 곳을 보이지도 말하지도 않음
+  R.shopOk = function () {
+    if (window.AliasNative && /DJWeve|WeveRadio/.test(navigator.userAgent)) return true;
+    if (window.AliasNative || window.KFNative || window.BurumApp || window.webkit && window.webkit.messageHandlers && !/DJWeve|WeveRadio/.test(navigator.userAgent) && /iPhone|iPad/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent)) return false;
+    try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return /DJWeve|WeveRadio/.test(navigator.userAgent); } catch (e) { return false; }
+    return !/; wv\)/.test(navigator.userAgent);
+  };
   R.fn = function (name) { return AL.SUPABASE_URL + '/functions/v1/' + name; };
   R.post = async function (name, body) {
     var s = await AL.sb.auth.getSession(); var tk = s && s.data && s.data.session ? s.data.session.access_token : AL.SUPABASE_ANON;

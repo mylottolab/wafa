@@ -107,7 +107,8 @@
   }
 
   /* ───────── ⭐ 응원하기 (별) ───────── */
-  function buyOk() {   // 이 화면에서 별을 살 수 있나 (라디오 · DJ 앱 또는 인터넷) — 다른 앱 안에서는 사는 곳 안내 없음
+  function buyOk() { return RADIO.shopOk(); }
+  function buyOk0() {   // 이 화면에서 별을 살 수 있나 (라디오 · DJ 앱 또는 인터넷) — 다른 앱 안에서는 사는 곳 안내 없음
     if (window.AliasNative && /DJWeve|WeveRadio/.test(navigator.userAgent)) return true;
     if (window.AliasNative || window.KFNative || window.BurumApp) return false;
     try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return false; } catch (e) { return false; }

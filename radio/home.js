@@ -31,7 +31,7 @@
         return '<div class="song">' + (s.logo ? '<img alt="" src="' + esc(s.logo) + '">' : '<span class="tthumb">📻</span>') + '<div class="t"><b>' + esc(s.call_name) + (s.freq ? ' ' + esc(s.freq) : '') + '</b><span>wafa.kr/fm/' + esc(s.slug) + '</span></div>' +
           '<div class="acts"><a class="btn g s" href="/fm/' + esc(s.slug) + '" target="_blank" rel="noopener" style="text-decoration:none">' + L('보기', 'View') + '</a><a class="btn s" href="studio.html?s=' + esc(s.slug) + '" style="text-decoration:none">🎛 ' + L('스튜디오', 'Studio') + '</a></div></div>'; }).join('') : '<p class="note">' + L('아직 방송국이 없어요.', 'No station yet.') + '</p>') +
         '<p class="note">' + (me && me.radio ? L('라디오 이용권 · ' + new Date(me.radio_until).toLocaleDateString('ko-KR') + '까지 · 방송국 ' + me.radio_slots + '개 · 🤖 AI ' + Number(me.ai_left || 0).toLocaleString() + '회', 'Radio pass until ' + new Date(me.radio_until).toLocaleDateString() + ' · ' + me.radio_slots + ' station(s) · ' + me.ai_left + ' AI') : L('라디오 이용권이 없어요.', 'No radio pass.')) +
-        ' <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권', 'Passes') + '</a></p></div>';
+        (RADIO.shopOk() ? ' <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권', 'Passes') + '</a>' : '') + '</p></div>';
       h += '<div class="card"><h2>➕ ' + L('새 방송국 만들기', 'Create a station') + '</h2>' +
         '<label class="fl">' + L('호출 명칭 (예: 미화FM)', 'Station name (e.g. Mihwa FM)') + '<input class="in" id="nC" maxlength="30"></label>' +
         '<label class="fl">' + L('주파수 느낌 번호 (선택 · 예: 93.5)', 'Frequency (optional, e.g. 93.5)') + '<input class="in" id="nF" maxlength="10" inputmode="decimal"></label>' +
@@ -52,7 +52,7 @@
         b.disabled = false;
         if (r && r.ok) { location.href = 'studio.html?s=' + r.slug + '&new=1'; return; }
         var e = r && r.error; toast(ERR[e] || L('만들지 못했어요', 'Could not create'));
-        if (e === 'need_plan' || e === 'need_open') setTimeout(function () { location.href = '../dj/shop.html?radio=1'; }, 1200);
+        if ((e === 'need_plan' || e === 'need_open') && RADIO.shopOk()) setTimeout(function () { location.href = '../dj/shop.html?radio=1'; }, 1200);
       };
     }
   }

@@ -74,7 +74,7 @@
       (me.used_30d ? ' · ' + L('최근 30일 ' + me.used_30d + '회 씀', me.used_30d + ' used in 30 days') : '') + '</p></div>';
     if (P.get('made')) html += '<div class="card" id="madeC"><p class="note">' + L('결제 결과를 확인하는 중…', 'Checking your payment…') + '</p></div>';
     if (P.get('webpaid') === '0') html += '<div class="card"><p class="note">' + esc(P.get('msg') || L('결제를 마치지 못했어요.', 'Payment was not completed.')) + '</p></div>';
-    var block = function (title, note, list, kind) {
+    var block = function (title, note, list, kind) { if (CAN === 'none') return '';   // 다른 앱 안에서는 상품 · 값을 보이지 않음
       return '<div class="card"><h2>' + title + '</h2>' + (note ? '<p class="note">' + note + '</p>' : '') + '<div class="list">' + list.map(function (x) {
         var name = kind === 'pass' ? L('1년 이용권 · AI ' + x[2].toLocaleString() + '회', '1-year pass · ' + x[2].toLocaleString() + ' AI')
           : kind === 'ai' ? L('AI 보충권 ' + x[2].toLocaleString() + '회', 'AI top-up ' + x[2].toLocaleString())

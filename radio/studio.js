@@ -29,8 +29,8 @@
     var s = G.station;
     $('app').innerHTML = '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a><div class="logo" style="font-size:18px;flex:1;min-width:0">🎛 ' + esc(s.call_name) + '</div>' +
       '<a class="pill" href="/fm/' + esc(slug) + '" target="_blank" rel="noopener" style="text-decoration:none">📻 ' + L('방송 화면', 'On air') + '</a></div>' +
-      (G.live ? '' : '<div class="card"><p class="saying">' + L('라디오 이용권이 끝나 방송이 쉬고 있어요.', 'Your radio pass has ended; the station is paused.') + ' <a href="../dj/shop.html?radio=1">💳</a></p></div>') +
-      '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · <a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>' +
+      (G.live ? '' : '<div class="card"><p class="saying">' + L('라디오 이용권이 끝나 방송이 쉬고 있어요.', 'Your radio pass has ended; the station is paused.') + (RADIO.shopOk() ? ' <a href="../dj/shop.html?radio=1">💳</a>' : '') + '</p></div>') +
+      '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + (RADIO.shopOk() ? ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · ' : ' · ') + '<a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>' +
       '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
         return '<button class="btn g s' + (tab === x[0] ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div id="body"></div>';
     document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; draw(); }; });
@@ -221,7 +221,7 @@
         '<label class="sw" style="align-items:flex-start"><input type="checkbox" id="tR"><span>' + L('이 곡은 제가 직접 만들었거나 권리를 가진 곡이며, 다른 사람의 곡(커버 포함)이 아닙니다. 권리자 신고가 오면 내려질 수 있다는 것에 동의합니다.',
           'I wrote or own the rights to this song; it is not someone else’s song (including covers). I agree it may be removed if a rights holder reports it.') + '</span></label>' +
         '<button class="btn" id="tGo">' + L('올리기', 'Upload') + '</button><p class="note" id="tMsg"></p>'
-        : '<p class="note">' + L('라디오 이용권이 있으면 5곡까지 올릴 수 있어요. 더 필요하면 보관권(월 10 · 50 · 100곡)을 구매해 주세요.', 'With a radio pass you can upload 5 songs; buy storage passes for more.') + ' <a href="../dj/shop.html?radio=1">💳</a></p>') + '</div>' +
+        : '<p class="note">' + (RADIO.shopOk() ? L('라디오 이용권이 있으면 5곡까지 올릴 수 있어요. 더 필요하면 보관권(월 10 · 50 · 100곡)을 구매해 주세요.', 'With a radio pass you can upload 5 songs; buy storage passes for more.') + ' <a href="../dj/shop.html?radio=1">💳</a>' : L('라디오 이용권이 있으면 5곡까지 올릴 수 있어요.', 'With a radio pass you can upload 5 songs.')) + '</p>') + '</div>' +
       '<div class="card"><h2>' + L('올린 곡', 'Uploaded') + '</h2>' + (T.length ? T.map(function (x) {
         return '<div class="song">' + (x.cover ? '<img alt="" src="' + esc(x.cover) + '">' : '<span class="tthumb">🎤</span>') + '<div class="t"><b>' + esc(x.title) + '</b><span>' + esc(x.artist || '') + ' · ' + esc(st[x.status] || x.status) + ' · ▶ ' + x.plays +
           (x.reports ? ' · 🚩 ' + x.reports : '') + '</span></div><div class="acts"><button class="lnk" data-td="' + x.id + '">' + L('지우기', 'Delete') + '</button></div></div>'; }).join('') : '<p class="note">—</p>') + '</div>';
@@ -249,7 +249,7 @@
         var r = (await AL.sb.rpc('radio_track_add', { p_path: u.path, p_url: u.url, p_title: $('tT').value, p_artist: $('tA').value, p_cover: cu, p_dur: Math.round(out.dur), p_lyrics: $('tL').value, p_rights: true, p_size_kb: Math.round(out.blob.size / 1024) })).data;
         if (!r || !r.ok) throw new Error(r && r.error === 'track_full' ? 'full' : 'add');
         toast('🎤 ' + L('올렸어요! 방송 화면의 「노래」에서 신청할 수 있어요', 'Uploaded!'), 3500); await load(); tracks();
-      } catch (e) { btn.disabled = false; msg.textContent = e.message === 'full' ? L('칸이 다 찼어요. 보관권을 구매하거나 곡을 지워 주세요.', 'Storage full.') : e.message === 'decode' ? L('이 파일은 읽을 수 없어요. MP3 로 올려 주세요.', 'Cannot read this file; try MP3.') : L('올리지 못했어요. 다시 해 주세요.', 'Upload failed.'); }
+      } catch (e) { btn.disabled = false; msg.textContent = e.message === 'full' ? (RADIO.shopOk() ? L('칸이 다 찼어요. 보관권을 구매하거나 곡을 지워 주세요.', 'Storage full.') : L('칸이 다 찼어요. 곡을 지워 주세요.', 'Storage full.')) : e.message === 'decode' ? L('이 파일은 읽을 수 없어요. MP3 로 올려 주세요.', 'Cannot read this file; try MP3.') : L('올리지 못했어요. 다시 해 주세요.', 'Upload failed.'); }
     }
   }
   // 🎵 폰에서 MP3(112kbps)로 줄이기 — MP3 이고 6MB 이하면 그대로
