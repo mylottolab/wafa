@@ -31,10 +31,66 @@
       '<a class="pill" href="/fm/' + esc(slug) + '" target="_blank" rel="noopener" style="text-decoration:none">📻 ' + L('방송 화면', 'On air') + '</a></div>' +
       (G.live ? '' : '<div class="card"><p class="saying">' + L('라디오 이용권이 끝나 방송이 쉬고 있어요.', 'Your radio pass has ended; the station is paused.') + (RADIO.shopOk() ? ' <a href="../dj/shop.html?radio=1">💳</a>' : '') + '</p></div>') +
       '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + (RADIO.shopOk() ? ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · ' : ' · ') + '<a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>' +
-      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['cue', '📋 ' + L('큐시트', 'Cue sheets')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
+      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['cue', '📋 ' + L('큐시트', 'Cue sheets')], ['live', '🔴 ' + L('생방송', 'Live')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
         return '<button class="btn g s' + (tab === x[0] ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div id="body"></div>';
     document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; draw(); }; });
-    ({ look: look, prog: prog, cue: cue, inbox: inbox, tracks: tracks, spon: spon, earn: earn })[tab]();
+    ({ look: look, prog: prog, cue: cue, live: live, inbox: inbox, tracks: tracks, spon: spon, earn: earn })[tab]();
+  }
+
+  /* 🔴 생방송 · 📞 전화 연결 — 이 화면을 켜 둔 동안만 생방송 (닫으면 30초 뒤 저절로 꺼짐)
+     🎙 마이크: 청취자 모두가 내 목소리를 들음(그동안 노래 잠시 멈춤) · ☎️ 전화가 오면 벨 → 받기 → 둘이 통화(노래는 계속)
+     📡 방송에 내보내기: 건 사람이 동의한 경우만 · 청취자 모두가 통화를 들음(노래 잠시 멈춤) */
+  var LV = { mic: null, poll: null, callAu: null, call: null, on: false, micOn: false, ring: null };
+  function liveStop() { if (LV.poll) clearInterval(LV.poll); LV.poll = null; if (LV.mic) LV.mic.stop(); LV.mic = null; if (LV.callAu) LV.callAu.stop(); LV.callAu = null; if (LV.ring) clearInterval(LV.ring); LV.ring = null; LV.on = false; LV.micOn = false; LV.call = null; }
+  function live() {
+    var on = LV.on, c = LV.call;
+    var ST = { ring: '📞 ' + L('전화가 왔어요', 'Incoming call'), talk: '🗣 ' + L('통화 중 (나만 들어요)', 'On the line (private)'), air: '📡 ' + L('방송 중 (모두가 들어요)', 'On air (everyone hears)') };
+    $('body').innerHTML = '<div class="card"><h2>🔴 ' + L('생방송 · 전화 연결', 'Live & phone-in') + '</h2>' +
+      (on ? '<p><b style="color:#ef4444">● ON AIR</b> · ' + L('이 화면을 켜 두세요. 닫으면 30초 뒤 생방송이 꺼져요.', 'Keep this screen open; closing it ends the live show in 30s.') + '</p>' +
+        '<div class="row"><button class="btn' + (LV.micOn ? '' : ' g') + '" id="lvMic" style="flex:1">' + (LV.micOn ? '🎙 ' + L('마이크 켜짐 — 끄기', 'Mic ON — turn off') : '🎙 ' + L('마이크 켜기 (모두에게)', 'Mic on (to everyone)')) + '</button></div>' +
+        '<p class="note">' + L('마이크를 켜면 노래가 잠시 멈추고 청취자 모두가 내 목소리를 들어요. 끄면 노래가 이어서 나와요. 이어폰을 쓰면 소리가 울리지 않아요.', 'While the mic is on, music pauses and everyone hears you. Use earphones to avoid echo.') + '</p>' +
+        (c ? '<div class="card" style="border:2px solid #f59e0b"><h2>' + (ST[c.state] || '') + '</h2><p><b>' + esc(c.nick || '') + '</b> ' + (c.consent ? '· 📡 ' + L('방송에 나가도 좋대요', 'OK to air') : '· 🔒 ' + L('방송 내보내기에 동의하지 않았어요', 'Did not agree to air')) + '</p><div class="row">' +
+          (c.state === 'ring' ? '<button class="btn" id="lvAcc">📞 ' + L('받기', 'Answer') + '</button>' : '') +
+          (c.state === 'talk' && c.consent ? '<button class="btn" id="lvAir">📡 ' + L('방송에 내보내기', 'Put on air') + '</button>' : '') +
+          (c.state === 'air' ? '<button class="btn g" id="lvPriv">🔒 ' + L('나만 듣기로', 'Take off air') + '</button>' : '') +
+          '<button class="btn g" id="lvHang">☎️ ' + L('끊기', 'Hang up') + '</button></div>' +
+          '<p class="note">' + L('신청곡은 통화로 듣고, 방송 화면의 신청창에서 넣어 주세요. 통화 목소리는 저장되지 않아요.', 'Take the request on the call and add it from the station page. Calls are not recorded.') + '</p></div>'
+          : '<p class="note">☎️ ' + L('지금 청취자가 다이얼을 돌리면 이 화면으로 전화가 와요(한 번에 한 분 · 나머지는 통화 중).', 'Listeners who dial now will ring here — one at a time.') + '</p>') +
+        '<button class="btn g" id="lvOff">⏹ ' + L('생방송 끄기', 'End live') + '</button>'
+      : '<p class="note">' + L('생방송을 켜면 청취자에게 「🔴 생방송 중」이 보이고, 다이얼 전화가 30초 녹음 대신 이 화면으로 바로 연결돼요. 노래는 지금처럼 나오고, 마이크를 켤 때만 잠시 멈춰요.', 'Going live shows a LIVE badge and routes phone calls straight to you.') + '</p>' +
+        '<button class="btn" id="lvOn">🔴 ' + L('생방송 켜기', 'Go live') + '</button><p class="note" id="lvMsg"></p>') + '</div>';
+    if (!on) { $('lvOn').onclick = liveOn; return; }
+    $('lvMic').onclick = async function () { var to = !LV.micOn; var r = await RLIVE.post('host_mic', { slug: slug, on: to }); if (r && r.ok) { LV.micOn = to; live(); } };
+    $('lvOff').onclick = async function () { await RLIVE.post('host_off', { slug: slug }); liveStop(); live(); };
+    if ($('lvAcc')) $('lvAcc').onclick = async function () { var r = await RLIVE.post('accept', { slug: slug }); if (r && r.ok) { LV.call.state = 'talk'; live(); } };
+    if ($('lvAir')) $('lvAir').onclick = async function () { var r = await RLIVE.post('air', { slug: slug, on: true }); if (r && r.ok) { LV.call.state = 'air'; live(); } };
+    if ($('lvPriv')) $('lvPriv').onclick = async function () { var r = await RLIVE.post('air', { slug: slug, on: false }); if (r && r.ok) { LV.call.state = 'talk'; live(); } };
+    if ($('lvHang')) $('lvHang').onclick = async function () { await RLIVE.post('hangup', { slug: slug }); if (LV.callAu) LV.callAu.stop(); LV.callAu = null; LV.call = null; RADIO.tone('hang'); live(); };
+  }
+  async function liveOn() {
+    var msg = $('lvMsg'); msg.textContent = L('마이크를 연결하는 중…', 'Connecting the mic…'); this.disabled = true;
+    try {
+      LV.mic = await RLIVE.send('host_on', { slug: slug });
+      LV.mic.mute(true); LV.on = true; LV.micOn = false;   // 마이크는 연결만 · 켜기 전까지 소리 안 나감
+      LV.poll = setInterval(livePoll, 3000); livePoll(); live();
+    } catch (e) {
+      this.disabled = false;
+      msg.textContent = e.message === 'not_ready' ? L('생방송 준비가 아직 안 됐어요(운영자 설정 필요).', 'Live is not set up yet.') : e.message === 'need_plan' ? L('라디오 이용권이 필요해요.', 'A radio pass is needed.') :
+        /Permission|NotAllowed/i.test(e.name || e.message) ? L('마이크를 허락해 주세요.', 'Please allow the microphone.') : L('연결하지 못했어요. 다시 해 주세요.', 'Could not connect.');
+    }
+  }
+  async function livePoll() {
+    if (!LV.on) return;
+    var d = await RLIVE.post('host_poll', { slug: slug }); if (!d || !d.ok) return;
+    if (LV.mic) LV.mic.mute(!(LV.micOn || (d.call && d.call.state !== 'ring')));   // 마이크를 켰거나 통화 중일 때만 내 목소리가 나감
+    var was = LV.call ? LV.call.state : null, now = d.call ? d.call.state : null;
+    LV.call = d.call;
+    if (now === 'ring' && !LV.ring) { RADIO.tone('ring'); LV.ring = setInterval(function () { RADIO.tone('ring'); }, 3500); }
+    if (now !== 'ring' && LV.ring) { clearInterval(LV.ring); LV.ring = null; }
+    if (now && !LV.callAu) { try { LV.callAu = await RLIVE.listen('caller', { slug: slug }); } catch (e) { LV.callAu = null; } }   // 벨이 울릴 때부터 미리 연결(받으면 바로 들림)
+    if (LV.callAu) LV.callAu.audio.muted = now === 'ring';
+    if (!now && LV.callAu) { LV.callAu.stop(); LV.callAu = null; if (was) RADIO.tone('hang'); }
+    if (was !== now && tab === 'live') live();
   }
 
   /* 📋 큐시트 예약 방송 — 🎙 내 멘트 녹음 · 🎵 유튜브 곡 · 🎤 내 곡을 순서대로 짜 두면 정한 시각에 저절로 방송

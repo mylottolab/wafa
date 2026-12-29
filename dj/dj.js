@@ -740,7 +740,9 @@
 
   // 📻 품는 화면이 쓰는 창구
   window.DJ = { S: S, code: function () { return code; }, guest: function () { return guest; }, nick: function () { return nick; }, rpc: rpc, call: call, add: add, find: find,
-                refresh: refresh, askNick: askNick, toast: toast, t: t, esc: esc, pos: pos, lang: function () { return LANGF; }, start: function () { if (!S.started) { S.started = true; if ($('tap')) $('tap').hidden = true; S.loaded = null; keepAwake(true); sync(true); } } };
+                refresh: refresh, askNick: askNick, toast: toast, t: t, esc: esc, pos: pos, lang: function () { return LANGF; },
+                mute: function (on) { S.muted = !!on; try { if (S.player) { if (on) S.player.mute(); else S.player.unMute(); } } catch (e) {} try { if (S.au) S.au.muted = !!on; } catch (e) {} },   // 📞 52: 전화 · 생방송 중에는 이 화면의 노래 소리를 끔
+                start: function () { if (!S.started) { S.started = true; if ($('tap')) $('tap').hidden = true; S.loaded = null; keepAwake(true); sync(true); } } };
   /* 시작 */
   (async function () {
     if (!sb) { $('app').textContent = 'alias_common.js'; return; }

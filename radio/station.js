@@ -41,7 +41,7 @@
       '<div class="st-call">' + esc(s.call_name) + (s.freq ? '<small>' + esc(s.freq) + '</small>' : '') + '</div>' + (s.slogan ? '<div class="st-slogan">' + esc(s.slogan) + '</div>' : '') +
       '<div class="st-prog">' + (G.live ? '<span class="onair">ON AIR</span>' : '<span class="offair">OFF AIR</span>') +
       (pg ? '<span>' + esc(pg.name) + (pg.dj_name ? ' · ' + esc(pg.dj_name) : '') + ' · ' + RADIO.hhmm(pg.start_min) + '–' + RADIO.hhmm(pg.end_min) + '</span>' : '') +
-      '<span id="stLst" style="opacity:.85"></span></div></div>';
+      '<span id="stLst" style="opacity:.85"></span><span id="stLive"></span></div></div>';
     $('stShare').onclick = share; $('stCheer').onclick = cheer;
     if (s.cover) $('stHero').style.backgroundImage = 'url("' + String(s.cover).replace(/["\\\n]/g, encodeURIComponent) + '")';
   }
@@ -144,6 +144,7 @@
     var s = G.station, num = String(s.freq || '114').replace(/[^0-9]/g, '').slice(0, 6) || '114', got = '';
     var m = modal('<h2>☎️ ' + esc(s.call_name) + '</h2><p class="note">' + L('다이얼을 돌려 ' + num + ' 번으로 걸어 주세요. 방송국 전화는 한 번에 한 분만 연결돼요.', 'Dial ' + num + '. The station takes one caller at a time.') + '</p>' +
       '<div class="dnum" id="dN"></div><div class="dial"><div class="wheel" id="dW"></div><div class="center">' + esc(s.call_name) + '<br>' + esc(num) + '</div><div class="stop"></div></div>' +
+      '<label class="sw" id="dCons" style="font-size:13px"><input type="checkbox" id="dOk">📡 ' + L('진행자와 통화할 때 내 목소리가 방송에 나가도 좋아요', 'OK to put my voice on air if the host answers live') + '</label>' +
       '<p class="note" id="dMsg"></p><div class="row"><button class="btn g s" id="dAuto">' + L('바로 걸기', 'Quick dial') + '</button><button class="btn g s" id="dX">' + L('끊기', 'Hang up') + '</button></div>');
     var W = $('dW'), digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
     digits.forEach(function (dg, i) {   // 오른쪽 위에서 시계 반대 방향으로 1 … 0
@@ -172,11 +173,37 @@
         $('dMsg').textContent = L('뚜— 뚜— 통화 중이에요. 잠시 뒤 다시 걸어 주세요.', 'Busy. Please try again in a moment.'); RADIO.tone('busy');
         setTimeout(function () { if (!closed) { done = false; got = ''; $('dN').textContent = ''; $('dAuto').disabled = false; } }, 6000); return;
       }
+      if (r.live) return liveCall();   // 🔴 생방송 중: 진행자에게 바로
       $('dMsg').innerHTML = '<b>📞 ' + L('연결됐어요!', 'Connected!') + '</b>';
       var g = r.greet ? { ok: true, audio: r.greet } : await DJ.call({ greet: slug });
       if (g && g.ok && g.audio && !closed) await new Promise(function (ok) { var a = new Audio('data:audio/mpeg;base64,' + g.audio); a.onended = ok; a.onerror = ok; var p = a.play(); if (p && p.catch) p.catch(ok); setTimeout(ok, 12000); });
       if (closed) return;
       talk();
+    }
+    // 🔴 생방송 전화: 내 마이크를 올리고 → 진행자가 받으면 진행자 목소리를 들음 (그동안 이 화면의 노래 소리는 끔)
+    var LC = null, HA = null, lcPoll = null;
+    function lcEnd(msg) {
+      if (lcPoll) clearInterval(lcPoll); lcPoll = null; if (LC) LC.stop(); LC = null; if (HA) HA.stop(); HA = null; LIVE.me = false;
+      try { DJ.mute(false); } catch (e) {}
+      if (msg && $('dMsg')) $('dMsg').innerHTML = msg;
+    }
+    async function liveCall() {
+      $('dMsg').innerHTML = '🔴 ' + L('생방송 중이에요! 진행자에게 연결하는 중…', 'Live now! Connecting you to the host…');
+      try { LC = await RLIVE.send('call_pub', { slug: slug, guest: DJ.guest(), nick: DJ.nick() || '', consent: $('dOk').checked }); }
+      catch (e) { $('dMsg').textContent = /Permission|NotAllowed/i.test(e.name || e.message) ? L('마이크를 허락해 주세요.', 'Please allow the microphone.') : e.message === 'busy' ? L('뚜— 뚜— 통화 중이에요.', 'Busy.') : L('연결하지 못했어요. 다시 걸어 주세요.', 'Could not connect.'); hang(); return; }
+      LIVE.me = true; try { DJ.mute(true); } catch (e) {}
+      var state = 'ring', rt = setInterval(function () { if (state === 'ring') RADIO.tone('ring'); }, 3500); RADIO.tone('ring');
+      $('dMsg').innerHTML = '📞 ' + L('진행자에게 벨이 울리고 있어요…', 'Ringing the host…');
+      $('dX').onclick = async function () { closed = true; clearInterval(rt); await RLIVE.post('call_end', { slug: slug, guest: DJ.guest() }); lcEnd(); RADIO.tone('hang'); m.remove(); };
+      lcPoll = setInterval(async function () {
+        var d = null; try { d = (await AL.sb.rpc('radio_live_pub', { p_slug: slug, p_guest: DJ.guest() })).data; } catch (e) {}
+        if (!d || !d.ok) return;
+        var now = d.me && d.me.state;
+        if (!now) { clearInterval(rt); lcEnd('☎️ ' + L('통화가 끝났어요. 고마워요!', 'The call has ended. Thank you!')); RADIO.tone('hang'); return; }
+        if (now !== 'ring' && state === 'ring') { clearInterval(rt); try { HA = await RLIVE.listen('host', { slug: slug, guest: DJ.guest() }); } catch (e) {} }
+        state = now;
+        $('dMsg').innerHTML = now === 'ring' ? '📞 ' + L('진행자에게 벨이 울리고 있어요…', 'Ringing the host…') : now === 'air' ? '📡 <b>' + L('지금 방송에 나가고 있어요!', 'You are on air!') + '</b>' : '🗣 <b>' + L('진행자와 통화 중이에요 — 신청곡과 사연을 말씀하세요', 'You are talking with the host') + '</b>';
+      }, 2000);
     }
     async function talk() {   // 30초까지 말하기 → 신청곡 · 사연
       if (!navigator.mediaDevices || !window.MediaRecorder) { $('dMsg').textContent = L('마이크를 쓸 수 없어요.', 'Microphone unavailable.'); hang(); return; }
@@ -264,6 +291,25 @@
     };
   }
 
+  /* 🔴 생방송 듣기 — 진행자 마이크 · 방송에 내보낸 통화 (노래는 서버가 잠시 멈춤) */
+  var LIVE = { me: false, host: null, caller: null, v: 0, busy: false };
+  RLIVE.onBlocked = function () { if ($('stLive')) $('stLive').innerHTML = ' <button class="pill" id="lvPlay">🔊 ' + L('생방송 듣기', 'Listen live') + '</button>';
+    if ($('lvPlay')) $('lvPlay').onclick = function () { [LIVE.host, LIVE.caller].forEach(function (x) { if (x) try { x.audio.play(); } catch (e) {} }); $('stLive').innerHTML = ' <span class="onair">🔴 LIVE</span>'; }; };
+  async function liveTick() {
+    if (LIVE.busy || !window.DJ || document.hidden) return; LIVE.busy = true;
+    try {
+      var d = (await AL.sb.rpc('radio_live_pub', { p_slug: slug, p_guest: DJ.guest() })).data;
+      if (!d || !d.ok) return;
+      if ($('stLive') && !$('lvPlay')) $('stLive').innerHTML = d.on ? ' <span class="onair">🔴 LIVE' + (d.air ? ' · 📞 ' + esc(d.air_nick || '') : d.mic ? ' · 🎙' : '') + '</span>' : '';
+      if (LIVE.me) return;   // 내가 전화 중이면 전화 창이 따로 들음
+      var wantH = d.on && (d.mic || d.air), wantC = d.on && d.air;
+      if (wantH && !LIVE.host) { try { LIVE.host = await RLIVE.listen('host', { slug: slug }); } catch (e) {} }
+      if (!wantH && LIVE.host) { LIVE.host.stop(); LIVE.host = null; }
+      if (wantC && !LIVE.caller) { try { LIVE.caller = await RLIVE.listen('caller', { slug: slug }); } catch (e) {} }
+      if (!wantC && LIVE.caller) { LIVE.caller.stop(); LIVE.caller = null; }
+    } catch (e) {} finally { LIVE.busy = false; }
+  }
+
   async function reload() { var g = await load(); if (g && g.ok) { G = g; head(); more(); } }
 
   /* 시작 */
@@ -273,8 +319,9 @@
     RADIO.theme(G.station); head(); more();
     if (!G.live) { $('app').innerHTML = '<div class="card"><p>' + L('방송국이 잠시 쉬고 있어요.', 'This station is taking a break.') + '</p></div>'; return; }
     window.DJ_EMBED = { code: G.station.room, onBuild: addReqButtons, onState: function (r) { if (G.program && r.program_id !== G.program.id) reload(); } };
-    var s = document.createElement('script'); s.src = (location.pathname.indexOf('/fm/') === 0 ? '/dj/' : '../dj/') + 'dj.js?v=20261229g'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.src = (location.pathname.indexOf('/fm/') === 0 ? '/dj/' : '../dj/') + 'dj.js?v=20261230a'; document.body.appendChild(s);
     setInterval(function () { if (window.DJ && $('stLst')) $('stLst').textContent = '🎧 ' + DJ.S.listeners; }, 3000);
     setInterval(reload, 60000);
+    setInterval(liveTick, 4000); setTimeout(liveTick, 1500);
   })();
 })();
