@@ -31,10 +31,132 @@
       '<a class="pill" href="/fm/' + esc(slug) + '" target="_blank" rel="noopener" style="text-decoration:none">📻 ' + L('방송 화면', 'On air') + '</a></div>' +
       (G.live ? '' : '<div class="card"><p class="saying">' + L('라디오 이용권이 끝나 방송이 쉬고 있어요.', 'Your radio pass has ended; the station is paused.') + (RADIO.shopOk() ? ' <a href="../dj/shop.html?radio=1">💳</a>' : '') + '</p></div>') +
       '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + (RADIO.shopOk() ? ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · ' : ' · ') + '<a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>' +
-      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
+      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['cue', '📋 ' + L('큐시트', 'Cue sheets')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
         return '<button class="btn g s' + (tab === x[0] ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div id="body"></div>';
     document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; draw(); }; });
-    ({ look: look, prog: prog, inbox: inbox, tracks: tracks, spon: spon, earn: earn })[tab]();
+    ({ look: look, prog: prog, cue: cue, inbox: inbox, tracks: tracks, spon: spon, earn: earn })[tab]();
+  }
+
+  /* 📋 큐시트 예약 방송 — 🎙 내 멘트 녹음 · 🎵 유튜브 곡 · 🎤 내 곡을 순서대로 짜 두면 정한 시각에 저절로 방송
+     (노래는 유튜브 공식 플레이어 그대로 · 멘트는 내 목소리 파일 · 큐시트 칸에는 AI 멘트 · 징글을 끼우지 않음 · 큐시트 중 신청곡은 끝난 뒤 이어서) */
+  var CUE = null, CV = [];
+  function mmss(n) { n = Math.round(n || 0); return Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2); }
+  function localDT(iso) { if (!iso) return ''; var d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+  async function cue(edit) {
+    var d = null; try { d = (await AL.sb.rpc('radio_cue_list', { p_slug: slug })).data; } catch (e) {}
+    if (!d || !d.ok) { $('body').innerHTML = '<div class="card"><p>' + L('불러오지 못했어요.', 'Could not load.') + '</p></div>'; return; }
+    CV = d.voices || [];
+    if (edit) return cueEdit(edit === 'new' ? { title: '', items: [], weekly: false } : d.cues.filter(function (c) { return c.id === edit; })[0]);
+    var ST = { draft: L('임시 저장', 'Draft'), set: L('예약됨', 'Scheduled'), aired: L('방송함', 'Aired') };
+    $('body').innerHTML = '<div class="card"><h2>📋 ' + L('큐시트 예약 방송', 'Scheduled cue sheets') + '</h2><p class="note">' +
+      L('멘트를 미리 녹음하고 곡 순서를 짜 두면, 정한 시각에 청취자 모두에게 같은 순간 저절로 나가요. 그 시간에 자리에 없어도 돼요. 큐시트 중 들어온 신청곡은 큐시트가 끝난 뒤 이어서 나가요.',
+        'Pre-record your talk and set the running order; it airs automatically at the set time. Requests during a cue sheet play after it ends.') + '</p>' +
+      (d.cues.length ? d.cues.map(function (c) {
+        return '<div class="song"><span class="tthumb">📋</span><div class="t"><b>' + esc(c.title) + '</b><span>' + (ST[c.status] || '') + (c.air_at && c.status === 'set' ? ' · ' + new Date(c.air_at).toLocaleString() : '') +
+          (c.weekly ? ' · ' + L('매주', 'weekly') : '') + ' · ' + c.items.length + L('칸', ' items') + ' · ' + mmss(c.dur) + '</span></div>' +
+          '<div class="acts"><button class="btn g s" data-ce="' + c.id + '">✏️</button><button class="btn s" data-cn="' + c.id + '" title="' + L('지금 내보내기', 'Air now') + '">▶</button></div></div>'; }).join('')
+        : '<p class="note">' + L('아직 큐시트가 없어요.', 'No cue sheets yet.') + '</p>') +
+      '<button class="btn" id="cNew">＋ ' + L('새 큐시트', 'New cue sheet') + '</button></div>';
+    $('cNew').onclick = function () { cue('new'); };
+    document.querySelectorAll('[data-ce]').forEach(function (b) { b.onclick = function () { cue(+b.dataset.ce); }; });
+    document.querySelectorAll('[data-cn]').forEach(function (b) { b.onclick = function () { cueNowAsk(+b.dataset.cn); }; });
+  }
+  function cueNowAsk(id) {
+    var m = document.createElement('div'); m.className = 'card'; m.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.3)';
+    m.innerHTML = '<p><b>' + L('지금 이 큐시트를 내보낼까요?', 'Air this cue sheet now?') + '</b><br><span class="note">' + L('지금 나오는 곡을 끊고 첫 칸부터 시작해요.', 'The current song stops and the cue sheet starts.') + '</span></p>' +
+      '<div class="row"><button class="btn" id="cnY">▶ ' + L('내보내기', 'Air now') + '</button><button class="btn g" id="cnN">' + L('취소', 'Cancel') + '</button></div>';
+    document.body.appendChild(m);
+    $('cnN').onclick = function () { m.remove(); };
+    $('cnY').onclick = async function () { var r = null; try { r = (await AL.sb.rpc('radio_cue_now', { p_slug: slug, p_id: id })).data; } catch (e) {} m.remove();
+      toast(r && r.ok ? '▶ ' + L('방송을 시작했어요', 'On air') : r && r.error === 'need_plan' ? L('라디오 이용권이 필요해요', 'A radio pass is needed') : L('내보내지 못했어요', 'Could not air')); cue(); };
+  }
+  function cueEdit(c) {
+    CUE = JSON.parse(JSON.stringify(c)); CUE.items = CUE.items || [];
+    var tracks = (G.my_tracks || []).filter(function (t) { return t.status === 'active'; });
+    $('body').innerHTML = '<div class="card"><h2>📋 ' + (CUE.id ? L('큐시트 고치기', 'Edit cue sheet') : L('새 큐시트', 'New cue sheet')) + '</h2>' +
+      '<label class="fl">' + L('제목', 'Title') + '<input class="in" id="cT" maxlength="60" value="' + esc(CUE.title) + '" placeholder="' + L('예) 금요일 밤 신청곡 특집', 'e.g. Friday night special') + '"></label>' +
+      '<div id="cItems"></div><p class="note" id="cSum"></p></div>' +
+      '<div class="card"><h2>＋ ' + L('칸 더하기', 'Add') + '</h2>' +
+      '<div class="row"><button class="btn" id="cRec">🎙 ' + L('멘트 녹음', 'Record talk') + '</button><label class="btn g" style="cursor:pointer">📁 ' + L('멘트 파일', 'Talk file') + '<input type="file" id="cVf" accept="audio/*" hidden></label></div>' +
+      '<p class="note" id="cRecMsg">' + L('멘트 하나는 3분까지예요. 본인 목소리만 올려 주세요(노래 · 남의 음원은 안 돼요).', 'Up to 3 minutes each. Your own voice only — no music.') + '</p>' +
+      (CV.length ? '<details><summary class="note" style="cursor:pointer;font-weight:800">🎙 ' + L('녹음해 둔 멘트', 'Saved talks') + ' (' + CV.length + ')</summary>' + CV.map(function (v) {
+        return '<div class="song"><span class="tthumb">🎙</span><div class="t"><b>' + esc(v.title) + '</b><span>' + mmss(v.dur) + '</span></div><div class="acts"><button class="btn g s" data-vp="' + esc(v.url) + '">▶</button><button class="btn s" data-va="' + v.id + '">＋</button><button class="lnk" data-vd="' + v.id + '">🗑</button></div></div>'; }).join('') + '</details>' : '') +
+      '<div class="row" style="margin-top:8px"><input class="in" id="cQ" placeholder="🎵 ' + L('노래 찾기 (가수 · 제목)', 'Find a song') + '" style="flex:1"><button class="btn s" id="cQgo">' + L('찾기', 'Find') + '</button></div><div id="cRes"></div>' +
+      (tracks.length ? '<div class="row" style="margin-top:8px"><select class="in" id="cTk" style="flex:1">' + tracks.map(function (t) { return '<option value="' + t.id + '">🎤 ' + esc((t.artist ? t.artist + ' - ' : '') + t.title) + '</option>'; }).join('') + '</select><button class="btn g s" id="cTkGo">＋</button></div>' : '') + '</div>' +
+      '<div class="card"><h2>⏰ ' + L('예약', 'Schedule') + '</h2>' +
+      '<label class="fl">' + L('방송 시각 (이 폰의 시각 기준)', 'Air time (this device’s clock)') + '<input class="in" id="cAt" type="datetime-local" value="' + esc(localDT(CUE.air_at)) + '"></label>' +
+      (G.programs && G.programs.length ? '<p class="note">' + L('편성표 시작 시각에 맞추면 그 프로그램으로 나가요.', 'Match a program’s start time to air in that program.') + '</p>' : '') +
+      '<label class="sw"><input type="checkbox" id="cW"' + (CUE.weekly ? ' checked' : '') + '>🔁 ' + L('매주 같은 시각에 다시 방송', 'Repeat weekly') + '</label>' +
+      '<div class="row"><button class="btn" id="cSet">⏰ ' + L('예약하기', 'Schedule') + '</button><button class="btn g" id="cSave">' + L('임시 저장', 'Save draft') + '</button><button class="btn g" id="cX">' + L('닫기', 'Close') + '</button>' +
+      (CUE.id ? '<button class="lnk" id="cDel">🗑 ' + L('지우기', 'Delete') + '</button>' : '') + '</div></div>';
+    drawItems();
+    var au = null;
+    document.querySelectorAll('[data-vp]').forEach(function (b) { b.onclick = function () { try { if (au) au.pause(); au = new Audio(b.dataset.vp); au.play(); } catch (e) {} }; });
+    document.querySelectorAll('[data-va]').forEach(function (b) { b.onclick = function () { var v = CV.filter(function (x) { return x.id === +b.dataset.va; })[0]; if (v) { CUE.items.push({ t: 'voice', id: v.id, title: v.title, dur: v.dur, url: v.url }); drawItems(); } }; });
+    document.querySelectorAll('[data-vd]').forEach(function (b) { b.onclick = async function () { await AL.sb.rpc('radio_voice_del', { p_id: +b.dataset.vd }); CUE.items = CUE.items.filter(function (x) { return !(x.t === 'voice' && x.id === +b.dataset.vd); }); b.closest('.song').remove(); drawItems(); }; });
+    $('cRec').onclick = function () { recTalk(this); };
+    $('cVf').onchange = function () { var f = this.files[0]; this.value = ''; if (f) saveTalk(f); };
+    var find = async function () {
+      var q = $('cQ').value.trim(); if (!q) return; $('cRes').innerHTML = '<p class="note">…</p>';
+      var r = null; try { r = await RADIO.post('dj-search', { q: q, lang: lang, room: G.station.room }); } catch (e) {}
+      var it = (r && r.ok && r.items) || [];
+      $('cRes').innerHTML = it.length ? it.map(function (x, i) { return '<div class="song"><img alt="" loading="lazy" src="' + esc(x.thumb || '') + '"><div class="t"><b>' + esc(x.title) + '</b><span>' + esc(x.channel || '') + ' · ' + mmss(x.dur) + '</span></div><button class="btn s" data-yi="' + i + '">＋</button></div>'; }).join('') : '<p class="note">' + L('찾지 못했어요.', 'Nothing found.') + '</p>';
+      $('cRes').querySelectorAll('[data-yi]').forEach(function (b) { b.onclick = function () { var x = it[+b.dataset.yi]; CUE.items.push({ t: 'yt', v: x.video_id, title: x.title, channel: x.channel, thumb: x.thumb, dur: x.dur }); drawItems(); toast('＋ ' + x.title); }; });
+    };
+    $('cQgo').onclick = find; $('cQ').onkeydown = function (e) { if (e.key === 'Enter') find(); };
+    if ($('cTkGo')) $('cTkGo').onclick = function () { var t = tracks.filter(function (x) { return x.id === +$('cTk').value; })[0]; if (t) { CUE.items.push({ t: 'track', id: t.id, title: (t.artist ? t.artist + ' - ' : '') + t.title, dur: t.dur }); drawItems(); } };
+    var save = async function (set) {
+      var at = $('cAt').value ? new Date($('cAt').value).toISOString() : '';
+      var p = { id: CUE.id || null, title: $('cT').value, items: CUE.items, air_at: at, weekly: $('cW').checked, set: set };
+      var r = null; try { r = (await AL.sb.rpc('radio_cue_save', { p_slug: slug, p: p })).data; } catch (e) {}
+      if (!r || !r.ok) return toast(r && r.error === 'title' ? L('제목을 넣어 주세요', 'Enter a title') : r && r.error === 'air_at' ? L('앞으로의 방송 시각을 골라 주세요', 'Pick a future air time') : r && r.error === 'items' ? L('칸을 하나 이상 넣어 주세요', 'Add at least one item') : L('저장하지 못했어요', 'Could not save'));
+      toast(set ? '⏰ ' + L('예약했어요', 'Scheduled') : L('저장했어요', 'Saved')); cue();
+    };
+    $('cSet').onclick = function () { save(true); }; $('cSave').onclick = function () { save(false); }; $('cX').onclick = function () { cue(); };
+    if ($('cDel')) $('cDel').onclick = async function () { await AL.sb.rpc('radio_cue_del', { p_slug: slug, p_id: CUE.id }); cue(); };
+  }
+  function drawItems() {
+    var IC = { voice: '🎙', yt: '🎵', track: '🎤' }, tot = 0;
+    $('cItems').innerHTML = CUE.items.length ? CUE.items.map(function (x, i) { tot += x.dur || 0;
+      return '<div class="song"><span class="tthumb">' + IC[x.t] + '</span><div class="t"><b>' + (i + 1) + '. ' + esc(x.title || '') + '</b><span>' + mmss(x.dur) + '</span></div>' +
+        '<div class="acts"><button class="btn g s" data-up="' + i + '"' + (i ? '' : ' disabled') + '>↑</button><button class="btn g s" data-dn="' + i + '"' + (i < CUE.items.length - 1 ? '' : ' disabled') + '>↓</button><button class="lnk" data-rm="' + i + '">✕</button></div></div>'; }).join('')
+      : '<p class="note">' + L('아래에서 멘트 · 곡을 더해 주세요.', 'Add talk and songs below.') + '</p>';
+    $('cSum').textContent = CUE.items.length ? L('모두 ', 'Total ') + CUE.items.length + L('칸 · 약 ', ' items · about ') + mmss(tot) : '';
+    var mv = function (i, j) { var t = CUE.items[i]; CUE.items[i] = CUE.items[j]; CUE.items[j] = t; drawItems(); };
+    $('cItems').querySelectorAll('[data-up]').forEach(function (b) { b.onclick = function () { mv(+b.dataset.up, +b.dataset.up - 1); }; });
+    $('cItems').querySelectorAll('[data-dn]').forEach(function (b) { b.onclick = function () { mv(+b.dataset.dn, +b.dataset.dn + 1); }; });
+    $('cItems').querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { CUE.items.splice(+b.dataset.rm, 1); drawItems(); }; });
+  }
+  var REC = null;
+  async function recTalk(btn) {
+    if (REC) { REC.stop(); return; }
+    var st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { toast(L('마이크를 쓸 수 없어요. 권한을 확인해 주세요.', 'Microphone not available.')); return; }
+    var chunks = [], t0 = Date.now(), mr = new MediaRecorder(st), tm;
+    REC = mr; btn.textContent = '⏹ ' + L('녹음 끝내기', 'Stop');
+    mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function () { clearInterval(tm); st.getTracks().forEach(function (t) { t.stop(); }); REC = null; btn.textContent = '🎙 ' + L('멘트 녹음', 'Record talk');
+      var b = new Blob(chunks, { type: mr.mimeType || 'audio/webm' }); if (b.size > 2000) saveTalk(b); };
+    tm = setInterval(function () { var s = (Date.now() - t0) / 1000; $('cRecMsg').textContent = '🔴 ' + mmss(s) + ' / 3:00'; if (s >= 180) mr.stop(); }, 500);
+    mr.start(1000);
+  }
+  async function saveTalk(file) {
+    var msg = $('cRecMsg'), title = '';
+    msg.textContent = L('MP3로 줄이는 중…', 'Converting…');
+    try {
+      var r = await toMp3(file, function (p) { msg.textContent = L('MP3로 줄이는 중… ', 'Converting… ') + Math.round(p * 100) + '%'; });
+      if (r.dur > 181) throw new Error('long');
+      msg.textContent = L('올리는 중…', 'Uploading…');
+      var u = await RADIO.upload('voice', r.blob, 'mp3', slug);
+      if (!u.ok) throw new Error(u.error || 'up');
+      title = (EN ? 'Talk ' : '멘트 ') + (CV.length + 1);
+      var a = (await AL.sb.rpc('radio_voice_add', { p_path: u.path, p_url: u.url, p_title: title, p_dur: Math.round(r.dur), p_size_kb: Math.round(r.blob.size / 1024) })).data;
+      if (!a || !a.ok) throw new Error((a && a.error) || 'add');
+      CV.unshift({ id: a.id, title: title, url: u.url, dur: Math.round(r.dur) });
+      CUE.items.push({ t: 'voice', id: a.id, title: title, dur: Math.round(r.dur), url: u.url }); drawItems();
+      msg.textContent = '✅ ' + L('멘트를 넣었어요. 칸 순서는 ↑↓ 로 바꿔요.', 'Talk added. Reorder with ↑↓.');
+    } catch (e) {
+      msg.textContent = e.message === 'long' ? L('3분이 넘어요. 짧게 나눠 주세요.', 'Over 3 minutes.') : e.message === 'need_plan' ? L('라디오 이용권이 필요해요.', 'A radio pass is needed.') : e.message === 'voice_full' ? L('멘트가 300개를 넘었어요. 안 쓰는 멘트를 지워 주세요.', 'Too many talks.') : L('올리지 못했어요. 다시 해 주세요.', 'Upload failed.');
+    }
   }
 
   /* 📣 협찬 — 진행자가 직접 구한 광고주 (수익은 전부 진행자 몫 · 위브는 받지 않음) */

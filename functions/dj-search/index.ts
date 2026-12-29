@@ -152,9 +152,9 @@ async function take(room: string, kind: string) {
 async function intro(qid: number) {
   const { data: c } = await admin.from('dj_intro').select('text, audio').eq('qid', qid).maybeSingle();
   if (c?.audio) return { ok: true, text: c.text, audio: c.audio };
-  const { data: q } = await admin.from('dj_queue').select('id, room, title, channel, nick, note, also_nick, auto').eq('id', qid).maybeSingle();
+  const { data: q } = await admin.from('dj_queue').select('id, room, title, channel, nick, note, also_nick, auto, cue_id').eq('id', qid).maybeSingle();
   if (!q) return { ok: false, error: 'no_song' };
-  if (q.auto) return { ok: false, error: 'off' };   // 배경음악 · 비슷한 곡은 소개하지 않음
+  if (q.auto || q.cue_id) return { ok: false, error: 'off' };   // 배경음악 · 비슷한 곡 · 📋 큐시트 칸(진행자가 짠 그대로)은 소개하지 않음
   const { data: r } = await admin.from('dj_rooms').select('voice, voice_post, prev_id, now_id, name, mode, dj_name, lang').eq('code', q.room).maybeSingle();
   const pre = !!r?.voice, post = !!r?.voice_post && !!r?.prev_id && r?.now_id === qid;
   if ((!pre && !post) || !KEY) return { ok: false, error: 'off' };

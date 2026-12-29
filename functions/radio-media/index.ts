@@ -1,6 +1,6 @@
 // =====================================================================
 // 📦 radio-media (2026-12-29) — 보이는 개인 라디오 파일 올리기 주소 · 부름 서버
-//   POST { kind:'track'|'image'|'card', ext, size, slug? }  → { ok, mode:'r2', put, url, path } 또는 { ok, mode:'sb', path, token, url }
+//   POST { kind:'track'|'voice'|'image'|'card', ext, size, slug? }  → { ok, mode:'r2', put, url, path } 또는 { ok, mode:'sb', path, token, url }
 //     track : 🎤 내 곡 (로그인 · 칸이 남아야 · 20MB) → tracks/<id>/<…>.mp3
 //     image : 🎨 방송국 로고 · 배경 · 곡 표지 (로그인 · 2MB) → img/<id>/<…>.jpg
 //     card  : 💌 엽서 그림 (손님도 · 3MB · 한 주소에서 1시간 10장) → cards/<방송국>/<…>.jpg
@@ -58,6 +58,14 @@ Deno.serve(async (req) => {
       const { count } = await admin.from('radio_tracks').select('id', { count: 'exact', head: true }).eq('owner', uid).neq('status', 'removed');
       if ((count || 0) >= Number(mx || 0)) return json({ ok: false, error: 'track_full', max: mx || 0 });
       key = 'tracks/' + uid + '/' + rnd() + '.' + ext; type = AUDIO[ext];
+    } else if (kind === 'voice') {   // 📋 51 큐시트 멘트 녹음 (라디오 이용권 · 6MB · 300개까지)
+      if (!uid) return json({ ok: false, error: 'login' }, 401);
+      if (!AUDIO[ext] || size <= 0 || size > 6 * 1024 * 1024) return json({ ok: false, error: 'file' }, 400);
+      const { data: okp } = await admin.rpc('_dj_radio_ok', { p_user: uid });
+      if (!okp) return json({ ok: false, error: 'need_plan' });
+      const { count } = await admin.from('radio_voices').select('id', { count: 'exact', head: true }).eq('owner', uid).eq('status', 'active');
+      if ((count || 0) >= 300) return json({ ok: false, error: 'voice_full' });
+      key = 'voice/' + uid + '/' + rnd() + '.' + ext; type = AUDIO[ext];
     } else if (kind === 'image') {
       if (!uid) return json({ ok: false, error: 'login' }, 401);
       if (!IMG[ext] || size <= 0 || size > 2 * 1024 * 1024) return json({ ok: false, error: 'file' }, 400);
