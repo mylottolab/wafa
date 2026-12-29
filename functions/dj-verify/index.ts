@@ -17,7 +17,7 @@ const DJ_BUNDLE = Deno.env.get('DJ_IOS_BUNDLE') || 'com.weaveapp.djweve';
 const RADIO_PKG = Deno.env.get('RADIO_ANDROID_PACKAGE') || 'com.weaveapp.weveradio';
 const RADIO_BUNDLE = Deno.env.get('RADIO_IOS_BUNDLE') || 'com.weaveapp.weveradio';
 const ANDROID_PACKAGE = DJ_PKG, IOS_BUNDLE = DJ_BUNDLE;
-const SKUS = ['dj_pass_250', 'dj_pass_600', 'dj_pass_1000', 'dj_pass_2000', 'dj_ai_300', 'dj_ai_500', 'dj_ai_1000', 'radio_open', 'radio_1m', 'radio_12m'];
+const SKUS = ['dj_pass_250', 'dj_pass_600', 'dj_pass_1000', 'dj_pass_2000', 'dj_ai_300', 'dj_ai_500', 'dj_ai_1000', 'radio_open', 'radio_1m', 'radio_12m', 'radio_tracks_10', 'radio_tracks_50', 'radio_tracks_100', 'radio_star_10', 'radio_star_50', 'radio_star_100', 'radio_star_500'];
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const CORS = {
   'Access-Control-Allow-Origin': '*',

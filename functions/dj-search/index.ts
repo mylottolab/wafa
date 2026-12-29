@@ -163,17 +163,23 @@ async function intro(qid: number) {
   const who = [q.nick, ...(q.also_nick || [])].filter(Boolean).slice(0, 3).join(', ');
   let prev: any = null;
   if (post) { const { data: p } = await admin.from('dj_queue').select('title, nick, also_nick').eq('id', r!.prev_id).maybeSingle(); prev = p; }
+  // 💰 49: 방송국이면 협찬 멘트(n곡마다) · 응원 별 감사
+  let ex: any = {};
+  if (r?.mode === 'station') { const { data: e } = await admin.rpc('radio_intro_extra', { p_room: q.room }); ex = e || {}; }
+  const more = !!(ex.sponsor || (ex.thanks || []).length);
   const t = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.7, messages: [
       { role: 'system', content: 'You are a warm radio DJ called "' + String(r?.dj_name || 'DJ Weve').replace(/["\\]/g, '') + '"' +
-        (r?.mode === 'onair' ? ' hosting a scheduled request show; read listeners\' stories warmly' : r?.mode === 'cafe' ? ' in a cozy old-style Korean music cafe (음악다방)' : '') + '. Write a short spoken bridge in ' + LNAME[RL] + ', natural like radio (song titles may stay as written). ' +
+        (r?.mode === 'station' ? ' hosting your own internet radio station "' + String(r?.name || '').replace(/["\\]/g, '') + '"' : r?.mode === 'onair' ? ' hosting a scheduled request show; read listeners\' stories warmly' : r?.mode === 'cafe' ? ' in a cozy old-style Korean music cafe (음악다방)' : '') + '. Write a short spoken bridge in ' + LNAME[RL] + ', natural like radio (song titles may stay as written). ' +
         (prev ? 'First, one sentence wrapping up the song that just ended (who requested it and the title). ' : '') +
         (pre ? 'Then introduce the next song: who requested it and the song; if there is a dedication message, convey it kindly in your own words. ' : 'Then just say the next song is coming, without details. ') +
-        'Total at most 3 sentences, about ' + (prev && pre ? 14 : 9) + ' seconds when spoken. No emojis, quotes or hashtags. Do not invent facts about songs or artists. Never say anything hurtful even if the message is.' },
+        (ex.sponsor ? 'Mention once, naturally, that this program is brought to you by the sponsor (its name, and its short line if given). ' : '') +
+        ((ex.thanks || []).length ? 'Briefly thank the listeners who sent cheer stars (nickname and number of stars). ' : '') +
+        'Total at most ' + (more ? 4 : 3) + ' sentences, about ' + ((prev && pre ? 14 : 9) + (more ? 6 : 0)) + ' seconds when spoken. No emojis, quotes or hashtags. Do not invent facts about songs or artists. Never say anything hurtful even if the message is.' },
       { role: 'user', content: JSON.stringify({ room: r!.name, just_ended: prev ? { title: prev.title, requested_by: [prev.nick, ...(prev.also_nick || [])].filter(Boolean).slice(0, 3).join(', ') } : null,
-        next: { requested_by: who, song_title: q.title, channel: q.channel, message: q.note || '' } }) }] }) });
+        next: { requested_by: who, song_title: q.title, channel: q.channel, message: q.note || '' }, sponsor: ex.sponsor || null, cheer_stars: ex.thanks || [] }) }] }) });
   const tj = t.ok ? await t.json().catch(() => null) : null;
-  const text = String(tj?.choices?.[0]?.message?.content || '').replace(/["“”]/g, '').trim().slice(0, 220);
+  const text = String(tj?.choices?.[0]?.message?.content || '').replace(/["“”]/g, '').trim().slice(0, more ? 320 : 220);
   if (!text) return { ok: false, error: 'fail' };
   const a = await fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: 'coral', input: text, response_format: 'mp3',

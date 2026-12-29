@@ -31,10 +31,75 @@
       '<a class="pill" href="/fm/' + esc(slug) + '" target="_blank" rel="noopener" style="text-decoration:none">📻 ' + L('방송 화면', 'On air') + '</a></div>' +
       (G.live ? '' : '<div class="card"><p class="saying">' + L('라디오 이용권이 끝나 방송이 쉬고 있어요.', 'Your radio pass has ended; the station is paused.') + ' <a href="../dj/shop.html?radio=1">💳</a></p></div>') +
       '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · <a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>' +
-      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')]].map(function (x) {
+      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
         return '<button class="btn g s' + (tab === x[0] ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div id="body"></div>';
     document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; draw(); }; });
-    ({ look: look, prog: prog, inbox: inbox, tracks: tracks })[tab]();
+    ({ look: look, prog: prog, inbox: inbox, tracks: tracks, spon: spon, earn: earn })[tab]();
+  }
+
+  /* 📣 협찬 — 진행자가 직접 구한 광고주 (수익은 전부 진행자 몫 · 위브는 받지 않음) */
+  function spon(edit) {
+    var list = G.my_sponsors || [], progs = G.programs || [];
+    var x = edit === 'new' ? { every_n: 4, banner: true, voice: true, active: true, program_ids: [] } : edit ? list.filter(function (y) { return y.id === edit; })[0] : null;
+    if (x) {
+      $('body').innerHTML = '<div class="card"><h2>📣 ' + (x.id ? L('협찬 고치기', 'Edit sponsor') : L('협찬 넣기', 'Add sponsor')) + '</h2>' +
+        '<label class="fl">' + L('광고주 이름', 'Sponsor name') + '<input class="in" id="sN" maxlength="40" value="' + esc(x.name || '') + '"></label>' +
+        '<label class="fl">' + L('한 줄 소개 (AI DJ가 읽어요)', 'One line (the AI DJ reads it)') + '<input class="in" id="sL" maxlength="120" value="' + esc(x.line || '') + '" placeholder="' + L('예) 갓 구운 빵 냄새 가득한 동네빵집', 'e.g. Fresh bread every morning') + '"></label>' +
+        '<label class="fl">' + L('광고주 사이트 · 쇼핑몰 주소 (https://…)', 'Sponsor site (https://…)') + '<input class="in" id="sU" maxlength="300" value="' + esc(x.url || '') + '"></label>' +
+        '<div class="row"><div style="flex:1"><b>' + L('로고', 'Logo') + '</b><br>' + (x.logo ? '<img id="sImg" src="' + esc(x.logo) + '" alt="" style="width:64px;height:64px;object-fit:contain;background:#fff;border-radius:12px">' : '<span class="note" id="sImg">' + L('없음', 'None') + '</span>') +
+        ' <label class="btn g s" style="cursor:pointer">📁 ' + L('올리기', 'Upload') + '<input type="file" id="sLogo" accept="image/*" hidden></label></div></div>' +
+        '<b>' + L('나오는 프로그램 (안 고르면 모든 시간)', 'Programs (none = all)') + '</b><div class="row">' + progs.map(function (p) { return '<label class="sw"><input type="checkbox" data-pg="' + p.id + '"' + ((x.program_ids || []).indexOf(p.id) >= 0 ? ' checked' : '') + '>' + esc(p.title) + '</label>'; }).join('') + '</div>' +
+        '<div class="row"><label class="fl" style="flex:1">' + L('AI 멘트 — 몇 곡마다', 'AI mention every N songs') + '<input class="in" id="sE" type="number" min="1" max="20" value="' + (x.every_n || 4) + '"></label>' +
+        '<label class="fl" style="flex:1">' + L('시작일', 'Start') + '<input class="in" id="sS" type="date" value="' + esc(x.start_on || '') + '"></label><label class="fl" style="flex:1">' + L('종료일', 'End') + '<input class="in" id="sD" type="date" value="' + esc(x.end_on || '') + '"></label></div>' +
+        '<label class="sw"><input type="checkbox" id="sB"' + (x.banner ? ' checked' : '') + '>🖼 ' + L('방송 화면에 띠로 보이기', 'Show on the station page') + '</label>' +
+        '<label class="sw"><input type="checkbox" id="sV"' + (x.voice ? ' checked' : '') + '>🗣 ' + L('AI DJ가 멘트로 소개 (AI 멘트 1회에 함께)', 'AI DJ mentions it') + '</label>' +
+        '<label class="sw"><input type="checkbox" id="sA"' + (x.active ? ' checked' : '') + '>▶️ ' + L('지금 내보내기', 'Active') + '</label>' +
+        '<p class="note">' + L('계좌번호 · 송금 · 후원금 링크는 넣을 수 없어요. 광고는 방송 화면에만 나오고 유튜브 영상 위에는 나오지 않아요. 광고 계약 · 세금계산서는 진행자와 광고주가 직접 해요.', 'Bank accounts and money-transfer links are not allowed. Sponsors show on the station page, never over the YouTube video.') + '</p>' +
+        '<div class="row"><button class="btn" id="sGo">' + L('저장', 'Save') + '</button><button class="btn g" id="sX">' + L('취소', 'Cancel') + '</button>' + (x.id ? '<button class="lnk" id="sDel">🗑 ' + L('지우기', 'Delete') + '</button>' : '') + '</div></div>';
+      var logo = x.logo || '';
+      $('sLogo').onchange = async function () { var f = this.files[0]; if (!f) return; try { var b = await RADIO.shrink(f, 400, 0.9); var u = await RADIO.upload('image', b, 'jpg'); if (!u.ok) throw 0; logo = u.url; $('sImg').outerHTML = '<img id="sImg" src="' + esc(logo) + '" alt="" style="width:64px;height:64px;object-fit:contain;background:#fff;border-radius:12px">'; } catch (e) { toast(L('올리지 못했어요', 'Upload failed')); } };
+      $('sX').onclick = function () { spon(); };
+      if ($('sDel')) $('sDel').onclick = async function () { await AL.sb.rpc('radio_sponsor_del', { p_slug: slug, p_id: x.id }); await load(); spon(); };
+      $('sGo').onclick = async function () {
+        var p = { id: x.id || null, name: $('sN').value, line: $('sL').value, url: $('sU').value.trim(), logo: logo, every_n: +$('sE').value || 4, start_on: $('sS').value, end_on: $('sD').value,
+          banner: $('sB').checked, voice: $('sV').checked, active: $('sA').checked, program_ids: [].map.call(document.querySelectorAll('[data-pg]:checked'), function (c) { return +c.dataset.pg; }) };
+        var r = null; try { r = (await AL.sb.rpc('radio_sponsor_save', { p_slug: slug, p: p })).data; } catch (e) {}
+        if (!r || !r.ok) return toast(r && r.error === 'money_link' ? L('계좌 · 송금 · 후원금 링크는 넣을 수 없어요', 'Money-transfer links are not allowed') : r && r.error === 'bad_url' ? L('주소는 https:// 로 시작해야 해요', 'Use an https:// address') : r && r.error === 'name' ? L('이름을 넣어 주세요', 'Enter a name') : L('저장하지 못했어요', 'Could not save'));
+        toast(L('저장했어요', 'Saved')); await load(); spon();
+      };
+      return;
+    }
+    $('body').innerHTML = '<div class="card"><h2>📣 ' + L('협찬 자리', 'Sponsor slots') + '</h2><p class="note">' + L('동네 가게 · 지인 사업장 등 진행자가 직접 구한 광고주를 방송 화면 띠와 AI DJ 멘트로 소개해요. 광고비는 진행자가 직접 받고, 위브는 수수료를 받지 않아요.', 'Feature sponsors you found yourself. You keep all sponsor revenue; Weve takes no fee.') + '</p>' +
+      (list.length ? list.map(function (y) { return '<div class="song" data-se="' + y.id + '" style="cursor:pointer">' + (y.logo ? '<img alt="" src="' + esc(y.logo) + '" style="object-fit:contain;background:#fff">' : '<span class="tthumb">📣</span>') +
+        '<div class="t"><b>' + esc(y.name) + (y.active ? '' : ' · ' + L('쉼', 'off')) + '</b><span>' + L('멘트 ', 'Mentions ') + (y.reads || 0) + ' · ' + L('클릭 ', 'Clicks ') + (y.clicks || 0) + (y.end_on ? ' · ~' + esc(y.end_on) : '') + '</span></div></div>'; }).join('') : '<p class="note">' + L('아직 없어요.', 'None yet.') + '</p>') +
+      '<button class="btn" id="sNew">＋ ' + L('협찬 넣기', 'Add sponsor') + '</button></div>';
+    $('sNew').onclick = function () { spon('new'); };
+    document.querySelectorAll('[data-se]').forEach(function (d) { d.onclick = function () { spon(+d.dataset.se); }; });
+  }
+
+  /* 💰 수익 — 응원 별 정산 (별 1개 = 60원 · 1일~말일 → 다음 달 20일 · 1만 원 미만은 이월) */
+  async function earn() {
+    $('body').innerHTML = '<div class="card"><p class="note">…</p></div>';
+    var e = null; try { e = (await AL.sb.rpc('radio_earn_me')).data; } catch (er) {}
+    if (!e || !e.ok) { $('body').innerHTML = '<div class="card"><p>' + L('불러오지 못했어요.', 'Could not load.') + '</p></div>'; return; }
+    var won = function (n) { return Number(n || 0).toLocaleString() + L('원', ' KRW'); };
+    var ST = { pending: L('지급 예정', 'Scheduled'), paid: L('지급 완료', 'Paid'), carried: L('다음 달로 이월', 'Carried over'), held: L('합쳐서 정산', 'Merged') };
+    var i = e.info || {};
+    $('body').innerHTML = '<div class="card"><h2>💰 ' + L('이번 달 응원 별', 'Stars this month') + '</h2><p class="big" style="font-size:26px;font-weight:900">⭐ ' + Number(e.this_month.stars).toLocaleString() + ' → ' + won(e.this_month.won) + '</p>' +
+      '<p class="note">' + L('별 1개당 60원이 진행자 몫이에요. 매달 1일~말일에 받은 별을 다음 달 20일에 등록한 계좌로 보내 드려요. 합계가 1만 원이 안 되면 다음 달로 넘어가요.', 'You get 60 KRW per star. Stars from the 1st to the end of a month are paid on the 20th of the next month (minimum 10,000 KRW; otherwise carried over).') + '</p></div>' +
+      '<div class="card"><h2>📒 ' + L('정산 내역', 'Payouts') + '</h2>' + ((e.payouts || []).length ? e.payouts.map(function (p) {
+        return '<div class="memo"><div class="t"><b>' + esc(p.ym) + '</b> · ' + won(p.amount) + (p.carried_in ? ' + ' + L('이월 ', 'carried ') + won(p.carried_in) : '') + ' · ' + (ST[p.status] || p.status) + (p.pay_on && p.status === 'pending' ? ' (' + esc(p.pay_on) + ')' : '') + '</div></div>'; }).join('') : '<p class="note">' + L('아직 없어요.', 'None yet.') + '</p>') +
+      ((e.months || []).length ? '<p class="note">' + e.months.map(function (m) { return esc(m.ym) + ' ⭐' + m.stars; }).join(' · ') + '</p>' : '') + '</div>' +
+      '<div class="card"><h2>🏦 ' + L('받을 계좌', 'Payout account') + '</h2>' + (i.holder ? '<p>' + esc(i.holder) + ' · ' + esc(i.bank) + ' · ' + esc(i.account) + '</p>' : '') +
+      '<label class="fl">' + L('예금주', 'Account holder') + '<input class="in" id="pH" maxlength="30" value="' + esc(i.holder || '') + '"></label>' +
+      '<label class="fl">' + L('은행', 'Bank') + '<input class="in" id="pB" maxlength="20" value="' + esc(i.bank || '') + '"></label>' +
+      '<label class="fl">' + L('계좌번호', 'Account number') + '<input class="in" id="pA" maxlength="30" inputmode="numeric" placeholder="' + (i.account ? esc(i.account) : '') + '"></label>' +
+      '<button class="btn" id="pGo">' + L('계좌 저장', 'Save account') + '</button>' +
+      '<p class="note">' + L('계좌는 정산에만 쓰고 청취자에게 보이지 않아요. 앱에서는 주민등록번호를 받지 않아요. 세금 신고에 필요한 서류는 처음 정산 때 위브 담당 세무사가 따로 안내해 드려요.', 'Your account is used only for payouts and never shown to listeners. Tax paperwork is handled separately by our accountant at your first payout.') + '</p></div>';
+    $('pGo').onclick = async function () {
+      var r = null; try { r = (await AL.sb.rpc('radio_payout_info_set', { p_holder: $('pH').value, p_bank: $('pB').value, p_account: $('pA').value })).data; } catch (er) {}
+      toast(r && r.ok ? L('저장했어요', 'Saved') : L('예금주 · 은행 · 계좌번호를 확인해 주세요', 'Please check the account details')); if (r && r.ok) earn();
+    };
   }
 
   /* 🎨 꾸미기 */

@@ -36,13 +36,13 @@
   function head() {
     var s = G.station, pg = G.program;
     $('stTop').innerHTML = '<div class="st-hero" id="stHero"><div class="st-top">' + (G.owner ? '<a class="pill" href="/radio/studio.html?s=' + esc(s.slug) + '" style="text-decoration:none">🎛 ' + L('스튜디오', 'Studio') + '</a>' : '') +
-      '<button class="pill" id="stShare">📣 ' + L('알리기', 'Share') + '</button></div>' +
+      '<button class="pill" id="stCheer">⭐ ' + L('응원하기', 'Cheer') + '</button><button class="pill" id="stShare">📣 ' + L('알리기', 'Share') + '</button></div>' +
       (s.logo ? '<img class="st-logo" alt="" src="' + esc(s.logo) + '">' : '') +
       '<div class="st-call">' + esc(s.call_name) + (s.freq ? '<small>' + esc(s.freq) + '</small>' : '') + '</div>' + (s.slogan ? '<div class="st-slogan">' + esc(s.slogan) + '</div>' : '') +
       '<div class="st-prog">' + (G.live ? '<span class="onair">ON AIR</span>' : '<span class="offair">OFF AIR</span>') +
       (pg ? '<span>' + esc(pg.name) + (pg.dj_name ? ' · ' + esc(pg.dj_name) : '') + ' · ' + RADIO.hhmm(pg.start_min) + '–' + RADIO.hhmm(pg.end_min) + '</span>' : '') +
       '<span id="stLst" style="opacity:.85"></span></div></div>';
-    $('stShare').onclick = share;
+    $('stShare').onclick = share; $('stCheer').onclick = cheer;
     if (s.cover) $('stHero').style.backgroundImage = 'url("' + String(s.cover).replace(/["\\\n]/g, encodeURIComponent) + '")';
   }
   async function share() {
@@ -53,7 +53,15 @@
   function more() {
     var s = G.station, now = localNow(s.tz), d = dayPick == null ? now.d : dayPick;
     var progs = (G.programs || []).filter(function (p) { return p.days & (1 << d); }).sort(function (a, b) { return a.start_min - b.start_min; });
-    var html = '<div class="card"><h2>📅 ' + L('편성표', 'Schedule') + '</h2><div class="days">' + DAYS.map(function (n, i) { return '<button class="btn g s' + (i === d ? ' on' : '') + '" data-day="' + i + '">' + n + '</button>'; }).join('') + '</div>' +
+    var html = '';
+    // 📣 협찬 띠 (진행자가 직접 계약한 광고주 — 유튜브 영상 위가 아닌 이 자리에)
+    if ((G.sponsors || []).length) html += '<div class="card"><span class="note">' + '<span class="tag">' + L('협찬', 'Sponsor') + '</span>' + L('이 방송은 이분들이 함께해요', 'Sponsored by') + '</span>' + G.sponsors.map(function (x) {
+      return '<a class="song" data-sp="' + x.id + '" style="text-decoration:none;color:inherit"' + (x.url ? ' href="' + esc(x.url) + '" target="_blank" rel="noopener sponsored"' : '') + '>' +
+        (x.logo ? '<img alt="" src="' + esc(x.logo) + '" style="object-fit:contain;background:#fff">' : '<span class="tthumb">📣</span>') + '<div class="t"><b>' + esc(x.name) + '</b><span>' + esc(x.line || '') + '</span></div></a>'; }).join('') + '</div>';
+    // ⭐ 응원 소식
+    if ((G.cheers || []).length) html += '<div class="card"><h2>⭐ ' + L('응원 소식', 'Cheers') + '</h2>' + G.cheers.slice(0, 8).map(function (c) {
+      return '<div class="memo"><div class="t"><b>' + esc(c.nick) + '</b> ' + L('님이 별 ' + c.stars + '개로 응원!', ' sent ' + c.stars + ' stars!') + (c.message ? ' <span class="note">“' + esc(c.message) + '”</span>' : '') + '</div></div>'; }).join('') + '</div>';
+    html += '<div class="card"><h2>📅 ' + L('편성표', 'Schedule') + '</h2><div class="days">' + DAYS.map(function (n, i) { return '<button class="btn g s' + (i === d ? ' on' : '') + '" data-day="' + i + '">' + n + '</button>'; }).join('') + '</div>' +
       (progs.length ? progs.map(function (p) {
         var on = G.program && G.program.id === p.id && d === now.d;
         return '<div class="prog' + (on ? ' now' : '') + '"><span class="tm">' + RADIO.hhmm(p.start_min) + '–' + RADIO.hhmm(p.end_min) + '</span><div><b>' + esc(p.name) + (on ? ' <span class="onair">ON AIR</span>' : '') + '</b>' +
@@ -70,6 +78,7 @@
     html += '<div class="foot">' + L('노래는 유튜브 공식 플레이어 · 방송국이 직접 올린 곡으로 나와요. ', 'Music plays via the official YouTube player or the station’s own uploads. ') +
       '<br>Powered by <a href="/radio/" target="_blank" rel="noopener">' + L('위브 보이는 라디오', 'Weve Radio') + '</a> · <a href="/wafa_terms.html" target="_blank" rel="noopener">' + L('약관', 'Terms') + '</a> · <a href="/wafa_privacy.html" target="_blank" rel="noopener">' + L('개인정보', 'Privacy') + '</a></div>';
     $('stMore').innerHTML = html;
+    document.querySelectorAll('[data-sp]').forEach(function (a) { a.addEventListener('click', function () { AL.sb.rpc('radio_sponsor_click', { p_id: +a.dataset.sp }).then(function () {}, function () {}); }); });
     document.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { dayPick = +b.dataset.day; more(); }; });
     document.querySelectorAll('[data-tr]').forEach(function (b) { b.onclick = function () { var x = G.tracks.find(function (t) { return t.id === +b.dataset.tr; }); if (x && window.DJ) DJ.add({ video_id: 'tr:' + x.id, title: x.title, channel: x.artist, thumb: x.cover, dur: x.dur }, ''); }; });
     document.querySelectorAll('[data-trr]').forEach(function (b) { b.onclick = function () {
@@ -95,6 +104,38 @@
     card.appendChild(div);
     $('bDial').onclick = function () { RADIO.unlock(); dial(); };
     $('bCard').onclick = postcard;
+  }
+
+  /* ───────── ⭐ 응원하기 (별) ───────── */
+  function buyOk() {   // 이 화면에서 별을 살 수 있나 (라디오 · DJ 앱 또는 인터넷) — 다른 앱 안에서는 사는 곳 안내 없음
+    if (window.AliasNative && /DJWeve|WeveRadio/.test(navigator.userAgent)) return true;
+    if (window.AliasNative || window.KFNative || window.BurumApp) return false;
+    try { if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return false; } catch (e) { return false; }
+    return !/; wv\)/.test(navigator.userAgent);
+  }
+  async function cheer() {
+    var s = G.station, ss = await AL.sb.auth.getSession(), on = ss && ss.data && ss.data.session;
+    if (!on) { var m0 = modal('<h2>⭐ ' + L(s.call_name + ' 응원하기', 'Cheer ' + s.call_name) + '</h2><p class="note">' + L('응원 별을 보내려면 로그인해 주세요.', 'Please sign in to send stars.') + '</p><a class="btn" href="/alias_auth.html?next=' + encodeURIComponent('radio/station.html?s=' + slug) + '">' + L('로그인', 'Sign in') + '</a><button class="btn g s" id="cX0">' + L('닫기', 'Close') + '</button>'); $('cX0').onclick = function () { m0.remove(); }; return; }
+    var me = null; try { me = (await AL.sb.rpc('radio_star_me')).data; } catch (e) {}
+    var have = (me && me.stars) || 0, pick = 10;
+    var m = modal('<h2>⭐ ' + L(s.call_name + ' 응원하기', 'Cheer ' + s.call_name) + '</h2><p class="note">' + L('내 별 ', 'My stars ') + '<b>' + have + '</b>' + L('개 · 보낸 별은 방송국을 운영하는 분께 돌아가요.', ' · stars go to the station host.') + '</p>' +
+      '<div class="row">' + [10, 50, 100, 500].map(function (n) { return '<button class="btn g s' + (n === 10 ? ' on' : '') + '" data-n="' + n + '">⭐ ' + n + '</button>'; }).join('') + '</div>' +
+      '<input class="in" id="cN" inputmode="numeric" placeholder="' + L('직접 넣기', 'Custom') + '"><input class="in" id="cNick" maxlength="20" placeholder="' + L('닉네임', 'Nickname') + '" value="' + esc((window.DJ && DJ.nick()) || '') + '">' +
+      '<input class="in" id="cM" maxlength="60" placeholder="' + L('응원 한마디 (선택)', 'A message (optional)') + '">' +
+      '<div class="row"><button class="btn" id="cGo">' + L('별 보내기', 'Send stars') + '</button><button class="btn g" id="cX">' + L('닫기', 'Close') + '</button></div>' +
+      (buyOk() ? '<a class="btn g s" href="/dj/shop.html?stars=1&back=' + encodeURIComponent('/fm/' + slug) + '" style="text-decoration:none">💳 ' + L('별 구매', 'Buy stars') + '</a>' : '') +
+      '<p class="note">' + L('보낸 별은 환불되지 않아요. 큰 응원은 DJ가 방송에서 감사 인사를 해요.', 'Sent stars are not refundable. The DJ thanks big cheers on air.') + '</p>');
+    m.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { pick = +b.dataset.n; $('cN').value = ''; m.querySelectorAll('[data-n]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    $('cX').onclick = function () { m.remove(); };
+    $('cGo').onclick = async function () {
+      var n = parseInt($('cN').value, 10) || pick, b = this;
+      if (n > have) { toast(L('별이 모자라요.', 'Not enough stars.') + (buyOk() ? ' ' + L('먼저 구매해 주세요.', 'Please buy some first.') : '')); return; }
+      b.disabled = true;
+      var r = null; try { r = (await AL.sb.rpc('radio_star_send', { p_slug: slug, p_stars: n, p_nick: $('cNick').value, p_message: $('cM').value })).data; } catch (e) {}
+      b.disabled = false;
+      if (!r || !r.ok) return toast(r && r.error === 'money_link' ? L('계좌 · 송금 안내는 쓸 수 없어요.', 'Payment details are not allowed.') : r && r.error === 'no_stars' ? L('별이 모자라요.', 'Not enough stars.') : L('보내지 못했어요.', 'Could not send.'));
+      m.remove(); toast('⭐ ' + L('별 ' + n + '개로 응원했어요!', 'Sent ' + n + ' stars!'), 3000); reload();
+    };
   }
 
   /* ───────── ☎️ 다이얼 전화 ───────── */

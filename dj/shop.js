@@ -24,7 +24,9 @@
     el.onchange = function () { LS.set('upr_lang', el.value); LS.set('alias_lang_v1', el.value === 'ko' ? 'kr' : 'en'); location.reload(); };
   }
   var P = new URLSearchParams(location.search);
-  var RADIO = P.get('radio') === '1' || /WeveRadio/.test(navigator.userAgent);
+  var STARS = P.get('stars') === '1';   // ⭐ 방송국 화면의 「별 구매」에서 옴
+  var RADIO = P.get('radio') === '1' || STARS || /WeveRadio/.test(navigator.userAgent);
+  var BACK = (P.get('back') || '').replace(/[^\w\/\-.?=&%]/g, ''); if (!/^\/(fm|radio)\//.test(BACK)) BACK = '';
   var sb = window.AL && AL.sb;
   var won = function (n) { return (EN ? '₩' : '') + Number(n).toLocaleString('ko-KR') + (EN ? '' : '원'); };
   function toast(m, ms) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, ms || 2800); }
@@ -33,7 +35,9 @@
   var ITEMS = {
     pass: [['dj_pass_250', 5500, 250, 3.99], ['dj_pass_600', 9900, 600, 6.99], ['dj_pass_1000', 13200, 1000, 9.99], ['dj_pass_2000', 22000, 2000, 15.99]],
     ai: [['dj_ai_300', 3300, 300, 2.49], ['dj_ai_500', 4400, 500, 2.99], ['dj_ai_1000', 7700, 1000, 5.49]],
-    radio: [['radio_open', 30000, 0, 21.99], ['radio_1m', 9900, 1500, 6.99], ['radio_12m', 99000, 18000, 69.99]]
+    radio: [['radio_open', 30000, 0, 21.99], ['radio_1m', 9900, 1500, 6.99], ['radio_12m', 99000, 18000, 69.99]],
+    tracks: [['radio_tracks_10', 1100, 10, 0.79], ['radio_tracks_50', 5500, 50, 3.99], ['radio_tracks_100', 9900, 100, 6.99]],
+    stars: [['radio_star_10', 1100, 10, 0.79], ['radio_star_50', 5500, 50, 3.99], ['radio_star_100', 11000, 100, 7.99], ['radio_star_500', 55000, 500, 39.99]]
   };
   /* 어디서 열었나 */
   function storeApp() { var n = window.AliasNative; return !!(n && typeof n.storeBuy === 'function' && /DJWeve|WeveRadio/.test(navigator.userAgent)); }
@@ -51,6 +55,7 @@
     var s = await sb.auth.getSession(); S.sess = s && s.data && s.data.session;
     if (!S.sess) return draw();
     try { var r = await sb.rpc('dj_me'); S.me = r && r.data; } catch (e) { S.me = null; }
+    if (RADIO) try { var st = (await sb.rpc('radio_star_me')).data; if (S.me && st && st.ok) { S.me.stars = st.stars; S.me.star_refundable = st.refundable; } } catch (e) {}
     draw();
   }
   function draw() {
@@ -73,6 +78,8 @@
       return '<div class="card"><h2>' + title + '</h2>' + (note ? '<p class="note">' + note + '</p>' : '') + '<div class="list">' + list.map(function (x) {
         var name = kind === 'pass' ? L('1년 이용권 · AI ' + x[2].toLocaleString() + '회', '1-year pass · ' + x[2].toLocaleString() + ' AI')
           : kind === 'ai' ? L('AI 보충권 ' + x[2].toLocaleString() + '회', 'AI top-up ' + x[2].toLocaleString())
+          : kind === 'tracks' ? L('내 곡 보관권 ' + x[2] + '곡 · 1개월', 'My-songs storage ' + x[2] + ' · 1 month')
+          : kind === 'stars' ? L('⭐ 응원 별 ' + x[2] + '개', '⭐ ' + x[2] + ' cheer stars')
           : x[0] === 'radio_open' ? L('방송국 개설 (1개)', 'Open a station (1)') : x[0] === 'radio_1m' ? L('1개월 · AI 1,500회', '1 month · 1,500 AI') : L('12개월 · AI 18,000회', '12 months · 18,000 AI');
         // 🌍 인터넷: 한국어 → 국내카드(원) + PayPal · 다른 언어 → PayPal(달러)만 / 앱: 애플 · 구글(그 나라 값)
         var krw = CAN === 'app' || (CAN === 'web' && LANGF === 'ko');
@@ -85,6 +92,10 @@
     html += block('🤖 ' + L('AI 보충권', 'AI top-ups'),
       L('AI 1회 = 말로 신청 1번 · AI DJ 멘트 1번 · 비슷한 곡 고르기 1번. 글로 찾기는 세지 않아요. 이용권 기간 안에 써요.', '1 AI = one voice request, one DJ line or one similar-song pick. Typing is free. Use within your pass period.'), ITEMS.ai, 'ai');
     if (RADIO) html += block('📻 ' + L('보이는 개인 라디오', 'Personal radio'), L('개설비는 방송국 하나에 한 번 · 월 이용권은 더 살수록 기간이 이어져요.', 'Opening fee once per station · monthly passes stack.'), ITEMS.radio, 'radio');
+    if (RADIO) html += block('🎤 ' + L('내 곡 보관권', 'My-songs storage'), L('라디오 이용권에 5곡이 기본이에요. 더 올리려면 한 달 단위로 더해요. 기간이 끝나면 넘친 곡은 잠시 쉬어요(지워지지 않아요).', '5 songs are included. Add more by the month; extra songs pause (not deleted) when it ends.'), ITEMS.tracks, 'tracks');
+    if (RADIO) html += (STARS ? '<div id="starC"></div>' : '') + block('⭐ ' + L('응원 별', 'Cheer stars') + (me.stars != null ? ' <span class="note">' + L('내 별 ', 'Mine ') + Number(me.stars || 0).toLocaleString() + '</span>' : ''),
+      L('좋아하는 방송국에 보내는 응원이에요. 별 1개 110원(부가세 포함). 보낸 별은 환불되지 않고, 안 쓴 별은 산 날부터 7일 안에 환불을 요청할 수 있어요.', 'Send cheers to stations you love. Sent stars are not refundable; unused stars can be refunded within 7 days of purchase.') +
+      (BACK ? ' <a href="' + esc(BACK) + '" style="color:var(--p);font-weight:800">📻 ' + L('방송국으로 돌아가기', 'Back to the station') + '</a>' : ''), ITEMS.stars, 'stars');
     if (CAN === 'none') html += '<div class="card"><p class="note">' + L('이 앱에서는 이용권을 구매할 수 없어요.', 'Passes can’t be purchased in this app.') + '</p></div>';
     html += '<p class="note">' + L('노래는 유튜브 공식 플레이어로 화면에 띄워 재생해요(광고 포함). 이용권은 방 만들기 · AI DJ · 내 목소리 같은 도구 값이에요. 노래 값이 아니에요.',
       'Songs play in the official YouTube player (ads included). Passes pay for our tools — rooms, AI DJ, your voice — not for the music.') +
@@ -99,6 +110,7 @@
         '<input type="file" id="jF" accept="audio/*" hidden></label></div><p class="note" id="jMsg"></p>' : '<p class="note">' + L('이용권이 있으면 쓸 수 있어요.', 'Available with a pass.') + '</p>') +
       J.map(function (x) { return '<div class="memo"><div class="t"><b>' + esc(x.name) + '</b> <i>' + x.dur + L('초', 's') + '</i></div><button class="btn g s" data-play="' + esc(x.path) + '">▶</button><button class="lnk" data-del="' + x.id + '">' + L('지우기', 'Delete') + '</button></div>'; }).join('') + '</div>';
     $('app').innerHTML = html; langWire();
+    if (STARS && !S.scrolled && $('starC')) { S.scrolled = true; setTimeout(function () { $('starC').scrollIntoView({ block: 'start' }); }, 50); }
     document.querySelectorAll('[data-pp]').forEach(function (b) { b.onclick = function () { paypal(b.dataset.pp); }; });
     document.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { buy(b.dataset.buy, b); }; });
     document.querySelectorAll('[data-play]').forEach(function (b) { b.onclick = function () { play(b.dataset.play); }; });
@@ -139,7 +151,7 @@
     var r = null; try { r = (await sb.rpc('wafa_web_order_result', { p_oid: oid, p_key: k })).data; } catch (e) {}
     el.innerHTML = '<p class="note">' + (r && r.ok && r.status === 'completed' ? '✅ ' + L('결제가 끝나고 이용권이 들어왔어요.', 'Paid — your pass is ready.')
       : L('결제는 됐지만 아직 넣지 못했어요. 고객센터(weapps.kr@gmail.com)에 주문번호 ' + oid + ' 를 알려 주세요.', 'Paid but not applied yet. Contact weapps.kr@gmail.com with order ' + oid)) + '</p>';
-    try { history.replaceState(null, '', location.pathname + (RADIO ? '?radio=1' : '')); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + (STARS ? '?stars=1' + (BACK ? '&back=' + encodeURIComponent(BACK) : '') : RADIO ? '?radio=1' : '')); } catch (e) {}
   }
   // 앱 결제 결과 → dj-verify
   if (window.AL) AL.onStoreEvent = async function (ev) {
