@@ -46,7 +46,7 @@
     if (s.cover) $('stHero').style.backgroundImage = 'url("' + String(s.cover).replace(/["\\\n]/g, encodeURIComponent) + '")';
   }
   async function share() {
-    var s = G.station, url = /(^|\.)wafa\.kr$/.test(location.hostname) ? 'https://myfm.kr/' + s.slug : location.origin + '/fm/' + s.slug,   // 🔗 청취자용 짧은 주소 txt = '📻 ' + s.call_name + (s.freq ? ' ' + s.freq : '') + (s.slogan ? ' — ' + s.slogan : '') + L(' · 신청곡 · 사연 받아요', ' · requests welcome');
+    var s = G.station, url = /(^|\.)wafa\.kr$/.test(location.hostname) ? 'https://myfm.kr/' + s.slug : location.origin + '/fm/' + s.slug, txt = '📻 ' + s.call_name + (s.freq ? ' ' + s.freq : '') + (s.slogan ? ' — ' + s.slogan : '') + L(' · 신청곡 · 사연 받아요', ' · requests welcome');
     if (navigator.share) { try { await navigator.share({ title: s.call_name, text: txt, url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(txt + ' ' + url); toast(L('주소를 복사했어요', 'Link copied')); } catch (e) {}
   }

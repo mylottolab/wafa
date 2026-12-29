@@ -28,14 +28,14 @@
     if (!on) h += '<div class="card"><p class="note">' + L('방송국을 열려면 로그인해 주세요. 듣기만 하는 분은 로그인 없이 방송국 주소로 들어가면 돼요.', 'Sign in to open a station. Listeners just open the station link.') + '</p><a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('radio/') + '">' + L('로그인 · 가입', 'Sign in') + '</a></div>';
     else {
       h += '<div class="card"><h2>🎙 ' + L('내 방송국', 'My stations') + '</h2>' + (mine.length ? mine.map(function (s) {
-        return '<div class="song">' + (s.logo ? '<img alt="" src="' + esc(s.logo) + '">' : '<span class="tthumb">📻</span>') + '<div class="t"><b>' + esc(s.call_name) + (s.freq ? ' ' + esc(s.freq) : '') + '</b><span>wafa.kr/fm/' + esc(s.slug) + '</span></div>' +
+        return '<div class="song">' + (s.logo ? '<img alt="" src="' + esc(s.logo) + '">' : '<span class="tthumb">📻</span>') + '<div class="t"><b>' + esc(s.call_name) + (s.freq ? ' ' + esc(s.freq) : '') + '</b><span>myfm.kr/' + esc(s.slug) + '</span></div>' +
           '<div class="acts"><a class="btn g s" href="/fm/' + esc(s.slug) + '" target="_blank" rel="noopener" style="text-decoration:none">' + L('보기', 'View') + '</a><a class="btn s" href="studio.html?s=' + esc(s.slug) + '" style="text-decoration:none">🎛 ' + L('스튜디오', 'Studio') + '</a></div></div>'; }).join('') : '<p class="note">' + L('아직 방송국이 없어요.', 'No station yet.') + '</p>') +
         '<p class="note">' + (me && me.radio ? L('라디오 이용권 · ' + new Date(me.radio_until).toLocaleDateString('ko-KR') + '까지 · 방송국 ' + me.radio_slots + '개 · 🤖 AI ' + Number(me.ai_left || 0).toLocaleString() + '회', 'Radio pass until ' + new Date(me.radio_until).toLocaleDateString() + ' · ' + me.radio_slots + ' station(s) · ' + me.ai_left + ' AI') : L('라디오 이용권이 없어요.', 'No radio pass.')) +
         (RADIO.shopOk() ? ' <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권', 'Passes') + '</a>' : '') + '</p></div>';
       h += '<div class="card"><h2>➕ ' + L('새 방송국 만들기', 'Create a station') + '</h2>' +
         '<label class="fl">' + L('호출 명칭 (예: 미화FM)', 'Station name (e.g. Mihwa FM)') + '<input class="in" id="nC" maxlength="30"></label>' +
         '<label class="fl">' + L('주파수 느낌 번호 (선택 · 예: 93.5)', 'Frequency (optional, e.g. 93.5)') + '<input class="in" id="nF" maxlength="10" inputmode="decimal"></label>' +
-        '<label class="fl">' + L('주소 이름 (영문 소문자 · 숫자 · -)', 'Address name (a–z, 0–9, -)') + '<div class="row" style="flex-wrap:nowrap"><span class="note" style="white-space:nowrap">wafa.kr/fm/</span><input class="in" id="nS" maxlength="20" autocapitalize="off" style="flex:1"></div></label>' +
+        '<label class="fl">' + L('주소 이름 (영문 소문자 · 숫자 · -)', 'Address name (a–z, 0–9, -)') + '<div class="row" style="flex-wrap:nowrap"><span class="note" style="white-space:nowrap">myfm.kr/</span><input class="in" id="nS" maxlength="20" autocapitalize="off" style="flex:1"></div></label>' +
         '<p class="note">' + L('KBS · MBC 같은 실제 방송사 이름과 호출부호는 쓸 수 없어요.', 'Real broadcaster names and call signs are not allowed.') + '</p>' +
         '<button class="btn" id="nGo">' + L('방송국 열기', 'Open station') + '</button></div>';
     }
