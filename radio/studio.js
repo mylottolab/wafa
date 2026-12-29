@@ -303,7 +303,7 @@
       '<label class="sw"><input type="checkbox" id="lP"' + (s.phone_open ? ' checked' : '') + '>☎️ ' + L('전화 신청 받기', 'Take phone calls') + '</label>' +
       '<label class="sw"><input type="checkbox" id="lK"' + (s.cards_open ? ' checked' : '') + '>💌 ' + L('엽서 받기', 'Take postcards') + '</label>' +
       '<label class="sw"><input type="checkbox" id="lLi"' + (s.listed ? ' checked' : '') + '>📡 ' + L('「방송국 둘러보기」에 올리기', 'List in the directory') + '</label>' +
-      '<p class="note">' + L('청취자 주소: ', 'Listener link: ') + '<b>wafa.kr/fm/' + esc(slug) + '</b></p><button class="btn" id="lGo">' + L('저장', 'Save') + '</button></div>';
+      '<p class="note">' + L('청취자 주소: ', 'Listener link: ') + '<b>myfm.kr/' + esc(slug) + '</b></p><button class="btn" id="lGo">' + L('저장', 'Save') + '</button></div>';
     var up = async function (inp, key, max) {
       var f = inp.files[0]; if (!f) return; toast(L('올리는 중…', 'Uploading…'));
       try { var b = await RADIO.shrink(f, max, 0.88); var u = await RADIO.upload('image', b, 'jpg'); if (!u.ok) throw new Error(u.error);

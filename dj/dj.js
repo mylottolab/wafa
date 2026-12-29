@@ -725,14 +725,14 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { refresh(); sync(true); if (S.started) keepAwake(true); } });
   }
   async function share() {
-    var r = S.room, url = location.origin + location.pathname + '?r=' + code;
+    var r = S.room, url = /(^|\.)wafa\.kr$/.test(location.hostname) ? 'https://mydj.kr/' + code : location.origin + location.pathname + '?r=' + code;   // 🔗 짧은 초대 주소 (mydj.kr → wafa.kr/dj/?r=)
     var txt = r.mode === 'onair' ? t('sh_onair', { r: r.name, t: fmtT(r.on_air_at) }) : r.mode === 'cafe' ? t('sh_cafe', { r: r.name }) : t('sh_group', { r: r.name }) + (r.lock_kind === 'pin' ? t('sh_pin') : '');
     if (navigator.share) { try { await navigator.share({ title: 'DJ 위브', text: txt, url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(txt + ' ' + url); toast(t('copied')); } catch (e) { window.prompt && window.prompt('', txt + ' ' + url); }
   }
   function ics() {   // 📅 방송을 내 달력에 (10분 전 알림)
     var r = S.room, s = new Date(r.on_air_at), e = new Date(s.getTime() + 3600e3), f = function (d) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); };
-    var url = location.origin + location.pathname + '?r=' + code, nm = r.name.replace(/[,;\n\\]/g, ' ');
+    var url = /(^|\.)wafa\.kr$/.test(location.hostname) ? 'https://mydj.kr/' + code : location.origin + location.pathname + '?r=' + code, nm = r.name.replace(/[,;\n\\]/g, ' ');
     var body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DJ Weve//KO', 'BEGIN:VEVENT', 'UID:dj-' + code + '@wafa.kr', 'DTSTAMP:' + f(new Date()), 'DTSTART:' + f(s), 'DTEND:' + f(e),
       'SUMMARY:📻 ' + nm, 'DESCRIPTION:' + url, 'URL:' + url, 'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:' + nm, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = 'dj-weve-' + code + '.ics'; document.body.appendChild(a); a.click(); a.remove();

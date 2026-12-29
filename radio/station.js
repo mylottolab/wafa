@@ -46,7 +46,7 @@
     if (s.cover) $('stHero').style.backgroundImage = 'url("' + String(s.cover).replace(/["\\\n]/g, encodeURIComponent) + '")';
   }
   async function share() {
-    var s = G.station, url = location.origin + '/fm/' + s.slug, txt = '📻 ' + s.call_name + (s.freq ? ' ' + s.freq : '') + (s.slogan ? ' — ' + s.slogan : '') + L(' · 신청곡 · 사연 받아요', ' · requests welcome');
+    var s = G.station, url = /(^|\.)wafa\.kr$/.test(location.hostname) ? 'https://myfm.kr/' + s.slug : location.origin + '/fm/' + s.slug,   // 🔗 청취자용 짧은 주소 txt = '📻 ' + s.call_name + (s.freq ? ' ' + s.freq : '') + (s.slogan ? ' — ' + s.slogan : '') + L(' · 신청곡 · 사연 받아요', ' · requests welcome');
     if (navigator.share) { try { await navigator.share({ title: s.call_name, text: txt, url: url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(txt + ' ' + url); toast(L('주소를 복사했어요', 'Link copied')); } catch (e) {}
   }
@@ -319,7 +319,7 @@
     RADIO.theme(G.station); head(); more();
     if (!G.live) { $('app').innerHTML = '<div class="card"><p>' + L('방송국이 잠시 쉬고 있어요.', 'This station is taking a break.') + '</p></div>'; return; }
     window.DJ_EMBED = { code: G.station.room, onBuild: addReqButtons, onState: function (r) { if (G.program && r.program_id !== G.program.id) reload(); } };
-    var s = document.createElement('script'); s.src = (location.pathname.indexOf('/fm/') === 0 ? '/dj/' : '../dj/') + 'dj.js?v=20261230a'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.src = (location.pathname.indexOf('/fm/') === 0 ? '/dj/' : '../dj/') + 'dj.js?v=20261230b'; document.body.appendChild(s);
     setInterval(function () { if (window.DJ && $('stLst')) $('stLst').textContent = '🎧 ' + DJ.S.listeners; }, 3000);
     setInterval(reload, 60000);
     setInterval(liveTick, 4000); setTimeout(liveTick, 1500);
