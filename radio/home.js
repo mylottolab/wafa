@@ -23,8 +23,15 @@
     if (on) { try { me = (await AL.sb.rpc('dj_me')).data; mine = (await AL.sb.rpc('radio_mine')).data || []; } catch (e) {} }
     var list = []; try { list = (await AL.sb.rpc('radio_list')).data || []; } catch (e) {}
     var h = '<div class="top"><div class="logo">📻 ' + L('보이는 개인 라디오', 'Visible Personal Radio') + '</div><div class="sp"></div></div>' +
-      '<div class="card hero"><h1>' + L('나만의 방송국을 여세요', 'Open your own station') + '</h1><p>' +
-      L('호출 명칭과 주파수, 편성표를 직접 짜고, 신청곡 · 전화 · 엽서를 받는 보이는 라디오. 청취자에게는 내 방송국만의 화면으로 보여요.', 'Name it, schedule it, take requests, calls and postcards. Listeners see your station’s own page.') + '</p></div>';
+      '<div class="card hero"><h1>' + L('개인 방송국을 골라 들어요', 'Tune in to personal stations') + '</h1><p>' +
+      L('누구나 여는 작은 라디오 방송국. 듣다가 신청곡 · 전화 · 엽서로 참여하고, 원하면 내 방송국도 직접 열 수 있어요.', 'Small stations anyone can open. Listen, request by box, phone or postcard — or open your own.') + '</p></div>';
+    // 📡 방송국 둘러보기 — 듣는 분이 먼저 보도록 맨 위(띠를 눌러 들어온 분 대부분이 청취자)
+    var dir = '<div class="card" id="dirC"><h2>📡 ' + L('방송국 둘러보기', 'Browse stations') + '</h2>' + (list.length ? list.map(function (s) {
+      return '<a class="song" style="text-decoration:none;color:inherit" href="/fm/' + esc(s.slug) + '">' + (s.logo ? '<img alt="" src="' + esc(s.logo) + '">' : '<span class="tthumb">📻</span>') + '<div class="t"><b>' + esc(s.call_name) + (s.freq ? ' ' + esc(s.freq) : '') + '</b><span>' +
+        esc(s.program || s.slogan || '') + (s.now_title ? ' · 🎶 ' + esc(s.now_title) : '') + '</span></div></a>'; }).join('')
+      : '<p class="note">' + L('아직 공개된 방송국이 없어요. 첫 방송국들이 곧 문을 열어요! 방송국 주소(myfm.kr/…)를 받으셨다면 그 주소로 바로 들어가면 돼요.', 'No public stations yet — the first ones are opening soon. If you have a station link (myfm.kr/…), just open it.') + '</p>') + '</div>';
+    h += dir;
+    h += '<p class="note" style="text-align:center;margin:14px 0 4px">🎙 ' + L('직접 방송국을 열고 싶으세요? 아래에서 만들 수 있어요.', 'Want your own station? Create one below.') + '</p>';
     if (!on) h += '<div class="card"><p class="note">' + L('방송국을 열려면 로그인해 주세요. 듣기만 하는 분은 로그인 없이 방송국 주소로 들어가면 돼요.', 'Sign in to open a station. Listeners just open the station link.') + '</p><a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('radio/') + '">' + L('로그인 · 가입', 'Sign in') + '</a></div>';
     else {
       h += '<div class="card"><h2>🎙 ' + L('내 방송국', 'My stations') + '</h2>' + (mine.length ? mine.map(function (s) {
@@ -39,9 +46,6 @@
         '<p class="note">' + L('KBS · MBC 같은 실제 방송사 이름과 호출부호는 쓸 수 없어요.', 'Real broadcaster names and call signs are not allowed.') + '</p>' +
         '<button class="btn" id="nGo">' + L('방송국 열기', 'Open station') + '</button></div>';
     }
-    if (list.length) h += '<div class="card"><h2>📡 ' + L('방송국 둘러보기', 'Browse stations') + '</h2>' + list.map(function (s) {
-      return '<a class="song" style="text-decoration:none;color:inherit" href="/fm/' + esc(s.slug) + '">' + (s.logo ? '<img alt="" src="' + esc(s.logo) + '">' : '<span class="tthumb">📻</span>') + '<div class="t"><b>' + esc(s.call_name) + (s.freq ? ' ' + esc(s.freq) : '') + '</b><span>' +
-        esc(s.program || s.slogan || '') + (s.now_title ? ' · 🎶 ' + esc(s.now_title) : '') + '</span></div></a>'; }).join('') + '</div>';
     $('app').innerHTML = h;
     if ($('nGo')) {
       $('nC').oninput = function () { if (!$('nS').dataset.touched) $('nS').value = this.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20); };
