@@ -49,6 +49,9 @@
     return true;
   }
   var CAN = storeApp() ? 'app' : isWeb() ? 'web' : 'none';
+  // 🍎 2026-12-31: DJ · 라디오 앱인데 결제 창구가 아직 안 붙었으면 3초까지 기다렸다가 다시 그림 (아이폰에서 창구가 늦게 붙는 경우)
+  var MYAPP = /DJWeve|WeveRadio/.test(navigator.userAgent);
+  if (CAN === 'none' && MYAPP) (function wait(n) { setTimeout(function () { if (storeApp()) { CAN = 'app'; try { draw(); } catch (e) {} } else if (n < 15) wait(n + 1); }, 200); })(0);
   var S = { me: null, sess: null, busy: false };
 
   async function load() {
@@ -105,7 +108,7 @@
     if (RADIO) html += (STARS ? '<div id="starC"></div>' : '') + block('⭐ ' + L('응원 별', 'Cheer stars') + (me.stars != null ? ' <span class="note">' + L('내 별 ', 'Mine ') + Number(me.stars || 0).toLocaleString() + '</span>' : ''),
       L('좋아하는 방송국에 보내는 응원이에요. 별 1개 110원(부가세 포함) 중 부가세 · 결제 수수료(앱은 앱 마켓 수수료) · 운영비를 빼고 절반인 55원이 진행자에게 돌아가요. 보낸 별은 환불되지 않고, 안 쓴 별은 산 날부터 7일 안에 환불을 요청할 수 있어요.', 'Send cheers to stations you love. Half of each star (55 KRW) goes to the host after VAT, payment fees and running costs. Sent stars are not refundable; unused stars can be refunded within 7 days of purchase.') +
       (BACK ? ' <a href="' + esc(BACK) + '" style="color:var(--p);font-weight:800">📻 ' + L('방송국으로 돌아가기', 'Back to the station') + '</a>' : ''), ITEMS.stars, 'stars');
-    if (CAN === 'none') html += '<div class="card"><p class="note">' + L('이 앱에서는 이용권을 구매할 수 없어요.', 'Passes can’t be purchased in this app.') + '</p></div>';
+    if (CAN === 'none') html += '<div class="card"><p class="note">' + (MYAPP ? L('앱 결제를 준비하고 있어요… 잠시 뒤에도 그대로면 앱을 완전히 닫았다가 다시 열어 주세요.', 'Getting in-app purchase ready… If this stays, close and reopen the app.') + ' <span style="opacity:.5;font-size:11px">[' + (window.AliasNative ? 'N' : '-') + (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.aliasIOS ? 'H' : '-') + ']</span>' : L('이 앱에서는 이용권을 구매할 수 없어요.', 'Passes can’t be purchased in this app.')) + '</p></div>';
     html += '<p class="note">' + L('노래는 유튜브 공식 플레이어로 화면에 띄워 재생해요(광고 포함). 이용권은 방 만들기 · AI DJ · 내 목소리 같은 도구 값이에요. 노래 값이 아니에요.',
       'Songs play in the official YouTube player (ads included). Passes pay for our tools — rooms, AI DJ, your voice — not for the music.') +
       ' <a href="../wafa_terms.html" style="color:inherit">' + L('이용약관', 'Terms') + '</a> · <a href="../wafa_privacy.html" style="color:inherit">' + L('개인정보처리방침', 'Privacy') + '</a></p>';
