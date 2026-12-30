@@ -414,7 +414,7 @@
     RADIO.theme(G.station); await loadDonate(); head(); more();
     if (!G.live) { $('app').innerHTML = '<div class="card"><p>' + L('방송국이 잠시 쉬고 있어요.', 'This station is taking a break.') + '</p></div>'; return; }
     window.DJ_EMBED = { code: G.station.room, onBuild: addReqButtons, onState: function (r) { if (G.program && r.program_id !== G.program.id) reload(); } };
-    var s = document.createElement('script'); s.src = (location.pathname.indexOf('/fm/') === 0 ? '/dj/' : '../dj/') + 'dj.js?v=20261230b'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.src = (location.pathname.indexOf('/fm/') === 0 ? '/dj/' : '../dj/') + 'dj.js?v=20261231d'; document.body.appendChild(s);
     setInterval(function () { if (window.DJ && $('stLst')) $('stLst').textContent = '🎧 ' + DJ.S.listeners; }, 3000);
     setInterval(reload, 60000);
     setInterval(liveTick, 4000); setTimeout(liveTick, 1500);

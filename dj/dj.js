@@ -86,6 +86,12 @@
     noFound: ['찾은 곡이 없어요. 가수나 제목을 바꿔 보세요.', 'No results. Try other words.'], micNo: ['마이크를 쓸 수 없어요. 글로 적어 주세요.', 'Microphone unavailable — please type.'],
     rules: ['유튜브 영상을 화면에 띄워 재생해요(광고 포함). 화면을 끄면 멈춰요.', 'Plays YouTube videos on screen (ads included). Stops when the screen is off.'],
     owner: ['방장', 'Host'], heard: ['들은 말: ', 'Heard: '],
+    chatT: ['💬 실시간 채팅', '💬 Live chat'], chatP: ['채팅 남기기 (모두에게 보여요)', 'Say something (everyone sees it)'], chatHint: ['방장은 글을 📌 띄우거나 🙈 가리고 🚫 내보낼 수 있어요. 신고 3번이면 숨겨져요. 연락처 · 계좌는 쓰지 마세요.', 'The host can 📌 pin, 🙈 hide or 🚫 ban. 3 reports hide a message. Do not post contacts or bank details.'],
+    dmBtn: ['💌 방장에게 1:1', '💌 Message the host'], dmBox: ['💌 1:1 함', '💌 Messages'], dmNote: ['방장과 둘만 보는 대화예요. 방 화면에는 나오지 않아요.', 'Only you and the host see this. It never shows in the room.'],
+    dmLogin: ['답장을 받으려면 로그인해 주세요.', 'Please sign in to get replies.'], dmP: ['몰래 보낼 사연 · 하고 싶은 말', 'Your message'], dmFirst: ['방장에게 먼저 말을 걸어 보세요.', 'Start the conversation.'],
+    dmHostNote: ['손님이 먼저 보낸 대화에만 답장할 수 있어요.', 'You can reply only to guests who wrote first.'], dmNone: ['아직 받은 1:1이 없어요.', 'No messages yet.'], block: ['차단', 'Block'], back: ['목록', 'Back'], reply: ['답장', 'Reply'],
+    e_len: ['500자까지 쓸 수 있어요', 'Up to 500 characters'],
+    e_banned: ['이 방 채팅을 쓸 수 없어요', 'You cannot chat in this room'], e_blocked: ['이 방에 보낼 수 없어요', 'You cannot message this room'], e_self: ['내 방이에요 — 1:1 함에서 답장해요', 'This is your room'],
     memoP: ['한마디 남기기 (100자)', 'Leave a note (100 chars)'], memoGo: ['남기기', 'Post'], memoEmpty: ['첫 한마디를 남겨 주세요 ☕', 'Be the first to leave a note ☕'],
     e_bad_word: ['고운 말로 남겨 주세요 🙏', 'Please keep it kind 🙏'], e_no_phone: ['전화번호는 남길 수 없어요 (개인정보 보호)', 'Phone numbers are not allowed'], e_slow: ['조금 뒤에 다시 남겨 주세요', 'Please wait a moment'],
     report: ['🚩 신고', '🚩 Report'], reported: ['신고했어요. 살펴볼게요.', 'Reported. Thank you.'], del: ['지우기', 'Delete'],
@@ -248,7 +254,7 @@
     if (d.ok) {
       S.off = new Date(d.now).getTime() - Date.now();
       var prev = S.room ? S.room.now_id : undefined, prevAir = S.room && S.room.onair_state;
-      S.room = d.room; S.queue = d.queue || []; S.memos = d.memos || []; S.members = d.members || []; S.owner = !!d.owner; S.joined = !!d.joined;
+      S.room = d.room; S.queue = d.queue || []; S.memos = d.memos || []; S.pin = d.memo_pin || null; S.dmUnread = d.dm_unread || 0; S.members = d.members || []; S.owner = !!d.owner; S.joined = !!d.joined;
       if (S.built) {
         if (prevAir !== S.room.onair_state) { build(); if (!S.player) loadYT(); }
         else drawAll();
@@ -307,8 +313,8 @@
     if (m === 'onair') return o ? ['in', 'order', 'h'] : ['mine', 'order', 'h'];
     if (m === 'station') return o ? ['in', 'order', 'h'] : ['order', 'mine', 'h'];
     if (m === 'me') return ['q', 'h', 'p'];
-    if (m === 'cafe') return ['q', 'm', 'h', 'p'];
-    return o ? ['q', 'm', 'h', 'mem'] : ['q', 'm', 'h', 'p'];
+    if (m === 'cafe') return ['q', 'h', 'p'];   // 💬 한마디는 플레이어 아래 실시간 채팅창으로 (55)
+    return o ? ['q', 'h', 'mem'] : ['q', 'h', 'p'];
   }
   function build() {
     var r = S.room, m = r.mode, air = airState(), hasPlayer = m !== 'onair' || air === 'live';
@@ -327,6 +333,7 @@
       (air !== 'ended' ? '<div class="card"><h2>' + esc(m === 'onair' && !isOwner() ? t('reqTair') : m === 'me' ? t('reqTme') : t('reqT')) + '</h2><div class="row" style="flex-wrap:nowrap"><button class="mic" id="mic" aria-label="mic">🎙</button>' +
         '<div style="flex:1;display:flex;flex-direction:column;gap:6px"><input class="in" id="rq" maxlength="200" placeholder="' + esc(t('reqP')) + '"><button class="btn s" id="fd">' + esc(t('find')) + '</button></div></div>' +
         '<p class="note" id="rqMsg">' + esc(m === 'onair' && !isOwner() ? t('reqHintAir') : t('reqHint')) + '</p><div id="res" style="display:flex;flex-direction:column;gap:8px"></div></div>' : '') +
+      (m === 'cafe' || m === 'group' || m === 'onair' ? '<div class="card" id="chatC"></div>' : '') +
       '<div class="tabs">' + tabs.map(function (k) { return '<button class="btn g s" data-tab="' + k + '">' + esc(t(k === 'm' && m === 'group' ? 't_mg' : 't_' + k)) + '</button>'; }).join('') + '</div>' +
       '<div class="card" id="tabBody"></div>' +
       (hasPlayer ? '<label class="sw"><input type="checkbox" id="vOn"' + (S.voiceOn ? ' checked' : '') + '>' + esc(t('djVoice')) + '</label>' : '') +
@@ -391,7 +398,95 @@
       (x.n_also ? esc(t('with', { n: x.n_also })) : '') + (x.dur ? ' · ' + Math.floor(x.dur / 60) + ':' + String(x.dur % 60).padStart(2, '0') : '') +
       '</span>' + (x.note ? '<span style="display:block;color:var(--pd);font-size:13px">💌 ' + esc(x.note) + '</span>' : '') + (extra || '') + '</div><div class="acts">' + (acts || '') + '</div></div>';
   }
+  /* 💬 실시간 채팅 (한마디) + 💌 방장에게 1:1 — 55 */
+  function drawChat() {
+    var el = $('chatC'); if (!el) return;
+    var own = isOwner();
+    if (!$('ctBox')) {
+      el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(t('chatT')) + '</h2><button class="pill" id="dmB">' + esc(own ? t('dmBox') : t('dmBtn')) + ' <b id="dmN"></b></button></div>' +
+        '<div id="ctPin"></div><div id="ctBox" style="height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:8px 2px;margin:8px 0;border-top:1px solid rgba(0,0,0,.08);border-bottom:1px solid rgba(0,0,0,.08)"></div>' +
+        '<div class="row" style="flex-wrap:nowrap"><input class="in" id="ctIn" maxlength="150" placeholder="' + esc(t('chatP')) + '" style="flex:1;min-width:0"><button class="btn s" id="ctGo">' + esc(t('memoGo')) + '</button></div>' +
+        '<p class="note" style="margin:6px 0 0">' + esc(t('chatHint')) + '</p>';
+      var post = function () { askNick(async function () { var v = $('ctIn').value.trim(); if (!v) return;
+        var x = await rpc('dj_memo_add', { p_code: code, p_guest: guest, p_nick: nick, p_text: v });
+        if (x && x.ok) { $('ctIn').value = ''; refresh(); } else toast(t('e_' + ((x && x.error) || 'fail'))); }); };
+      $('ctGo').onclick = post; $('ctIn').onkeydown = function (e) { if (e.key === 'Enter') post(); };
+      $('dmB').onclick = function () { own ? dmInbox() : dmOpen(); };
+      $('ctBox').addEventListener('click', async function (e) {
+        var b = e.target.closest('[data-ca]'); if (!b) return; var a = b.dataset.ca, id = +b.dataset.id;
+        if (a === 'rp') return ask(t('report') + '?', async function () { await rpc('dj_report', { p_code: code, p_guest: guest, p_kind: 'memo', p_target: String(id) }); toast(t('reported')); });
+        if (a === 'del') await rpc('dj_memo_del', { p_code: code, p_guest: guest, p_id: id });
+        else await rpc('dj_memo_mod', { p_code: code, p_guest: guest, p: { act: a, id: id } });
+        refresh();
+      });
+    }
+    var box = $('ctBox'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40, M = (S.memos || []).slice().reverse();
+    var sig = M.map(function (x) { return x.id; }).join(',') + '|' + (S.pin ? S.pin.id : '');
+    if (sig !== S.chatSig) {
+      S.chatSig = sig;
+      box.innerHTML = M.length ? M.map(function (x) {
+        var acts = own ? '<button class="lnk" data-ca="pin" data-id="' + x.id + '" title="📌">📌</button><button class="lnk" data-ca="del" data-id="' + x.id + '" title="🙈">🙈</button>' + (x.mine ? '' : '<button class="lnk" data-ca="ban" data-id="' + x.id + '" title="🚫">🚫</button>')
+          : x.mine ? '<button class="lnk" data-ca="del" data-id="' + x.id + '">' + esc(t('del')) + '</button>' : '<button class="lnk" data-ca="rp" data-id="' + x.id + '" style="opacity:.5">🚩</button>';
+        return '<div style="font-size:14px;line-height:1.45;word-break:break-word"><b style="color:var(--p)">' + esc(x.nick) + '</b> ' + esc(x.text) + ' <span style="font-size:11px;white-space:nowrap">' + acts + '</span></div>'; }).join('')
+        : '<p class="note" style="margin:auto">' + esc(t('memoEmpty')) + '</p>';
+      if (atEnd || !S.chatScrolled) { box.scrollTop = box.scrollHeight; S.chatScrolled = true; }
+      $('ctPin').innerHTML = S.pin ? '<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,var(--p),#db2777);color:#fff;font-weight:700">📌 ' + esc(S.pin.nick) + ' · ' + esc(S.pin.text) +
+        (own ? ' <button class="lnk" id="unpin" style="color:#fff;opacity:.8">✕</button>' : '') + '</div>' : '';
+      if ($('unpin')) $('unpin').onclick = async function () { await rpc('dj_memo_mod', { p_code: code, p_guest: guest, p: { act: 'unpin' } }); refresh(); };
+    }
+    if (own) $('dmN').textContent = S.dmUnread ? '· ' + S.dmUnread : '';
+    else if (!S.dmChk || Date.now() - S.dmChk > 20000) { S.dmChk = Date.now(); dmUnreadMe(); }
+  }
+  function dmModal(html) { var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(520px,100%)">' + html + '</div>'; document.body.appendChild(m); return m; }
+  function bubbles(list, mineIsHost) {
+    return list.map(function (x) { var me = mineIsHost ? x.host : !x.host;
+      return '<div style="align-self:' + (me ? 'flex-end' : 'flex-start') + ';max-width:80%;padding:8px 12px;border-radius:14px;background:' + (me ? 'var(--p)' : 'rgba(124,58,237,.1)') + ';color:' + (me ? '#fff' : 'inherit') + '">' + esc(x.text) + '</div>'; }).join('');
+  }
+  async function dmOpen() {
+    var ss = await sb.auth.getSession(), on = ss && ss.data && ss.data.session;
+    if (!on) { var m0 = dmModal('<h2>' + esc(t('dmBtn')) + '</h2><p class="note">' + esc(t('dmNote')) + ' ' + esc(t('dmLogin')) + '</p><a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('dj/?r=' + code) + '">' + esc(t('login')) + '</a><button class="btn g s" data-x>✕</button>');
+      m0.querySelector('[data-x]').onclick = function () { m0.remove(); }; return; }
+    var m = dmModal('<h2>' + esc(t('dmBtn')) + '</h2><p class="note">' + esc(t('dmNote')) + '</p><div id="dmL" style="height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div>' +
+      '<div class="row" style="flex-wrap:nowrap"><input class="in" id="dmT" maxlength="500" placeholder="' + esc(t('dmP')) + '" style="flex:1;min-width:0"><button class="btn s" id="dmG">' + esc(t('memoGo')) + '</button></div><button class="btn g s" data-x>✕</button>');
+    var tm, load = async function () { var d = await rpc('dj_dm_mine', { p_code: code }); if (!d || !d.ok || !$('dmL')) return;
+      $('dmL').innerHTML = d.msgs.length ? bubbles(d.msgs, false) : '<p class="note">' + esc(t('dmFirst')) + '</p>'; $('dmL').scrollTop = $('dmL').scrollHeight; dmUnreadMe(); };
+    var send = function () { askNick(async function () { var v = $('dmT').value.trim(); if (!v) return; var x = await rpc('dj_dm_send', { p_code: code, p_guest: guest, p_nick: nick, p_text: v });
+      if (x && x.ok) { $('dmT').value = ''; load(); } else toast(t('e_' + ((x && x.error) || 'fail'))); }); };
+    $('dmG').onclick = send; $('dmT').onkeydown = function (e) { if (e.key === 'Enter') send(); };
+    m.querySelector('[data-x]').onclick = function () { clearInterval(tm); m.remove(); };
+    load(); tm = setInterval(load, 5000);
+  }
+  async function dmUnreadMe() {
+    if (isOwner() || !$('dmN')) return;
+    try { var ss = await sb.auth.getSession(); if (!ss || !ss.data || !ss.data.session) return; var n = await rpc('dj_dm_unread', { p_code: code }); $('dmN').textContent = n ? '· ' + n : ''; } catch (e) {}
+  }
+  async function dmInbox(th) {
+    var m = dmModal('<div id="dmH"></div><button class="btn g s" data-x>✕</button>'), tm;
+    m.querySelector('[data-x]').onclick = function () { clearInterval(tm); m.remove(); refresh(); };
+    var list = async function () {
+      clearInterval(tm);
+      var d = await rpc('dj_dm_inbox', { p_code: code, p_guest: guest }); if (!d || !d.ok) return;
+      $('dmH').innerHTML = '<h2>' + esc(t('dmBox')) + '</h2><p class="note">' + esc(t('dmHostNote')) + ' ' + esc(t('dmNote')) + '</p>' + (d.threads.length ? d.threads.map(function (x) {
+        return '<div class="song" data-th="' + x.listener + '" style="cursor:pointer"><span class="tthumb">' + (x.blocked ? '🚫' : '💌') + '</span><div class="t"><b>' + esc(x.nick) + (x.unread ? ' <i class="badge live">' + x.unread + '</i>' : '') + '</b><span>' + esc((x.last || '').slice(0, 60)) + '</span></div></div>'; }).join('')
+        : '<p class="note">' + esc(t('dmNone')) + '</p>');
+      $('dmH').querySelectorAll('[data-th]').forEach(function (b) { b.onclick = function () { thread(b.dataset.th); }; });
+    };
+    var thread = async function (lid) {
+      $('dmH').innerHTML = '<div class="row" style="justify-content:space-between"><button class="btn g s" id="dtB">‹ ' + esc(t('back')) + '</button><button class="lnk" id="dtK">🚫 ' + esc(t('block')) + '</button></div>' +
+        '<div id="dtL" style="height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div><div class="row" style="flex-wrap:nowrap"><input class="in" id="dtT" maxlength="500" placeholder="' + esc(t('reply')) + '" style="flex:1;min-width:0"><button class="btn s" id="dtG">' + esc(t('memoGo')) + '</button></div>';
+      var load = async function () { var d = await rpc('dj_dm_thread', { p_code: code, p_guest: guest, p_listener: lid }); if (!d || !d.ok || !$('dtL')) return; $('dtL').innerHTML = bubbles(d.msgs, true); $('dtL').scrollTop = $('dtL').scrollHeight; };
+      $('dtB').onclick = list;
+      $('dtK').onclick = async function () { await rpc('dj_dm_block_set', { p_code: code, p_guest: guest, p_listener: lid, p_on: true }); toast(t('block') + ' ✓'); list(); };
+      var send = async function () { var v = $('dtT').value.trim(); if (!v) return; var x = await rpc('dj_dm_reply', { p_code: code, p_guest: guest, p_listener: lid, p_text: v });
+        if (x && x.ok) { $('dtT').value = ''; load(); } else toast(t('e_' + ((x && x.error) || 'fail'))); };
+      $('dtG').onclick = send; $('dtT').onkeydown = function (e) { if (e.key === 'Enter') send(); };
+      load(); tm = setInterval(load, 5000);
+    };
+    th ? thread(th) : list();
+  }
+
   async function drawTab() {
+    drawChat();
     document.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.tab); });
     var el = $('tabBody'); if (!el) return;
     var k = S.tab, Q = S.queue;
