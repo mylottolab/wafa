@@ -70,11 +70,15 @@
         '<a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('dj/shop.html' + location.search) + '">' + L('로그인 · 가입', 'Sign in') + '</a></div>';
       $('app').innerHTML = html; langWire(); return;
     }
-    html += '<div class="card hero"><h1>' + (me.plan ? '🎧 ' + L('이용 중', 'Active') : L('이용권이 없어요', 'No pass yet')) + '</h1>' +
+    var more = me.plan && CAN !== 'none';   // ➕ 이용 중이어도 더 살 수 있게 (산 만큼 기간 · 횟수가 더해짐)
+    html += (more ? '<div style="display:flex;gap:10px;align-items:stretch">' : '') +
+      '<div class="card hero"' + (more ? ' style="flex:2 1 0;min-width:0;margin:0"' : '') + '><h1>' + (me.plan ? '🎧 ' + L('이용 중', 'Active') : L('이용권이 없어요', 'No pass yet')) + '</h1>' +
       '<p>' + (me.dj_until ? L('DJ 위브', 'DJ Weve') + ' · ' + L(date(me.dj_until) + '까지', 'until ' + date(me.dj_until)) + '<br>' : '') +
       (me.radio_until ? L('개인 라디오', 'Radio') + ' · ' + L(date(me.radio_until) + '까지', 'until ' + date(me.radio_until)) + ' · ' + L('방송국 ' + me.radio_slots + '개', me.radio_slots + ' station(s)') + '<br>' : '') +
       '🤖 ' + L('남은 AI ', 'AI left ') + '<b style="font-size:22px">' + Number(me.ai_left || 0).toLocaleString() + '</b>' + L('회', '') +
-      (me.used_30d ? ' · ' + L('최근 30일 ' + me.used_30d + '회 씀', me.used_30d + ' used in 30 days') : '') + '</p></div>';
+      (me.used_30d ? ' · ' + L('최근 30일 ' + me.used_30d + '회 씀', me.used_30d + ' used in 30 days') : '') + '</p></div>' +
+      (more ? '<button class="card" id="moreBuy" type="button" style="flex:1 1 0;min-width:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;color:var(--p);font-weight:900;border:2px solid var(--p)">' +
+        '<span style="font-size:30px">➕</span><span style="font-size:17px">' + L('추가 구매', 'Buy more') + '</span><span class="note" style="font-weight:600;text-align:center">' + L('기간 · AI 횟수가 더해져요', 'Adds time and AI') + '</span></button></div>' : '');
     // 🚀 이용권이 있으면 바로 쓰러 가기 (구매 뒤 갈 곳)
     if (me.dj_until || me.radio_until) {
       var go = function (href, ic, t1) { return '<a class="btn g" href="' + href + '" style="text-decoration:none;flex:1 1 45%;min-width:140px;justify-content:flex-start">' + ic + ' ' + t1 + '</a>'; };
@@ -86,8 +90,9 @@
     }
     if (P.get('made')) html += '<div class="card" id="madeC"><p class="note">' + L('결제 결과를 확인하는 중…', 'Checking your payment…') + '</p></div>';
     if (P.get('webpaid') === '0') html += '<div class="card"><p class="note">' + esc(P.get('msg') || L('결제를 마치지 못했어요.', 'Payment was not completed.')) + '</p></div>';
-    var block = function (title, note, list, kind) { if (CAN === 'none') return '';   // 다른 앱 안에서는 상품 · 값을 보이지 않음
-      return '<div class="card"><h2>' + title + '</h2>' + (note ? '<p class="note">' + note + '</p>' : '') + '<div class="list">' + list.map(function (x) {
+    var firstBlock = true;
+    var block = function (title, note, list, kind) { if (CAN === 'none') return ''; var anchor = firstBlock ? ' id="buyTop"' : ''; firstBlock = false;   // 다른 앱 안에서는 상품 · 값을 보이지 않음
+      return '<div class="card"' + anchor + '><h2>' + title + '</h2>' + (note ? '<p class="note">' + note + '</p>' : '') + '<div class="list">' + list.map(function (x) {
         var name = kind === 'pass' ? L('1년 이용권 · AI ' + x[2].toLocaleString() + '회', '1-year pass · ' + x[2].toLocaleString() + ' AI')
           : kind === 'ai' ? L('AI 보충권 ' + x[2].toLocaleString() + '회', 'AI top-up ' + x[2].toLocaleString())
           : kind === 'tracks' ? L('내 곡 보관권 ' + x[2] + '곡 · 1개월', 'My-songs storage ' + x[2] + ' · 1 month')
@@ -122,6 +127,7 @@
         '<input type="file" id="jF" accept="audio/*" hidden></label></div><p class="note" id="jMsg"></p>' : '<p class="note">' + L('이용권이 있으면 쓸 수 있어요.', 'Available with a pass.') + '</p>') +
       J.map(function (x) { return '<div class="memo"><div class="t"><b>' + esc(x.name) + '</b> <i>' + x.dur + L('초', 's') + '</i></div><button class="btn g s" data-play="' + esc(x.path) + '">▶</button><button class="lnk" data-del="' + x.id + '">' + L('지우기', 'Delete') + '</button></div>'; }).join('') + '</div>';
     $('app').innerHTML = html; langWire();
+    if ($('moreBuy')) $('moreBuy').onclick = function () { var t = $('buyTop'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     if (STARS && !S.scrolled && $('starC')) { S.scrolled = true; setTimeout(function () { $('starC').scrollIntoView({ block: 'start' }); }, 50); }
     document.querySelectorAll('[data-pp]').forEach(function (b) { b.onclick = function () { paypal(b.dataset.pp); }; });
     document.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function () { buy(b.dataset.buy, b); }; });
