@@ -31,10 +31,65 @@
       '<a class="pill" href="/fm/' + esc(slug) + '" target="_blank" rel="noopener" style="text-decoration:none">📻 ' + L('방송 화면', 'On air') + '</a></div>' +
       (G.live ? '' : '<div class="card"><p class="saying">' + L('라디오 이용권이 끝나 방송이 쉬고 있어요.', 'Your radio pass has ended; the station is paused.') + (RADIO.shopOk() ? ' <a href="../dj/shop.html?radio=1">💳</a>' : '') + '</p></div>') +
       '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + (RADIO.shopOk() ? ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · ' : ' · ') + '<a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>' +
-      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['cue', '📋 ' + L('큐시트', 'Cue sheets')], ['live', '🔴 ' + L('생방송', 'Live')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
+      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['cue', '📋 ' + L('큐시트', 'Cue sheets')], ['live', '🔴 ' + L('생방송', 'Live')], ['chat', '💬 ' + L('채팅 · 1:1', 'Chat · DM')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
         return '<button class="btn g s' + (tab === x[0] ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div id="body"></div>';
     document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; draw(); }; });
-    ({ look: look, prog: prog, cue: cue, live: live, inbox: inbox, tracks: tracks, spon: spon, earn: earn })[tab]();
+    ({ look: look, prog: prog, cue: cue, live: live, chat: chat, inbox: inbox, tracks: tracks, spon: spon, earn: earn })[tab]();
+  }
+
+  /* 💬 채팅 · 💌 1:1 — 공개 채팅 관리(띄우기 · 가리기 · 내보내기 · 내 글) · 청취자가 보낸 1:1에 답장 */
+  var CT = { poll: null, th: null };
+  async function chat(th) {
+    if (CT.poll) clearInterval(CT.poll); CT.poll = null;
+    if (th) return chatThread(th);
+    var ib = null, cl = null;
+    try { ib = (await AL.sb.rpc('radio_dm_inbox', { p_slug: slug })).data; cl = (await AL.sb.rpc('radio_chat_list', { p_slug: slug, p_after: 0 })).data; } catch (e) {}
+    if (!ib || !ib.ok || !cl || !cl.ok) { $('body').innerHTML = '<div class="card"><p>' + L('불러오지 못했어요.', 'Could not load.') + '</p></div>'; return; }
+    var nick = (window.DJ && DJ.nick && DJ.nick()) || G.station.call_name;
+    $('body').innerHTML = '<div class="card"><h2>💬 ' + L('실시간 채팅', 'Live chat') + '</h2>' +
+      '<div class="row"><label class="sw"><input type="checkbox" id="ctOpen"' + (ib.chat_open ? ' checked' : '') + '>' + L('채팅 열기', 'Chat on') + '</label><label class="sw"><input type="checkbox" id="dmOpen"' + (ib.open ? ' checked' : '') + '>' + L('1:1 받기', 'Accept DMs') + '</label></div>' +
+      (cl.pin ? '<p>📌 <b>' + esc(cl.pin.nick) + '</b> ' + esc(cl.pin.text) + ' <button class="lnk" id="ctUnpin">' + L('내리기', 'Unpin') + '</button></p>' : '') +
+      '<div id="ctBox" style="max-height:340px;overflow-y:auto">' + (cl.msgs.length ? cl.msgs.slice().reverse().map(function (m) {
+        return '<div class="memo"><div class="t"><b>' + (m.host ? '🎙 ' : '') + esc(m.nick) + '</b> ' + esc(m.text) + '</div>' + (m.host ? '' : '<div class="acts" style="gap:6px"><button class="lnk" data-pin="' + m.id + '">📌</button><button class="lnk" data-hide="' + m.id + '">🙈</button><button class="lnk" data-ban="' + m.id + '">🚫</button></div>') + '</div>'; }).join('')
+        : '<p class="note">' + L('아직 채팅이 없어요.', 'No chat yet.') + '</p>') + '</div>' +
+      '<div class="row" style="margin-top:8px"><input class="in" id="ctT" maxlength="200" placeholder="' + L('진행자로 채팅 남기기', 'Chat as host') + '" style="flex:1;min-width:0"><button class="btn s" id="ctGo">' + L('보내기', 'Send') + '</button></div>' +
+      '<p class="note">📌 ' + L('띄우기: 방송 화면 채팅 위에 크게', 'Pin on the station page') + ' · 🙈 ' + L('가리기', 'Hide') + ' · 🚫 ' + L('내보내기(이 사람 채팅 막기)', 'Ban from chat') + '</p></div>' +
+      '<div class="card"><h2>💌 ' + L('1:1 대화', 'Private messages') + '</h2><p class="note">' + L('청취자가 먼저 보낸 대화에만 답장할 수 있어요. 방송 화면에는 나오지 않아요.', 'You can reply only to listeners who wrote first. Never shown on air.') + '</p>' +
+      (ib.threads.length ? ib.threads.map(function (t) {
+        return '<div class="song" data-th="' + t.listener + '" style="cursor:pointer"><span class="tthumb">' + (t.blocked ? '🚫' : '💌') + '</span><div class="t"><b>' + esc(t.nick) + (t.unread ? ' <i class="badge live">' + t.unread + '</i>' : '') + '</b><span>' + esc((t.last || '').slice(0, 60)) + '</span></div></div>'; }).join('')
+        : '<p class="note">' + L('아직 받은 1:1이 없어요.', 'No messages yet.') + '</p>') + '</div>';
+    var mod = async function (p) { var r = null; try { r = (await AL.sb.rpc('radio_chat_mod', { p_slug: slug, p: p })).data; } catch (e) {} if (!r || !r.ok) toast(L('바꾸지 못했어요', 'Could not change')); chat(); };
+    $('ctOpen').onchange = function () { mod({ act: 'open', chat: this.checked }); };
+    $('dmOpen').onchange = function () { mod({ act: 'open', dm: this.checked }); };
+    if ($('ctUnpin')) $('ctUnpin').onclick = function () { mod({ act: 'unpin' }); };
+    document.querySelectorAll('[data-pin]').forEach(function (b) { b.onclick = function () { mod({ act: 'pin', id: +b.dataset.pin }); }; });
+    document.querySelectorAll('[data-hide]').forEach(function (b) { b.onclick = function () { mod({ act: 'hide', id: +b.dataset.hide }); }; });
+    document.querySelectorAll('[data-ban]').forEach(function (b) { b.onclick = function () { mod({ act: 'ban', id: +b.dataset.ban }); }; });
+    document.querySelectorAll('[data-th]').forEach(function (d) { d.onclick = function () { chat(d.dataset.th); }; });
+    var send = async function () { var t = $('ctT').value.trim(); if (!t) return;
+      var r = null; try { r = (await AL.sb.rpc('radio_chat_send', { p_slug: slug, p_guest: (window.DJ && DJ.guest && DJ.guest()) || ('host' + G.station.id + 'xxxxxxxxxxxx').slice(0, 18), p_nick: G.station.call_name, p_text: t })).data; } catch (e) {}
+      if (r && r.ok) chat(); else toast(L('보내지 못했어요', 'Could not send')); };
+    $('ctGo').onclick = send; $('ctT').onkeydown = function (e) { if (e.key === 'Enter') send(); };
+    CT.poll = setInterval(function () { if (tab === 'chat' && !document.activeElement.matches('input')) chat(); }, 8000);
+  }
+  async function chatThread(listener) {
+    var load = async function () {
+      var d = null; try { d = (await AL.sb.rpc('radio_dm_thread', { p_slug: slug, p_listener: listener })).data; } catch (e) {}
+      if (!d || !d.ok || !$('dtBox')) return;
+      $('dtBox').innerHTML = d.msgs.map(function (x) {
+        return '<div style="align-self:' + (x.host ? 'flex-end' : 'flex-start') + ';max-width:80%;padding:8px 12px;border-radius:14px;background:' + (x.host ? 'var(--p,#7c3aed)' : 'var(--card2,#f3f0ff)') + ';color:' + (x.host ? '#fff' : 'inherit') + '">' + esc(x.text) + '</div>'; }).join('');
+      $('dtBox').scrollTop = $('dtBox').scrollHeight;
+    };
+    $('body').innerHTML = '<div class="card"><div class="row" style="justify-content:space-between"><button class="btn g s" id="dtBack">‹ ' + L('목록', 'Back') + '</button><button class="lnk" id="dtBlock">🚫 ' + L('차단', 'Block') + '</button></div>' +
+      '<div id="dtBox" style="height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0"></div>' +
+      '<div class="row"><input class="in" id="dtT" maxlength="500" placeholder="' + L('답장', 'Reply') + '" style="flex:1;min-width:0"><button class="btn s" id="dtGo">' + L('보내기', 'Send') + '</button></div></div>';
+    $('dtBack').onclick = function () { chat(); };
+    $('dtBlock').onclick = async function () { await AL.sb.rpc('radio_dm_block_set', { p_slug: slug, p_listener: listener, p_on: true }); toast(L('차단했어요', 'Blocked')); chat(); };
+    var send = async function () { var t = $('dtT').value.trim(); if (!t) return;
+      var r = null; try { r = (await AL.sb.rpc('radio_dm_reply', { p_slug: slug, p_listener: listener, p_text: t })).data; } catch (e) {}
+      if (r && r.ok) { $('dtT').value = ''; load(); } else toast(r && r.error === 'money_link' ? L('계좌 · 송금 안내는 쓸 수 없어요', 'Payment details are not allowed') : L('보내지 못했어요', 'Could not send')); };
+    $('dtGo').onclick = send; $('dtT').onkeydown = function (e) { if (e.key === 'Enter') send(); };
+    load(); CT.poll = setInterval(function () { if (tab === 'chat') load(); }, 5000);
   }
 
   /* 🔴 생방송 · 📞 전화 연결 — 이 화면을 켜 둔 동안만 생방송 (닫으면 30초 뒤 저절로 꺼짐)

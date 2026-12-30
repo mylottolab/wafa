@@ -300,6 +300,90 @@
     };
   }
 
+  /* 💬 공개 채팅 (닉네임만) · 💌 진행자에게 1:1 (로그인) — 54 */
+  var CH = { last: 0, seen: {}, busy: false, open: true, dm: true, pin: null };
+  function chatDraw() {
+    if (!$('stChat')) return;
+    if (!$('chBox')) {
+      $('stChat').innerHTML = '<div class="card" id="chCard"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">💬 ' + L('실시간 채팅', 'Live chat') + '</h2>' +
+        '<button class="pill" id="dmBtn">💌 ' + L('진행자에게 1:1', 'Message the host') + ' <b id="dmN"></b></button></div>' +
+        '<div id="chPin"></div><div id="chBox" style="height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:8px 2px;margin:8px 0;border-top:1px solid var(--line,#e5e7eb);border-bottom:1px solid var(--line,#e5e7eb)"></div>' +
+        '<div class="row" id="chIn"><input class="in" id="chT" maxlength="200" placeholder="' + L('채팅 남기기 (모두에게 보여요)', 'Say something (everyone sees it)') + '" style="flex:1;min-width:0"><button class="btn s" id="chGo">' + L('보내기', 'Send') + '</button></div>' +
+        '<p class="note" style="margin:6px 0 0">' + L('욕설 · 광고는 진행자가 가리거나 내보낼 수 있고, 신고 3번이면 숨겨져요. 연락처 · 계좌 같은 개인정보는 쓰지 마세요.', 'The host can hide or ban abuse and ads; 3 reports hide a message. Do not post contacts or bank details.') + '</p></div>';
+      var send = async function () {
+        var t = $('chT').value.trim(); if (!t || !window.DJ) return;
+        var nk = DJ.nick(); if (!nk) { DJ.askNick(function () { send(); }); return; }
+        var r = null; try { r = (await AL.sb.rpc('radio_chat_send', { p_slug: slug, p_guest: DJ.guest(), p_nick: nk, p_text: t })).data; } catch (e) {}
+        if (r && r.ok) { $('chT').value = ''; chatTick(); }
+        else toast(r && r.error === 'slow' ? L('조금 천천히 보내 주세요', 'Slow down a little') : r && r.error === 'banned' ? L('이 방송국 채팅을 쓸 수 없어요', 'You cannot chat here') : r && r.error === 'money_link' ? L('계좌 · 송금 안내는 쓸 수 없어요', 'Payment details are not allowed') : r && r.error === 'closed' ? L('지금은 채팅이 닫혀 있어요', 'Chat is closed') : L('보내지 못했어요', 'Could not send'));
+      };
+      $('chGo').onclick = send; $('chT').onkeydown = function (e) { if (e.key === 'Enter') send(); };
+      $('dmBtn').onclick = dmOpen;
+      $('chBox').addEventListener('click', async function (e) {
+        var b = e.target.closest('[data-rp]'); if (!b || !window.DJ) return;
+        var r = null; try { r = (await AL.sb.rpc('radio_chat_report', { p_slug: slug, p_guest: DJ.guest(), p_id: +b.dataset.rp })).data; } catch (er) {}
+        toast(r && r.ok ? L('신고했어요', 'Reported') : L('신고하지 못했어요', 'Could not report')); b.remove();
+      });
+    }
+  }
+  function chatLine(m) {
+    var d = document.createElement('div'); d.dataset.id = m.id;
+    d.style.cssText = 'font-size:14px;line-height:1.45;word-break:break-word' + (m.host ? ';background:rgba(124,58,237,.08);border-radius:10px;padding:4px 8px' : '');
+    d.innerHTML = '<b style="color:' + (m.host ? 'var(--p,#7c3aed)' : 'hsl(' + (parseInt(m.g, 16) % 360) + ',55%,42%)') + '">' + (m.host ? '🎙 ' : '') + esc(m.nick) + '</b> ' + esc(m.text) +
+      (m.host ? '' : ' <button class="lnk" data-rp="' + m.id + '" title="' + L('신고', 'Report') + '" style="font-size:11px;opacity:.5">🚩</button>');
+    return d;
+  }
+  async function chatTick() {
+    if (CH.busy || document.hidden) return; CH.busy = true;
+    try {
+      chatDraw();
+      var d = (await AL.sb.rpc('radio_chat_list', { p_slug: slug, p_after: CH.last })).data;
+      if (!d || !d.ok) return;
+      CH.open = d.open; CH.dm = d.dm_open;
+      $('chIn').style.display = d.open ? '' : 'none'; $('dmBtn').style.display = d.dm_open ? '' : 'none';
+      if (!d.open && !d.msgs.length && !CH.last) $('chCard').style.display = 'none'; else $('chCard').style.display = '';
+      var box = $('chBox'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+      d.msgs.forEach(function (m) { if (CH.seen[m.id]) return; CH.seen[m.id] = 1; box.appendChild(chatLine(m)); CH.last = Math.max(CH.last, m.id); });
+      (d.hidden || []).forEach(function (id) { var x = box.querySelector('[data-id="' + id + '"]'); if (x) x.remove(); });
+      if (!box.children.length) box.innerHTML = '<p class="note" id="chEmpty" style="margin:auto">' + L('첫 인사를 남겨 보세요 👋', 'Say hi 👋') + '</p>';
+      else if ($('chEmpty') && box.children.length > 1) $('chEmpty').remove();
+      if (atEnd || !CH.scrolled) { box.scrollTop = box.scrollHeight; CH.scrolled = true; }
+      $('chPin').innerHTML = d.pin ? '<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,var(--p,#7c3aed),#db2777);color:#fff;font-weight:700">📌 ' + esc(d.pin.nick) + ' · ' + esc(d.pin.text) + '</div>' : '';
+    } catch (e) {} finally { CH.busy = false; }
+  }
+  async function dmUnread() {
+    try { var ss = await AL.sb.auth.getSession(); if (!ss || !ss.data || !ss.data.session || !$('dmN')) return;
+      var n = (await AL.sb.rpc('radio_dm_unread', { p_slug: slug })).data; $('dmN').textContent = n ? '· ' + n : ''; } catch (e) {}
+  }
+  async function dmOpen() {
+    var ss = await AL.sb.auth.getSession(), on = ss && ss.data && ss.data.session;
+    if (!on) { var m0 = modal('<h2>💌 ' + L('진행자에게 1:1', 'Message the host') + '</h2><p class="note">' + L('진행자와 둘만 보는 대화예요. 답장을 받으려면 로그인해 주세요.', 'A private conversation with the host. Please sign in to get replies.') + '</p><a class="btn" href="/alias_auth.html?next=' + encodeURIComponent('radio/station.html?s=' + slug) + '">' + L('로그인', 'Sign in') + '</a><button class="btn g s" id="dmX0">' + L('닫기', 'Close') + '</button>'); $('dmX0').onclick = function () { m0.remove(); }; return; }
+    var m = modal('<h2>💌 ' + L('진행자에게 1:1', 'Message the host') + '</h2><p class="note">' + L('진행자와 둘만 보는 대화예요. 방송 화면에는 나오지 않아요.', 'Only you and the host can see this. It never appears on air.') + '</p>' +
+      '<div id="dmBox" style="height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0"></div>' +
+      '<div class="row"><input class="in" id="dmT" maxlength="500" placeholder="' + L('신청곡 사연 · 하고 싶은 말', 'Your message') + '" style="flex:1;min-width:0"><button class="btn s" id="dmGo">' + L('보내기', 'Send') + '</button></div>' +
+      '<button class="btn g s" id="dmX">' + L('닫기', 'Close') + '</button>');
+    var tm = null, load = async function () {
+      var d = null; try { d = (await AL.sb.rpc('radio_dm_mine', { p_slug: slug })).data; } catch (e) {}
+      if (!d || !d.ok || !$('dmBox')) return;
+      $('dmBox').innerHTML = d.msgs.length ? d.msgs.map(function (x) {
+        return '<div style="align-self:' + (x.host ? 'flex-start' : 'flex-end') + ';max-width:80%;padding:8px 12px;border-radius:14px;background:' + (x.host ? 'var(--card2,#f3f0ff)' : 'var(--p,#7c3aed)') + ';color:' + (x.host ? 'inherit' : '#fff') + '">' +
+          (x.host ? '<b>🎙 ' + esc(G.station.call_name) + '</b><br>' : '') + esc(x.text) + (x.host ? ' <button class="lnk" data-dr="' + x.id + '" style="font-size:11px;opacity:.5">🚩</button>' : '') + '</div>'; }).join('')
+        : '<p class="note">' + L('진행자에게 먼저 말을 걸어 보세요. 신청곡 사연을 몰래 보내도 좋아요.', 'Start the conversation — send a request or a story.') + '</p>';
+      $('dmBox').scrollTop = $('dmBox').scrollHeight;
+      $('dmBox').querySelectorAll('[data-dr]').forEach(function (b) { b.onclick = async function () { await AL.sb.rpc('radio_dm_report', { p_slug: slug, p_id: +b.dataset.dr }); toast(L('신고했어요', 'Reported')); b.remove(); }; });
+      dmUnread();
+    };
+    var send = async function () {
+      var t = $('dmT').value.trim(); if (!t) return;
+      var r = null; try { r = (await AL.sb.rpc('radio_dm_send', { p_slug: slug, p_nick: (window.DJ && DJ.nick()) || '', p_text: t })).data; } catch (e) {}
+      if (r && r.ok) { $('dmT').value = ''; load(); }
+      else toast(r && r.error === 'blocked' ? L('이 방송국에 보낼 수 없어요', 'You cannot message this station') : r && r.error === 'closed' ? L('지금은 1:1이 닫혀 있어요', '1:1 is closed') : r && r.error === 'slow' ? L('조금 천천히 보내 주세요', 'Slow down a little') : r && r.error === 'money_link' ? L('계좌 · 송금 안내는 쓸 수 없어요', 'Payment details are not allowed') : r && r.error === 'self' ? L('내 방송국이에요 — 스튜디오에서 답장해요', 'This is your station') : L('보내지 못했어요', 'Could not send'));
+    };
+    $('dmGo').onclick = send; $('dmT').onkeydown = function (e) { if (e.key === 'Enter') send(); };
+    $('dmX').onclick = function () { clearInterval(tm); m.remove(); };
+    load(); tm = setInterval(load, 5000);
+  }
+
   /* 🔴 생방송 듣기 — 진행자 마이크 · 방송에 내보낸 통화 (노래는 서버가 잠시 멈춤) */
   var LIVE = { me: false, host: null, caller: null, v: 0, busy: false };
   RLIVE.onBlocked = function () { if ($('stLive')) $('stLive').innerHTML = ' <button class="pill" id="lvPlay">🔊 ' + L('생방송 듣기', 'Listen live') + '</button>';
@@ -334,5 +418,6 @@
     setInterval(function () { if (window.DJ && $('stLst')) $('stLst').textContent = '🎧 ' + DJ.S.listeners; }, 3000);
     setInterval(reload, 60000);
     setInterval(liveTick, 4000); setTimeout(liveTick, 1500);
+    setInterval(chatTick, 3000); setTimeout(chatTick, 800); setInterval(dmUnread, 20000); setTimeout(dmUnread, 2000);
   })();
 })();
