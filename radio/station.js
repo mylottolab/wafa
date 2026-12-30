@@ -58,6 +58,11 @@
     if ((G.sponsors || []).length) html += '<div class="card"><span class="note">' + '<span class="tag">' + L('협찬', 'Sponsor') + '</span>' + L('이 방송은 이분들이 함께해요', 'Sponsored by') + '</span>' + G.sponsors.map(function (x) {
       return '<a class="song" data-sp="' + x.id + '" style="text-decoration:none;color:inherit"' + (x.url ? ' href="' + esc(x.url) + '" target="_blank" rel="noopener sponsored"' : '') + '>' +
         (x.logo ? '<img alt="" src="' + esc(x.logo) + '" style="object-fit:contain;background:#fff">' : '<span class="tthumb">📣</span>') + '<div class="t"><b>' + esc(x.name) + '</b><span>' + esc(x.line || '') + '</span></div></a>'; }).join('') + '</div>';
+    if (DON) html += '<div class="card" id="donC"><h2>💝 ' + L('자율후원', 'Support the host') + '</h2>' + (DON.note ? '<p>' + esc(DON.note) + '</p>' : '') +
+      '<p style="font-size:17px"><b>' + esc(DON.bank) + ' ' + esc(DON.account) + '</b><br>' + L('예금주 ', 'Holder ') + esc(DON.holder) + '</p>' +
+      '<div class="row"><button class="btn s" id="donCp">📋 ' + L('계좌번호 복사', 'Copy account') + '</button><button class="lnk" id="donRp">🚩 ' + L('후원 사기 신고', 'Report fraud') + '</button></div>' +
+      '<p class="note">' + L('이 후원금은 진행자에게 바로 가요. 위브는 이 돈을 받거나 맡지 않아서 환불이나 약속을 보장할 수 없어요. 믿을 수 있는 방송국에만 보내 주세요. 위브를 거쳐 응원하려면 ⭐ 응원 별을 이용해 주세요.',
+        'This support goes straight to the host. Weve does not handle it and cannot refund or guarantee it. Send only to stations you trust; use ⭐ stars to cheer through Weve.') + '</p></div>';
     // ⭐ 응원 소식
     if ((G.cheers || []).length) html += '<div class="card"><h2>⭐ ' + L('응원 소식', 'Cheers') + '</h2>' + G.cheers.slice(0, 8).map(function (c) {
       return '<div class="memo"><div class="t"><b>' + esc(c.nick) + '</b> ' + L('님이 별 ' + c.stars + '개로 응원!', ' sent ' + c.stars + ' stars!') + (c.message ? ' <span class="note">“' + esc(c.message) + '”</span>' : '') + '</div></div>'; }).join('') + '</div>';
@@ -78,6 +83,10 @@
     html += '<div class="foot">' + L('노래는 유튜브 공식 플레이어 · 방송국이 직접 올린 곡으로 나와요. ', 'Music plays via the official YouTube player or the station’s own uploads. ') +
       '<br>Powered by <a href="/radio/" target="_blank" rel="noopener">' + L('위브 보이는 라디오', 'Weve Radio') + '</a> · <a href="/wafa_terms.html" target="_blank" rel="noopener">' + L('약관', 'Terms') + '</a> · <a href="/wafa_privacy.html" target="_blank" rel="noopener">' + L('개인정보', 'Privacy') + '</a></div>';
     $('stMore').innerHTML = html;
+    if ($('donCp')) $('donCp').onclick = function () { var v = DON.account; var ok = function () { toast(L('복사했어요', 'Copied')); };
+      try { navigator.clipboard.writeText(v).then(ok, function () { toast(v, 5000); }); } catch (e) { toast(v); } };
+    if ($('donRp')) $('donRp').onclick = async function () { if (!window.DJ) return; var r = null; try { r = (await AL.sb.rpc('radio_donate_report', { p_slug: slug, p_guest: DJ.guest(), p_reason: 'listener report' })).data; } catch (e) {}
+      toast(r && r.ok ? L('신고했어요. 운영자가 확인할게요.', 'Reported. We will review it.') : L('신고하지 못했어요', 'Could not report')); };
     document.querySelectorAll('[data-sp]').forEach(function (a) { a.addEventListener('click', function () { AL.sb.rpc('radio_sponsor_click', { p_id: +a.dataset.sp }).then(function () {}, function () {}); }); });
     document.querySelectorAll('[data-day]').forEach(function (b) { b.onclick = function () { dayPick = +b.dataset.day; more(); }; });
     document.querySelectorAll('[data-tr]').forEach(function (b) { b.onclick = function () { var x = G.tracks.find(function (t) { return t.id === +b.dataset.tr; }); if (x && window.DJ) DJ.add({ video_id: 'tr:' + x.id, title: x.title, channel: x.artist, thumb: x.cover, dur: x.dur }, ''); }; });
@@ -310,13 +319,15 @@
     } catch (e) {} finally { LIVE.busy = false; }
   }
 
-  async function reload() { var g = await load(); if (g && g.ok) { G = g; head(); more(); } }
+  var DON = null;   // 💝 자율후원 계좌 — 인터넷 화면에서만 (앱 안에서는 앱 스토어 규칙상 보이지 않음)
+  async function loadDonate() { if (!RADIO.shopOk()) { DON = null; return; } try { var d = (await AL.sb.rpc('radio_donate_get', { p_slug: slug })).data; DON = d && d.ok ? d : null; } catch (e) { DON = null; } }
+  async function reload() { var g = await load(); if (g && g.ok) { G = g; await loadDonate(); head(); more(); } }
 
   /* 시작 */
   (async function () {
     G = await load();
     if (!G || !G.ok) { $('app').innerHTML = '<div class="card"><p>' + L('없는 방송국이에요. 주소를 확인해 주세요.', 'Station not found.') + '</p></div>'; return; }
-    RADIO.theme(G.station); head(); more();
+    RADIO.theme(G.station); await loadDonate(); head(); more();
     if (!G.live) { $('app').innerHTML = '<div class="card"><p>' + L('방송국이 잠시 쉬고 있어요.', 'This station is taking a break.') + '</p></div>'; return; }
     window.DJ_EMBED = { code: G.station.room, onBuild: addReqButtons, onState: function (r) { if (G.program && r.program_id !== G.program.id) reload(); } };
     var s = document.createElement('script'); s.src = (location.pathname.indexOf('/fm/') === 0 ? '/dj/' : '../dj/') + 'dj.js?v=20261230b'; document.body.appendChild(s);

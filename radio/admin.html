@@ -84,8 +84,15 @@ h2{ margin:0; font-size:17px } .muted{ color:var(--sub) }
         return '<div class="song"><div class="t"><b>' + esc(x.stations || x.email) + ' · ' + won(x.total) + '</b><span>⭐' + x.stars + (x.carried_in ? ' · 이월 ' + won(x.carried_in) : '') + ' · ' + (ST[x.status] || x.status) +
           ' · ' + (x.holder ? esc(x.holder + ' ' + x.bank + ' ' + x.account) : '<b style="color:var(--bad)">계좌 없음</b>') + (x.memo ? ' · ' + esc(x.memo) : '') + '</span></div><div class="acts">' +
           (x.status === 'pending' ? '<button class="btn s" data-pay="' + x.id + '">지급함</button><button class="btn g s" data-hold="' + x.id + '">보류</button>' : x.status === 'held' && !x.paid_at && x.memo && x.memo.indexOf('넘김') < 0 ? '<button class="btn g s" data-back="' + x.id + '">다시 예정</button>' : '') + '</div></div>'; }).join('') : '<p class="note">이 달 정산이 없어요.</p>') + '</div>' +
+      '<div class="card"><h2>💝 자율후원 계좌 신고</h2><div id="dnL"><p class="note">…</p></div></div>' +
       '<div class="card"><h2>↩️ 안 쓴 별 환불</h2><p class="note">산 지 7일 안 · 안 보낸 별만. 여기서 별을 빼고, 돈은 결제한 곳(이니시스 · PayPal · 스토어)에서 직접 취소하세요.</p>' +
       '<div class="row"><input class="in" id="rf" placeholder="이용자 이메일 · 아이디" style="flex:1"><button class="btn s" id="rfGo">별 빼기</button></div></div>';
+    AL.sb.rpc('admin_radio_donates').then(function (q) { var D = (q.data || []).filter(function (x) { return x.reports > 0 || x.held; });
+      $('dnL').innerHTML = D.length ? D.map(function (x) { return '<div class="song"><div class="t"><b>' + esc(x.name) + ' · 신고 ' + x.reports + (x.held ? ' · <span style="color:var(--bad)">멈춤</span>' : '') + '</b><span>' + esc((x.holder || '') + ' ' + (x.bank || '') + ' ' + (x.account || '')) + (x.reasons ? ' · ' + esc(x.reasons) : '') + '</span></div><div class="acts">' +
+        (x.held ? '<button class="btn g s" data-dnok="' + esc(x.slug) + '">풀기</button>' : '<button class="btn s" data-dnno="' + esc(x.slug) + '">멈추기</button>') + '</div></div>'; }).join('') : '<p class="note">신고된 계좌가 없어요.</p>';
+      document.querySelectorAll('[data-dnok]').forEach(function (b) { b.onclick = async function () { await AL.sb.rpc('admin_radio_donate_mark', { p_slug: b.dataset.dnok, p_held: false }); draw(); }; });
+      document.querySelectorAll('[data-dnno]').forEach(function (b) { b.onclick = async function () { await AL.sb.rpc('admin_radio_donate_mark', { p_slug: b.dataset.dnno, p_held: true }); draw(); }; });
+    });
     $('ym').onchange = function () { ym = this.value; draw(); };
     $('bld').onclick = async function () { var b = await AL.sb.rpc('admin_radio_payout_build', { p_ym: '' }); toast(b.error ? '실패' : b.data + '명 만듦'); draw(); };
     $('csv').onclick = function () {

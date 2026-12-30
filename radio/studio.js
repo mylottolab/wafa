@@ -274,9 +274,35 @@
       '<label class="fl">' + L('계좌번호', 'Account number') + '<input class="in" id="pA" maxlength="30" inputmode="numeric" placeholder="' + (i.account ? esc(i.account) : '') + '"></label>' +
       '<button class="btn" id="pGo">' + L('계좌 저장', 'Save account') + '</button>' +
       '<p class="note">' + L('계좌는 정산에만 쓰고 청취자에게 보이지 않아요. 앱에서는 주민등록번호를 받지 않아요. 세금 신고에 필요한 서류는 처음 정산 때 위브 담당 세무사가 따로 안내해 드려요.', 'Your account is used only for payouts and never shown to listeners. Tax paperwork is handled separately by our accountant at your first payout.') + '</p></div>';
+    donateForm();
     $('pGo').onclick = async function () {
       var r = null; try { r = (await AL.sb.rpc('radio_payout_info_set', { p_holder: $('pH').value, p_bank: $('pB').value, p_account: $('pA').value })).data; } catch (er) {}
       toast(r && r.ok ? L('저장했어요', 'Saved') : L('예금주 · 은행 · 계좌번호를 확인해 주세요', 'Please check the account details')); if (r && r.ok) earn();
+    };
+  }
+
+  /* 💝 자율후원 계좌 — 청취자가 진행자 계좌로 바로 후원(위브를 거치지 않음 · 인터넷 화면에만 보임) */
+  async function donateForm() {
+    var d = null; try { d = (await AL.sb.rpc('radio_donate_mine', { p_slug: slug })).data; } catch (e) {}
+    if (!d || !d.ok) return;
+    var box = document.createElement('div'); box.className = 'card';
+    box.innerHTML = '<h2>💝 ' + L('자율후원 계좌', 'Direct support account') + '</h2>' +
+      (d.held ? '<p style="color:#ef4444"><b>' + L('신고가 들어와 계좌 게시가 잠시 멈췄어요. 운영자가 확인 중이에요.', 'Paused after reports; under review.') + '</b></p>' : '') +
+      '<p class="note">' + L('방송국 화면에 내 계좌를 올려 두면 청취자가 직접 후원할 수 있어요. 후원금은 위브를 거치지 않고 바로 내 계좌로 들어가요(수수료 없음). 앱 스토어 규칙 때문에 앱 안에서는 보이지 않고, 인터넷(myfm.kr · wafa.kr)으로 들은 분께만 보여요.',
+        'Listeners can send support straight to your account (no fee). Shown on the web only, not inside apps.') + '</p>' +
+      '<label class="sw"><input type="checkbox" id="dnOn"' + (d.on ? ' checked' : '') + '>💝 ' + L('방송국 화면에 계좌 보이기', 'Show my account on the station page') + '</label>' +
+      '<label class="fl">' + L('예금주', 'Account holder') + '<input class="in" id="dnH" maxlength="30" value="' + esc(d.holder || '') + '"></label>' +
+      '<label class="fl">' + L('은행', 'Bank') + '<input class="in" id="dnB" maxlength="20" value="' + esc(d.bank || '') + '"></label>' +
+      '<label class="fl">' + L('계좌번호', 'Account number') + '<input class="in" id="dnA" maxlength="30" inputmode="numeric" value="' + esc(d.account || '') + '"></label>' +
+      '<label class="fl">' + L('한마디 (선택)', 'Note (optional)') + '<input class="in" id="dnN" maxlength="60" value="' + esc(d.note || '') + '" placeholder="' + L('예) 보내 주신 마음으로 더 좋은 방송 만들게요', 'e.g. Thank you for supporting the show') + '"></label>' +
+      (d.agreed ? '' : '<label class="sw" style="font-size:13px;align-items:flex-start"><input type="checkbox" id="dnOk">' + L('후원금은 위브를 거치지 않고 제 계좌로 바로 들어오며, 후원과 관련한 약속 · 환불 · 세금 신고는 제가 책임집니다. 남의 계좌나 거짓 정보를 올리거나 후원을 받고 약속을 지키지 않으면 계좌 게시와 방송국 이용이 정지될 수 있음에 동의합니다.',
+        'I agree support goes directly to me; I am responsible for promises, refunds and taxes. False details or broken promises can suspend my station.') + '</label>') +
+      '<button class="btn" id="dnGo">' + L('저장', 'Save') + '</button>';
+    $('body').appendChild(box);
+    $('dnGo').onclick = async function () {
+      var p = { on: $('dnOn').checked, holder: $('dnH').value, bank: $('dnB').value, account: $('dnA').value, note: $('dnN').value, agree: $('dnOk') ? $('dnOk').checked : true };
+      var r = null; try { r = (await AL.sb.rpc('radio_donate_set', { p_slug: slug, p: p })).data; } catch (e) {}
+      toast(r && r.ok ? (p.on ? '💝 ' + L('계좌를 게시했어요', 'Account is shown') : L('저장했어요(게시 안 함)', 'Saved (hidden)')) : r && r.error === 'agree' ? L('안내에 동의해 주세요', 'Please agree first') : r && r.error === 'form' ? L('예금주 · 은행 · 계좌번호를 확인해 주세요', 'Check the account details') : r && r.error === 'held' ? L('신고로 멈춘 상태라 지금은 게시할 수 없어요', 'Paused after reports') : r && r.error === 'money_link' ? L('한마디에는 링크 · 다른 계좌를 쓸 수 없어요', 'No links in the note') : L('저장하지 못했어요', 'Could not save'));
     };
   }
 
