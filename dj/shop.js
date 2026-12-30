@@ -72,6 +72,15 @@
       (me.radio_until ? L('개인 라디오', 'Radio') + ' · ' + L(date(me.radio_until) + '까지', 'until ' + date(me.radio_until)) + ' · ' + L('방송국 ' + me.radio_slots + '개', me.radio_slots + ' station(s)') + '<br>' : '') +
       '🤖 ' + L('남은 AI ', 'AI left ') + '<b style="font-size:22px">' + Number(me.ai_left || 0).toLocaleString() + '</b>' + L('회', '') +
       (me.used_30d ? ' · ' + L('최근 30일 ' + me.used_30d + '회 씀', me.used_30d + ' used in 30 days') : '') + '</p></div>';
+    // 🚀 이용권이 있으면 바로 쓰러 가기 (구매 뒤 갈 곳)
+    if (me.dj_until || me.radio_until) {
+      var go = function (href, ic, t1) { return '<a class="btn g" href="' + href + '" style="text-decoration:none;flex:1 1 45%;min-width:140px;justify-content:flex-start">' + ic + ' ' + t1 + '</a>'; };
+      html += '<div class="card"><h2>🚀 ' + L('바로 쓰러 가기', 'Start now') + '</h2><div class="row" style="flex-wrap:wrap;gap:8px">' +
+        (me.radio_until ? go('../radio/', '📻', L('내 방송국', 'My stations')) : '') +
+        (me.dj_until ? go('./?new=me', '🎧', L('내 전용 DJ', 'My DJ')) + go('./?new=group', '👨‍👩‍👧', L('가족 · 소모임', 'Family room')) +
+          go('./?new=cafe', '☕', L('음악다방', 'Music café')) + go('./?new=onair', '📻', L('신청곡 방송', 'Request show')) : '') +
+        go(RADIO && me.radio_until ? '../radio/' : './', '🏠', RADIO && me.radio_until ? L('라디오 첫 화면', 'Radio home') : L('DJ 위브 첫 화면', 'DJ Weve home')) + '</div></div>';
+    }
     if (P.get('made')) html += '<div class="card" id="madeC"><p class="note">' + L('결제 결과를 확인하는 중…', 'Checking your payment…') + '</p></div>';
     if (P.get('webpaid') === '0') html += '<div class="card"><p class="note">' + esc(P.get('msg') || L('결제를 마치지 못했어요.', 'Payment was not completed.')) + '</p></div>';
     var block = function (title, note, list, kind) { if (CAN === 'none') return '';   // 다른 앱 안에서는 상품 · 값을 보이지 않음
