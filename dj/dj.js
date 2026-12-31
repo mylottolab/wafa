@@ -693,6 +693,11 @@
         if (e === 'recent') { ask(t('recentE'), function () { add(x, note, true); }); return d; }
         toast(t({ my_limit: 'myLimit', full: 'full', closed: 'closed', no_room: 'e_no_room', no_access: 'e_no_access' }[e] || 'e_fail')); return d;
       }
+      // 🎵 2027-01-01 멈춰 둔 상태에서 방장이 새 곡을 신청하면: 멈춘 곡을 이어 틀지 않고 새 곡을 바로 (dj_play_now, SQL 56)
+      if (!quiet && !d.pend && !d.merged && d.id && isOwner() && S.room && S.room.paused_pos != null && String(x.video_id).indexOf('tr:') !== 0) {
+        var pn = await rpc('dj_play_now', { p_code: code, p_guest: guest, p_id: d.id });
+        if (pn && pn.ok) { if (!S.started && $('tap')) { S.started = true; $('tap').hidden = true; keepAwake(true); } S.loaded = null; refresh(); }
+      }
       if (!quiet) {
         toast(d.already ? t('already') : d.merged ? t('merged') : d.pend ? t('addedAir') : t('added'), d.pend ? 3500 : 2600);
         if ($('res')) $('res').innerHTML = ''; if ($('rq')) $('rq').value = '';
