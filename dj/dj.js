@@ -28,7 +28,7 @@
     roleSw: ['바꾸기', 'Switch'], roleNote: ['고른 화면은 기억해 둬요. 위쪽 버튼으로 언제든 바꿀 수 있어요.', 'We remember your choice. Switch anytime at the top.'],
     lisHero: ['함께 듣고 신청해요', 'Listen and request together'], lisP: ['받은 방 코드로 들어가거나, 지금 열려 있는 음악다방 · 신청곡 방송을 골라 들어가세요.', 'Enter a room code you received, or pick an open music café or request show.'],
     hostHero: ['내 방을 만들어 진행해요', 'Create and host your room'], hostP: ['방 종류를 고르면 바로 만들어져요. 만든 방의 코드나 링크를 보내 초대하세요.', 'Pick a room type to create it, then share the code or link.'],
-    myRooms: ['내가 들어갔던 방', 'Rooms you visited'],
+    myRooms: ['내가 들어갔던 방', 'Rooms you visited'], booth: ['DJ 부스', 'DJ booth'], boothGo: ['PC에서 진행하기 (DJ 부스)', 'Host from a PC (DJ booth)'],
     tag: ['말로 신청하면 찾아서 틀어 드려요', 'Say a song — DJ Weve finds and plays it'],
     heroP: ['나만의 DJ, 가족 음악방, 음악다방, 신청곡 방송까지. 같은 노래를 같은 순간에 함께 들어요.', 'Your own DJ, family rooms, music cafés and request shows — the same song at the same moment.'],
     m_me: ['🎧', '내 전용 DJ', '언제든 말하면 바로 찾아 틀어 줘요', 'My own DJ', 'Say a song any time — it plays right away'],
@@ -209,7 +209,7 @@
         '<div class="card" id="acct" style="flex-direction:row;align-items:center;flex-wrap:wrap"></div>' +
         '<div class="types">' + ['me', 'group', 'cafe', 'onair'].map(function (m) {
           return '<button class="tcard" data-new="' + m + '"><span class="e">' + mt(m, 0) + '</span><b>' + esc(mt(m, 1)) + '</b><span>' + esc(mt(m, 2)) + '</span></button>'; }).join('') + '</div>' +
-        recent + joinC + '<p class="note">' + esc(t('rules')) + '</p>';
+        recent + joinC + '<a class="btn g s pcOnly" href="booth.html" style="text-decoration:none">🖥 ' + esc(t('boothGo')) + '</a><p class="note">' + esc(t('rules')) + '</p>';
     }
     $('roleSw').onclick = function () { setRole(r === 'host' ? 'listen' : 'host'); };
     document.querySelectorAll('[data-new]').forEach(function (b) { b.onclick = function () { newRoom(b.dataset.new, ''); }; });
@@ -353,6 +353,7 @@
     $('app').innerHTML = (EMB ? '<div id="lst" hidden></div><span id="rnm" hidden></span>' :
       '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a><div style="min-width:0;flex:1"><div class="logo" style="font-size:17px">' + mt(m, 0) + ' <span id="rnm" style="color:inherit"></span>' +
         (m === 'onair' && air === 'live' ? ' <i class="badge live">' + esc(t('onAirNow')) + '</i>' : '') + '</div><div class="note" id="lst"></div></div>' +
+        (isOwner() && m !== 'station' ? '<a class="pill pcOnly" href="booth.html?r=' + esc(code) + '" style="text-decoration:none">🖥 ' + esc(t('booth')) + '</a>' : '') +
         (m !== 'me' ? '<button class="pill" id="shr">' + esc(t('share')) + '</button>' : '') + '</div>') +
       (m === 'cafe' || (m === 'onair' && air !== 'before') ? '<div class="card" id="about"></div>' : '') +
       (m === 'onair' && air === 'before' ? '<div class="card poster" id="poster"></div>' : '') +
@@ -363,7 +364,7 @@
       (air !== 'ended' ? '<div class="card"><h2>' + esc(m === 'onair' && !isOwner() ? t('reqTair') : m === 'me' ? t('reqTme') : t('reqT')) + '</h2><div class="row" style="flex-wrap:nowrap"><button class="mic" id="mic" aria-label="mic">🎙</button>' +
         '<div style="flex:1;display:flex;flex-direction:column;gap:6px"><input class="in" id="rq" maxlength="200" placeholder="' + esc(t('reqP')) + '"><button class="btn s" id="fd">' + esc(t('find')) + '</button></div></div>' +
         '<p class="note" id="rqMsg">' + esc(m === 'onair' && !isOwner() ? t('reqHintAir') : t('reqHint')) + '</p><div id="res" style="display:flex;flex-direction:column;gap:8px"></div></div>' : '') +
-      (m === 'cafe' || m === 'group' || m === 'onair' ? '<div class="card" id="chatC"></div>' : '') +
+      ((m === 'cafe' || m === 'group' || m === 'onair') && P.get('booth') !== '1' ? '<div class="card" id="chatC"></div>' : '') +   // 🖥 DJ 부스(booth.html) 왼쪽 칸에서는 채팅을 오른쪽 칸에 따로 보여 줌
       '<div class="tabs">' + tabs.map(function (k) { return '<button class="btn g s" data-tab="' + k + '">' + esc(t(k === 'm' && m === 'group' ? 't_mg' : 't_' + k)) + '</button>'; }).join('') + '</div>' +
       '<div class="card" id="tabBody"></div>' +
       (hasPlayer ? '<label class="sw"><input type="checkbox" id="vOn"' + (S.voiceOn ? ' checked' : '') + '>' + esc(t('djVoice')) + '</label>' : '') +
