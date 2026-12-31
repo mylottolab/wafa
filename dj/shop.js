@@ -25,8 +25,9 @@
   }
   var P = new URLSearchParams(location.search);
   var STARS = P.get('stars') === '1';   // ⭐ 방송국 화면의 「별 구매」에서 옴
-  var RADIO = P.get('radio') === '1' || STARS || /WeveRadio/.test(navigator.userAgent);
-  var BACK = (P.get('back') || '').replace(/[^\w\/\-.?=&%]/g, ''); if (!/^\/(fm|radio)\//.test(BACK)) BACK = '';
+  var BACK = (P.get('back') || '').replace(/[^\w\/\-.?=&%]/g, ''); if (!/^\/(fm|radio|dj)\//.test(BACK)) BACK = '';
+  var DJSTAR = STARS && /^\/dj\//.test(BACK);   // ⭐ DJ 위브 음악다방 · 신청곡 방송의 「응원」에서 옴 (2027-01-01)
+  var RADIO = P.get('radio') === '1' || (STARS && !DJSTAR) || /WeveRadio/.test(navigator.userAgent);
   var sb = window.AL && AL.sb;
   var won = function (n) { return (EN ? '₩' : '') + Number(n).toLocaleString('ko-KR') + (EN ? '' : '원'); };
   function toast(m, ms) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, ms || 2800); }
@@ -110,9 +111,10 @@
       L('AI 1회 = 말로 신청 1번 · AI DJ 멘트 1번 · 비슷한 곡 고르기 1번. 글로 찾기는 세지 않아요. 이용권 기간 안에 써요.', '1 AI = one voice request, one DJ line or one similar-song pick. Typing is free. Use within your pass period.'), ITEMS.ai, 'ai');
     if (RADIO) html += block('📻 ' + L('보이는 개인 라디오', 'Personal radio'), L('개설비는 방송국 하나에 한 번 · 월 이용권은 더 살수록 기간이 이어져요.', 'Opening fee once per station · monthly passes stack.'), ITEMS.radio, 'radio');
     if (RADIO) html += block('🎤 ' + L('내 곡 보관권', 'My-songs storage'), L('라디오 이용권에 5곡이 기본이에요. 더 올리려면 한 달 단위로 더해요. 기간이 끝나면 넘친 곡은 잠시 쉬어요(지워지지 않아요).', '5 songs are included. Add more by the month; extra songs pause (not deleted) when it ends.'), ITEMS.tracks, 'tracks');
-    if (RADIO) html += (STARS ? '<div id="starC"></div>' : '') + block('⭐ ' + L('응원 별', 'Cheer stars') + (me.stars != null ? ' <span class="note">' + L('내 별 ', 'Mine ') + Number(me.stars || 0).toLocaleString() + '</span>' : ''),
-      L('좋아하는 방송국에 보내는 응원이에요. 별 1개 110원(부가세 포함) 중 부가세 · 결제 수수료(앱은 앱 마켓 수수료) · 운영비를 빼고 절반인 55원이 진행자에게 돌아가요. 보낸 별은 환불되지 않고, 안 쓴 별은 산 날부터 7일 안에 환불을 요청할 수 있어요.', 'Send cheers to stations you love. Half of each star (55 KRW) goes to the host after VAT, payment fees and running costs. Sent stars are not refundable; unused stars can be refunded within 7 days of purchase.') +
-      (BACK ? ' <a href="' + esc(BACK) + '" style="color:var(--p);font-weight:800">📻 ' + L('방송국으로 돌아가기', 'Back to the station') + '</a>' : ''), ITEMS.stars, 'stars');
+    if (RADIO || DJSTAR) html += (STARS ? '<div id="starC"></div>' : '') + block('⭐ ' + L('응원 별', 'Cheer stars') + (me.stars != null ? ' <span class="note">' + L('내 별 ', 'Mine ') + Number(me.stars || 0).toLocaleString() + '</span>' : ''),
+      (DJSTAR ? L('음악다방 · 신청곡 방송 DJ에게 보내는 응원이에요. 별 1개 110원(부가세 포함)당 55원이 DJ의 이용권 적립금으로 쌓여요(현금 인출은 안 돼요). 응원은 선택이고, 사지 않아도 듣기 · 신청곡 순서 · 채팅에서 아무런 차별이 없어요. 보낸 별은 환불되지 않고, 안 쓴 별은 산 날부터 7일 안에 환불을 요청할 수 있어요.', 'A cheer for a music café or request-show DJ. Each star (110 KRW incl. VAT) adds 55 KRW to the DJ’s pass credit (no cash-out). Cheering is optional — no difference in listening, request order or chat without it. Sent stars are not refundable; unused stars can be refunded within 7 days.') :
+      L('좋아하는 방송국에 보내는 응원이에요. 별 1개 110원(부가세 포함) 중 부가세 · 결제 수수료(앱은 앱 마켓 수수료) · 운영비를 빼고 절반인 55원이 진행자에게 돌아가요. 보낸 별은 환불되지 않고, 안 쓴 별은 산 날부터 7일 안에 환불을 요청할 수 있어요.', 'Send cheers to stations you love. Half of each star (55 KRW) goes to the host after VAT, payment fees and running costs. Sent stars are not refundable; unused stars can be refunded within 7 days of purchase.')) +
+      (BACK ? ' <a href="' + esc(BACK) + '" style="color:var(--p);font-weight:800">' + (DJSTAR ? '🎧 ' + L('방으로 돌아가기', 'Back to the room') : '📻 ' + L('방송국으로 돌아가기', 'Back to the station')) + '</a>' : ''), ITEMS.stars, 'stars');
     if (CAN === 'none') html += '<div class="card"><p class="note">' + (MYAPP ? L('앱 결제를 준비하고 있어요… 잠시 뒤에도 그대로면 앱을 완전히 닫았다가 다시 열어 주세요.', 'Getting in-app purchase ready… If this stays, close and reopen the app.') + ' <span style="opacity:.5;font-size:11px">[' + (window.AliasNative ? 'N' : '-') + (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.aliasIOS ? 'H' : '-') + ']</span>' : L('이 앱에서는 이용권을 구매할 수 없어요.', 'Passes can’t be purchased in this app.')) + '</p></div>';
     html += '<p class="note">' + L('노래는 유튜브 공식 플레이어로 화면에 띄워 재생해요(광고 포함). 이용권은 방 만들기 · AI DJ · 내 목소리 같은 도구 값이에요. 노래 값이 아니에요.',
       'Songs play in the official YouTube player (ads included). Passes pay for our tools — rooms, AI DJ, your voice — not for the music.') +

@@ -28,7 +28,23 @@
     roleSw: ['바꾸기', 'Switch'], roleNote: ['고른 화면은 기억해 둬요. 위쪽 버튼으로 언제든 바꿀 수 있어요.', 'We remember your choice. Switch anytime at the top.'],
     lisHero: ['함께 듣고 신청해요', 'Listen and request together'], lisP: ['받은 방 코드로 들어가거나, 지금 열려 있는 음악다방 · 신청곡 방송을 골라 들어가세요.', 'Enter a room code you received, or pick an open music café or request show.'],
     hostHero: ['내 방을 만들어 진행해요', 'Create and host your room'], hostP: ['방 종류를 고르면 바로 만들어져요. 만든 방의 코드나 링크를 보내 초대하세요.', 'Pick a room type to create it, then share the code or link.'],
-    myRooms: ['내가 들어갔던 방', 'Rooms you visited'], booth: ['DJ 부스', 'DJ booth'], toRadio: ['방송으로 수익을 내고 싶으세요?', 'Want to earn from your show?'], toRadioGo: ['위브 라디오 방송국 열기', 'Open a Weve Radio station'], boothGo: ['PC에서 진행하기 (DJ 부스)', 'Host from a PC (DJ booth)'],
+    myRooms: ['내가 들어갔던 방', 'Rooms you visited'], booth: ['DJ 부스', 'DJ booth'],
+    hostPromo: ['💡 음악다방 · 신청곡 방송이 인기를 얻으면, 청취자가 보낸 응원 별이 별 1개당 55원씩 내 이용권 적립금으로 쌓여요. 사랑받는 방송일수록 이용권 · AI 보충권 비용을 크게 줄이면서 운영할 수 있어요.', '💡 When your music café or request show gets popular, every cheer star adds ₩55 to your pass credit. The more listeners love it, the less you pay for passes and AI top-ups.'],
+    cheerB: ['⭐ 응원', '⭐ Cheer'], cheerT: ['⭐ DJ 응원하기', '⭐ Cheer the DJ'],
+    cheerNote: ['응원 별을 보내면 채팅에 응원 한 줄이 남아요.', 'Your cheer shows in the chat.'],
+    noDiscrim: ['⭐ 응원은 선택이에요. 응원 별을 사지 않아도 듣기 · 신청곡 순서 · 채팅 · 1:1에서 아무런 차별이 없어요.', '⭐ Cheering is optional. Without stars you get exactly the same listening, request order, chat and messages.'],
+    noDiscrimHost: ['응원 여부로 청취자를 차별하지 말아 주세요. 신청곡 순서는 응원과 관계없이 정해지고, 응원했다고 먼저 틀어 주거나 응원하지 않았다고 불이익을 주면 안 돼요.', 'Please never treat listeners differently for cheering. Request order does not depend on cheers; do not favour cheerers or penalise others.'],
+    cheerLogin: ['응원은 로그인한 뒤에 할 수 있어요.', 'Sign in to cheer.'], myStars: ['내 별 {n}개', 'My stars: {n}'], cheerMsg: ['한마디 (선택, 60자)', 'A short message (optional)'],
+    cheerSent: ['⭐ 응원을 보냈어요', '⭐ Cheer sent'], noStars: ['별이 모자라요.', 'Not enough stars.'], buyStars: ['별 구매', 'Buy stars'], selfCheer: ['내 방에는 응원을 보낼 수 없어요.', 'You can’t cheer your own room.'],
+    moneyLink: ['계좌 · 송금 안내는 쓸 수 없어요.', 'Bank or payment details are not allowed.'],
+    creditB: ['💰 적립금', '💰 Credit'], creditT: ['💰 응원 적립금', '💰 Cheer credit'],
+    creditBal: ['적립금 {n}원', 'Credit ₩{n}'], creditExp: ['유효기간 {d}까지 (마지막 적립일부터 2년)', 'Valid until {d} (2 years from the last credit)'],
+    creditRule: ['청취자가 보낸 응원 별 1개당 55원이 쌓여요. 적립금은 DJ 이용권 · AI 보충권으로만 바꿀 수 있고, 현금으로 받거나 남에게 넘기거나 환불받을 수 없어요. 방을 닫거나 탈퇴해도 돌려받을 수 없어요.', 'Each cheer star adds ₩55. Credit can only be exchanged for DJ passes or AI top-ups — no cash-out, transfer or refund, even if you close your room or leave.'],
+    creditUse: ['적립금으로 바꾸기', 'Exchange credit'], creditGo: ['바꾸기', 'Exchange'], creditAsk: ['적립금 {p}원으로 「{n}」을(를) 넣을까요?', 'Use ₩{p} credit for “{n}”?'],
+    creditDone: ['적립금 {p}원으로 「{n}」을(를) 넣었어요. 남은 적립금 {b}원', 'Added “{n}” for ₩{p}. Credit left: ₩{b}'], creditShort: ['적립금이 모자라요.', 'Not enough credit.'],
+    creditNew: ['⭐ {who}님이 별 {s}개로 응원했어요 → 적립금 +{w}원', '⭐ {who} cheered with {s} stars → +₩{w} credit'], creditNow: ['지금 적립금 {n}원', 'Credit now: ₩{n}'],
+    creditLog: ['최근 기록', 'Recent'], cl_star: ['⭐ 응원', '⭐ Cheer'], cl_use: ['🔁 바꿈', '🔁 Exchanged'], cl_expire: ['⏳ 기간 만료', '⏳ Expired'],
+    toRadio: ['방송으로 수익을 내고 싶으세요?', 'Want to earn from your show?'], toRadioGo: ['위브 라디오 방송국 열기', 'Open a Weve Radio station'], boothGo: ['PC에서 진행하기 (DJ 부스)', 'Host from a PC (DJ booth)'],
     tag: ['말로 신청하면 찾아서 틀어 드려요', 'Say a song — DJ Weve finds and plays it'],
     heroP: ['나만의 DJ, 가족 음악방, 음악다방, 신청곡 방송까지. 같은 노래를 같은 순간에 함께 들어요.', 'Your own DJ, family rooms, music cafés and request shows — the same song at the same moment.'],
     m_me: ['🎧', '내 전용 DJ', '언제든 말하면 바로 찾아 틀어 줘요', 'My own DJ', 'Say a song any time — it plays right away'],
@@ -209,6 +225,7 @@
         '<div class="card" id="acct" style="flex-direction:row;align-items:center;flex-wrap:wrap"></div>' +
         '<div class="types">' + ['me', 'group', 'cafe', 'onair'].map(function (m) {
           return '<button class="tcard" data-new="' + m + '"><span class="e">' + mt(m, 0) + '</span><b>' + esc(mt(m, 1)) + '</b><span>' + esc(mt(m, 2)) + '</span></button>'; }).join('') + '</div>' +
+        '<div class="card" style="background:linear-gradient(135deg,rgba(124,58,237,.12),rgba(219,39,119,.12))"><p style="margin:0;font-weight:700;line-height:1.6">' + esc(t('hostPromo')) + '</p><p class="note" style="margin:4px 0 0">' + esc(t('noDiscrimHost')) + '</p></div>' +
         recent + joinC + '<a class="btn g s pcOnly" href="booth.html" style="text-decoration:none">🖥 ' + esc(t('boothGo')) + '</a><p class="note" style="text-align:center">' + esc(t('toRadio')) + ' <a href="../radio/?as=host" style="color:var(--p);font-weight:800">📻 ' + esc(t('toRadioGo')) + '</a></p><p class="note">' + esc(t('rules')) + '</p>';
     }
     $('roleSw').onclick = function () { setRole(r === 'host' ? 'listen' : 'host'); };
@@ -233,7 +250,8 @@
     if (!on) { el.innerHTML = '<span class="note" style="flex:1">' + esc(t('acctNo')) + '</span><a class="btn g s" href="../alias_auth.html?next=' + encodeURIComponent('dj/') + '">' + esc(t('login2')) + '</a>'; return; }
     var me = await rpc('dj_me'); S.me = me;
     el.innerHTML = '<span style="flex:1;font-weight:800">' + esc(me && me.plan ? t('acct', { n: Number(me.ai_left || 0).toLocaleString(), d: new Date(me.dj_until || me.radio_until).toLocaleDateString(EN ? 'en-US' : 'ko-KR') }) : t('acctNone')) + '</span>' +
-      '<a class="btn g s" href="shop.html">' + esc(t('shop')) + '</a>';
+      '<button class="btn g s" id="crH">' + esc(t('creditB')) + '</button><a class="btn g s" href="shop.html">' + esc(t('shop')) + '</a>';
+    if ($('crH')) $('crH').onclick = creditOpen;
   }
   // 방 만들기 (종류마다 묻는 것이 다름)
   function newRoom(mode, preName) {
@@ -284,6 +302,7 @@
     if (d.ok) {
       S.off = new Date(d.now).getTime() - Date.now();
       var prev = S.room ? S.room.now_id : undefined, prevAir = S.room && S.room.onair_state;
+      if (d.owner && d.room && (d.room.mode === 'cafe' || d.room.mode === 'onair')) creditPoll();
       S.room = d.room; S.queue = d.queue || []; S.memos = d.memos || []; S.pin = d.memo_pin || null; S.dmUnread = d.dm_unread || 0; S.members = d.members || []; S.owner = !!d.owner; S.joined = !!d.joined;
       if (S.built) {
         if (prevAir !== S.room.onair_state) { build(); if (!S.player) loadYT(); }
@@ -434,15 +453,17 @@
     var el = $('chatC'); if (!el) return;
     var own = isOwner();
     if (!$('ctBox')) {
-      el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(t('chatT')) + '</h2><button class="pill" id="dmB">' + esc(own ? t('dmBox') : t('dmBtn')) + ' <b id="dmN"></b></button></div>' +
+      el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(t('chatT')) + '</h2><span class="row" style="gap:6px;flex-wrap:nowrap">' + (own ? '<button class="pill" id="crB">' + esc(t('creditB')) + '</button>' : (mode() === 'cafe' || mode() === 'onair') ? '<button class="pill" id="chB">' + esc(t('cheerB')) + '</button>' : '') +
+          '<button class="pill" id="dmB">' + esc(own ? t('dmBox') : t('dmBtn')) + ' <b id="dmN"></b></button></span></div>' +
         '<div id="ctPin"></div><div id="ctBox" style="height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:8px 2px;margin:8px 0;border-top:1px solid rgba(0,0,0,.08);border-bottom:1px solid rgba(0,0,0,.08)"></div>' +
         '<div class="row" style="flex-wrap:nowrap"><input class="in" id="ctIn" maxlength="150" placeholder="' + esc(t('chatP')) + '" style="flex:1;min-width:0"><button class="btn s" id="ctGo">' + esc(t('memoGo')) + '</button></div>' +
-        '<p class="note" style="margin:6px 0 0">' + esc(t('chatHint')) + '</p>';
+        '<p class="note" style="margin:6px 0 0">' + esc(t('chatHint')) + '</p>' + ((mode() === 'cafe' || mode() === 'onair') ? '<p class="note" style="margin:4px 0 0">' + esc(own ? t('noDiscrimHost') : t('noDiscrim')) + '</p>' : '');
       var post = function () { askNick(async function () { var v = $('ctIn').value.trim(); if (!v) return;
         var x = await rpc('dj_memo_add', { p_code: code, p_guest: guest, p_nick: nick, p_text: v });
         if (x && x.ok) { $('ctIn').value = ''; refresh(); } else toast(t('e_' + ((x && x.error) || 'fail'))); }); };
       $('ctGo').onclick = post; $('ctIn').onkeydown = function (e) { if (e.key === 'Enter') post(); };
       $('dmB').onclick = function () { own ? dmInbox() : dmOpen(); };
+      if ($('chB')) $('chB').onclick = cheerOpen; if ($('crB')) $('crB').onclick = creditOpen;
       $('ctBox').addEventListener('click', async function (e) {
         var b = e.target.closest('[data-ca]'); if (!b) return; var a = b.dataset.ca, id = +b.dataset.id;
         if (a === 'rp') return ask(t('report') + '?', async function () { await rpc('dj_report', { p_code: code, p_guest: guest, p_kind: 'memo', p_target: String(id) }); toast(t('reported')); });
@@ -467,6 +488,59 @@
     }
     if (own) $('dmN').textContent = S.dmUnread ? '· ' + S.dmUnread : '';
     else if (!S.dmChk || Date.now() - S.dmChk > 20000) { S.dmChk = Date.now(); dmUnreadMe(); }
+  }
+  // ⭐ DJ 응원 · 💰 응원 적립금 (2027-01-01, SQL 58) — 별 1개 = 55원 적립 · 이용권 · AI 보충권으로만 바꿈 · 응원 안 해도 차별 없음
+  async function cheerOpen() {
+    var ss = await sb.auth.getSession(), on = ss && ss.data && ss.data.session;
+    if (!on) { var m0 = dmModal('<h2>' + esc(t('cheerT')) + '</h2><p class="note">' + esc(t('noDiscrim')) + '</p><p class="note">' + esc(t('cheerLogin')) + '</p><a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('dj/?r=' + code) + '">' + esc(t('login2')) + '</a><button class="btn g" data-x>' + esc(t('cancel')) + '</button>');
+      m0.querySelector('[data-x]').onclick = function () { m0.remove(); }; return; }
+    var me = await rpc('radio_star_me'), n = (me && me.stars) || 0;
+    var buy = shopOk() ? '<a class="btn g s" href="shop.html?stars=1&back=' + encodeURIComponent('/dj/?r=' + code) + '">' + esc(t('buyStars')) + '</a>' : '';
+    var m = dmModal('<h2>' + esc(t('cheerT')) + '</h2><p class="note">' + esc(t('noDiscrim')) + '</p><p class="note">' + esc(t('cheerNote')) + '</p><p style="font-weight:800;margin:4px 0">' + esc(t('myStars', { n: n.toLocaleString() })) + ' ' + buy + '</p>' +
+      '<div class="row">' + [10, 50, 100].map(function (k) { return '<button class="btn s' + (n < k ? ' g' : '') + '" data-st="' + k + '"' + (n < k ? ' disabled' : '') + '>⭐ ' + k + '</button>'; }).join('') + '</div>' +
+      '<input class="in" id="chM" maxlength="60" placeholder="' + esc(t('cheerMsg')) + '"><button class="btn g" data-x>' + esc(t('cancel')) + '</button>');
+    m.querySelector('[data-x]').onclick = function () { m.remove(); };
+    m.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { askNick(async function () {
+      var x = await rpc('dj_star_send', { p_code: code, p_guest: guest, p_stars: +b.dataset.st, p_nick: nick, p_message: $('chM').value.trim() || null });
+      if (x && x.ok) { m.remove(); toast(t('cheerSent')); refresh(); }
+      else toast(x && x.error === 'no_stars' ? t('noStars') : x && x.error === 'self' ? t('selfCheer') : x && x.error === 'money_link' ? t('moneyLink') : t('e_fail'));
+    }); }; });
+  }
+  var CREDIT_ITEMS = [['dj_ai_300', 3300, 'ai', 300], ['dj_ai_500', 4400, 'ai', 500], ['dj_ai_1000', 7700, 'ai', 1000], ['dj_pass_250', 5500, 'pass', 250], ['dj_pass_600', 9900, 'pass', 600], ['dj_pass_1000', 13200, 'pass', 1000], ['dj_pass_2000', 22000, 'pass', 2000]];
+  function creditName(x) { if (!x) return ''; return x[2] === 'ai' ? (EN ? 'AI top-up ' + x[3] : 'AI 보충권 ' + x[3].toLocaleString() + '회') : (EN ? 'DJ pass 1 year · AI ' + x[3] : 'DJ 이용권 1년 · AI ' + x[3].toLocaleString() + '회'); }
+  async function creditOpen() {
+    var d = await rpc('dj_credit_me'); if (!d || !d.ok) { toast(t('e_fail')); return; }
+    var kl = { star: t('cl_star'), use: t('cl_use'), expire: t('cl_expire') }, W = EN ? ' KRW' : '원';
+    var m = dmModal('<h2>' + esc(t('creditT')) + '</h2><p style="font-size:22px;font-weight:900;margin:4px 0">' + esc(t('creditBal', { n: Number(d.bal).toLocaleString() })) + '</p>' +
+      (d.exp_at && d.bal > 0 ? '<p class="note">' + esc(t('creditExp', { d: new Date(d.exp_at).toLocaleDateString(EN ? 'en-US' : 'ko-KR') })) + '</p>' : '') +
+      '<p style="font-weight:700;margin:6px 0">' + esc(t('hostPromo')) + '</p><p class="note">' + esc(t('creditRule')) + '</p><p class="note">' + esc(t('noDiscrimHost')) + '</p><h3 style="margin:10px 0 4px">' + esc(t('creditUse')) + '</h3>' +
+      CREDIT_ITEMS.map(function (x) { var ok = d.bal >= x[1]; return '<div class="song"><div class="t"><b>' + esc(creditName(x)) + '</b><span>' + x[1].toLocaleString() + W + '</span></div><div class="acts"><button class="btn s' + (ok ? '' : ' g') + '" data-cu="' + x[0] + '"' + (ok ? '' : ' disabled') + '>' + esc(t('creditGo')) + '</button></div></div>'; }).join('') +
+      (d.log.length ? '<h3 style="margin:10px 0 4px">' + esc(t('creditLog')) + '</h3><div style="max-height:180px;overflow-y:auto;font-size:13px">' + d.log.map(function (z) {
+        return '<div style="padding:4px 0;border-bottom:1px solid rgba(0,0,0,.06)">' + esc(kl[z.kind] || z.kind) + ' ' + (z.amount > 0 ? '+' : '') + Number(z.amount).toLocaleString() + W +
+          (z.kind === 'star' ? ' · ' + esc(z.nick || '') + ' ⭐' + z.stars : '') + (z.kind === 'use' ? ' · ' + esc(creditName(CREDIT_ITEMS.find(function (x) { return x[0] === z.sku; }))) : '') +
+          ' <span class="note">' + esc(fmtT(z.at)) + '</span></div>'; }).join('') + '</div>' : '') +
+      '<button class="btn g" data-x>' + esc(t('cancel')) + '</button>');
+    m.querySelector('[data-x]').onclick = function () { m.remove(); };
+    m.querySelectorAll('[data-cu]').forEach(function (b) { b.onclick = function () {
+      var x = CREDIT_ITEMS.find(function (y) { return y[0] === b.dataset.cu; });
+      ask(t('creditAsk', { p: x[1].toLocaleString(), n: creditName(x) }), async function () {
+        var r = await rpc('dj_credit_use', { p_sku: x[0] });
+        if (r && r.ok) { m.remove(); toast(t('creditDone', { p: x[1].toLocaleString(), n: creditName(x), b: Number(r.bal).toLocaleString() }), 5000); acct(); refresh(); }
+        else toast(r && r.error === 'short' ? t('creditShort') : t('e_fail'));
+      }); }; });
+  }
+  // 방장: 응원이 들어오면 팝업으로 알림 — 20초마다 확인
+  var CR_T = 0;
+  async function creditPoll() {
+    if (Date.now() - CR_T < 20000 || document.querySelector('.modal')) return; CR_T = Date.now();
+    var d = await rpc('dj_credit_me'); if (!d || !d.ok || !d.new || !d.new.length) return;
+    var last = d.new[d.new.length - 1];
+    var m = dmModal('<h2>' + esc(t('creditT')) + '</h2>' + d.new.slice(-5).map(function (z) {
+        return '<p style="font-weight:800;margin:6px 0">' + esc(t('creditNew', { who: z.nick || '', s: z.stars, w: Number(z.amount).toLocaleString() })) + (z.message ? '<br><span class="note">“' + esc(z.message) + '”</span>' : '') + '</p>'; }).join('') +
+      '<p class="note">' + esc(t('creditNow', { n: Number(d.bal).toLocaleString() })) + '</p><div class="row"><button class="btn s" data-o>' + esc(t('creditB')) + '</button><button class="btn g s" data-x>' + esc(t('cancel')) + '</button></div>');
+    rpc('dj_credit_seen', { p_id: last.id });
+    m.querySelector('[data-x]').onclick = function () { m.remove(); };
+    m.querySelector('[data-o]').onclick = function () { m.remove(); creditOpen(); };
   }
   function dmModal(html) { var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card" style="width:min(520px,100%)">' + html + '</div>'; document.body.appendChild(m); return m; }
   function bubbles(list, mineIsHost) {
