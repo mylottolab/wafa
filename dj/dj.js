@@ -28,7 +28,7 @@
     roleSw: ['바꾸기', 'Switch'], roleNote: ['고른 화면은 기억해 둬요. 위쪽 버튼으로 언제든 바꿀 수 있어요.', 'We remember your choice. Switch anytime at the top.'],
     lisHero: ['함께 듣고 신청해요', 'Listen and request together'], lisP: ['받은 방 코드로 들어가거나, 지금 열려 있는 음악다방 · 신청곡 방송을 골라 들어가세요.', 'Enter a room code you received, or pick an open music café or request show.'],
     hostHero: ['내 방을 만들어 진행해요', 'Create and host your room'], hostP: ['방 종류를 고르면 바로 만들어져요. 만든 방의 코드나 링크를 보내 초대하세요.', 'Pick a room type to create it, then share the code or link.'],
-    myRooms: ['내가 들어갔던 방', 'Rooms you visited'], booth: ['DJ 부스', 'DJ booth'], boothGo: ['PC에서 진행하기 (DJ 부스)', 'Host from a PC (DJ booth)'],
+    myRooms: ['내가 들어갔던 방', 'Rooms you visited'], booth: ['DJ 부스', 'DJ booth'], toRadio: ['방송으로 수익을 내고 싶으세요?', 'Want to earn from your show?'], toRadioGo: ['위브 라디오 방송국 열기', 'Open a Weve Radio station'], boothGo: ['PC에서 진행하기 (DJ 부스)', 'Host from a PC (DJ booth)'],
     tag: ['말로 신청하면 찾아서 틀어 드려요', 'Say a song — DJ Weve finds and plays it'],
     heroP: ['나만의 DJ, 가족 음악방, 음악다방, 신청곡 방송까지. 같은 노래를 같은 순간에 함께 들어요.', 'Your own DJ, family rooms, music cafés and request shows — the same song at the same moment.'],
     m_me: ['🎧', '내 전용 DJ', '언제든 말하면 바로 찾아 틀어 줘요', 'My own DJ', 'Say a song any time — it plays right away'],
@@ -209,7 +209,7 @@
         '<div class="card" id="acct" style="flex-direction:row;align-items:center;flex-wrap:wrap"></div>' +
         '<div class="types">' + ['me', 'group', 'cafe', 'onair'].map(function (m) {
           return '<button class="tcard" data-new="' + m + '"><span class="e">' + mt(m, 0) + '</span><b>' + esc(mt(m, 1)) + '</b><span>' + esc(mt(m, 2)) + '</span></button>'; }).join('') + '</div>' +
-        recent + joinC + '<a class="btn g s pcOnly" href="booth.html" style="text-decoration:none">🖥 ' + esc(t('boothGo')) + '</a><p class="note">' + esc(t('rules')) + '</p>';
+        recent + joinC + '<a class="btn g s pcOnly" href="booth.html" style="text-decoration:none">🖥 ' + esc(t('boothGo')) + '</a><p class="note" style="text-align:center">' + esc(t('toRadio')) + ' <a href="../radio/?as=host" style="color:var(--p);font-weight:800">📻 ' + esc(t('toRadioGo')) + '</a></p><p class="note">' + esc(t('rules')) + '</p>';
     }
     $('roleSw').onclick = function () { setRole(r === 'host' ? 'listen' : 'host'); };
     document.querySelectorAll('[data-new]').forEach(function (b) { b.onclick = function () { newRoom(b.dataset.new, ''); }; });
