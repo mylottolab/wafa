@@ -105,7 +105,7 @@
           (CAN === 'none' ? '' : (krw ? '<button class="btn s" data-buy="' + x[0] + '">' + (CAN === 'web' ? L('카드 구매', 'Card') : L('구매', 'Buy')) + '</button>' : '') +
             (CAN === 'web' ? '<button class="btn ' + (krw ? 'g ' : '') + 's" data-pp="' + x[0] + '">' + L('PayPal 구매', 'PayPal') + '</button>' : '')) + '</div></div>'; }).join('') + '</div></div>';
     };
-    html += block('🎧 ' + L('DJ 위브 1년 이용권', 'DJ Weve 1-year pass'),
+    if (!/WeveRadio/.test(navigator.userAgent)) html += block('🎧 ' + L('DJ 위브 1년 이용권', 'DJ Weve 1-year pass'),   // 위브 라디오 앱에는 DJ 이용권 상품이 없음(스토어 미등록) → 숨김
       L('방을 만드는 분만 구매하면 돼요. 더 구매하면 남은 기간에 1년이 붙고 AI 횟수도 더해져요. 자동 결제는 없어요.', 'Only hosts need it. Buying again adds a year and more AI. No auto-renewal.'), ITEMS.pass, 'pass');
     html += block('🤖 ' + L('AI 보충권', 'AI top-ups'),
       L('AI 1회 = 말로 신청 1번 · AI DJ 멘트 1번 · 비슷한 곡 고르기 1번. 글로 찾기는 세지 않아요. 이용권 기간 안에 써요.', '1 AI = one voice request, one DJ line or one similar-song pick. Typing is free. Use within your pass period.'), ITEMS.ai, 'ai');
