@@ -22,6 +22,13 @@
     el.onchange = function () { LS.set('upr_lang', el.value); LS.set('alias_lang_v1', el.value === 'ko' ? 'kr' : 'en'); location.reload(); };
   }
   var T = {
+    roleQ: ['어떻게 쓰실 건가요?', 'How will you use DJ Weve?'],
+    roleL: ['🎧 시청자 이용화면', '🎧 Listener'], roleLs: ['초대받은 방 · 음악다방 · 신청곡 방송에 들어가 함께 듣고 신청해요. 로그인 없이 바로 시작해요.', 'Join rooms, music cafés and request shows to listen and request. No sign-in needed.'],
+    roleH: ['🎙 진행DJ 이용화면', '🎙 Host DJ'], roleHs: ['내 방을 만들고 진행해요. 신청곡 · 채팅 · 1:1을 받고 순서를 정해요. 이용권이 필요해요.', 'Create and host your own rooms; take requests, chat and messages. A pass is required.'],
+    roleSw: ['바꾸기', 'Switch'], roleNote: ['고른 화면은 기억해 둬요. 위쪽 버튼으로 언제든 바꿀 수 있어요.', 'We remember your choice. Switch anytime at the top.'],
+    lisHero: ['함께 듣고 신청해요', 'Listen and request together'], lisP: ['받은 방 코드로 들어가거나, 지금 열려 있는 음악다방 · 신청곡 방송을 골라 들어가세요.', 'Enter a room code you received, or pick an open music café or request show.'],
+    hostHero: ['내 방을 만들어 진행해요', 'Create and host your room'], hostP: ['방 종류를 고르면 바로 만들어져요. 만든 방의 코드나 링크를 보내 초대하세요.', 'Pick a room type to create it, then share the code or link.'],
+    myRooms: ['내가 들어갔던 방', 'Rooms you visited'],
     tag: ['말로 신청하면 찾아서 틀어 드려요', 'Say a song — DJ Weve finds and plays it'],
     heroP: ['나만의 DJ, 가족 음악방, 음악다방, 신청곡 방송까지. 같은 노래를 같은 순간에 함께 들어요.', 'Your own DJ, family rooms, music cafés and request shows — the same song at the same moment.'],
     m_me: ['🎧', '내 전용 DJ', '언제든 말하면 바로 찾아 틀어 줘요', 'My own DJ', 'Say a song any time — it plays right away'],
@@ -171,23 +178,46 @@
   }
 
   /* ───────── 처음 화면 ───────── */
+  // 🎧 / 🎙 첫 화면 두 갈래 (2026-12-31): 시청자 이용화면 · 진행DJ 이용화면 — 고른 것은 기억 · 위쪽 「바꾸기」
+  function role() { var r = P.get('as') || LS.get('dj_role'); if (P.get('new')) r = 'host'; return r === 'host' || r === 'listen' ? r : ''; }
+  function setRole(r) { LS.set('dj_role', r); if (P.get('as')) history.replaceState(null, '', location.pathname); home(); }
+  function roleTop(r) {
+    return '<div class="top"><div class="logo" style="white-space:nowrap">🎵 DJ <span>위브</span></div><div class="sp"></div>' +
+      (r ? '<button class="pill" style="font-size:12px;padding:6px 10px;white-space:nowrap" id="roleSw" title="' + esc(t('roleSw')) + '">' + esc(r === 'host' ? t('roleH') : t('roleL')) + ' ⇄</button>' : '') + langPick() + '</div>';
+  }
   async function home() {
+    var r = role();
+    if (!r) {
+      $('app').innerHTML = roleTop('') + '<div class="card hero"><h1>' + esc(t('tag')) + '</h1><p>' + esc(t('heroP')) + '</p></div>' +
+        '<h2 style="margin:6px 4px 0">' + esc(t('roleQ')) + '</h2>' +
+        '<button class="tcard" data-role="listen" style="padding:22px 18px"><b style="font-size:22px">' + esc(t('roleL')) + '</b><span>' + esc(t('roleLs')) + '</span></button>' +
+        '<button class="tcard" data-role="host" style="padding:22px 18px"><b style="font-size:22px">' + esc(t('roleH')) + '</b><span>' + esc(t('roleHs')) + '</span></button>' +
+        '<p class="note">' + esc(t('roleNote')) + '</p><p class="note">' + esc(t('rules')) + '</p>';
+      document.querySelectorAll('[data-role]').forEach(function (b) { b.onclick = function () { setRole(b.dataset.role); }; });
+      langWire(); return;
+    }
     var L = []; try { L = JSON.parse(LS.get('dj_rooms') || '[]'); } catch (e) {}
-    $('app').innerHTML =
-      '<div class="top"><div class="logo">🎵 DJ <span>위브</span></div><div class="sp"></div>' + langPick() + '</div>' +
-      '<div class="card hero"><h1>' + esc(t('tag')) + '</h1><p>' + esc(t('heroP')) + '</p></div>' +
-      '<div class="card" id="acct" style="flex-direction:row;align-items:center;flex-wrap:wrap"></div>' +
-      '<div class="types">' + ['me', 'group', 'cafe', 'onair'].map(function (m) {
-        return '<button class="tcard" data-new="' + m + '"><span class="e">' + mt(m, 0) + '</span><b>' + esc(mt(m, 1)) + '</b><span>' + esc(mt(m, 2)) + '</span></button>'; }).join('') + '</div>' +
-      '<div class="card" id="shows" hidden><h2>' + esc(t('shows')) + '</h2><div class="list" id="showL"></div></div>' +
-      '<div class="card" id="cafes" hidden><h2>' + esc(t('cafes')) + '</h2><div class="list" id="cafeL"></div></div>' +
-      (L.length ? '<div class="card"><h2>' + esc(t('recent')) + '</h2>' + L.map(function (x) { return '<a class="btn g s" style="justify-content:flex-start;text-decoration:none" href="?r=' + esc(x.c) + '">' + (x.m && T['m_' + x.m] ? mt(x.m, 0) : '🎧') + ' ' + esc(x.n) + '</a>'; }).join('') + '</div>' : '') +
-      '<div class="card"><h2>' + esc(t('join')) + '</h2><div class="row"><input class="in" id="jc" maxlength="8" style="flex:1" placeholder="abc123"><button class="btn s" id="jg">' + esc(t('go')) + '</button></div></div>' +
-      '<p class="note">' + esc(t('rules')) + '</p>';
+    var recent = L.length ? '<div class="card"><h2>' + esc(r === 'host' ? t('myRooms') : t('recent')) + '</h2>' + L.map(function (x) { return '<a class="btn g s" style="justify-content:flex-start;text-decoration:none" href="?r=' + esc(x.c) + '">' + (x.m && T['m_' + x.m] ? mt(x.m, 0) : '🎧') + ' ' + esc(x.n || x.c) + '</a>'; }).join('') + '</div>' : '';
+    var joinC = '<div class="card"><h2>' + esc(t('join')) + '</h2><div class="row"><input class="in" id="jc" maxlength="8" style="flex:1" placeholder="abc123"><button class="btn s" id="jg">' + esc(t('go')) + '</button></div></div>';
+    if (r === 'listen') {
+      $('app').innerHTML = roleTop(r) + '<div class="card hero"><h1>' + esc(t('lisHero')) + '</h1><p>' + esc(t('lisP')) + '</p></div>' + joinC +
+        '<div class="card" id="shows" hidden><h2>' + esc(t('shows')) + '</h2><div class="list" id="showL"></div></div>' +
+        '<div class="card" id="cafes" hidden><h2>' + esc(t('cafes')) + '</h2><div class="list" id="cafeL"></div></div>' + recent +
+        '<p class="note">' + esc(t('rules')) + '</p>';
+    } else {
+      $('app').innerHTML = roleTop(r) + '<div class="card hero"><h1>' + esc(t('hostHero')) + '</h1><p>' + esc(t('hostP')) + '</p></div>' +
+        '<div class="card" id="acct" style="flex-direction:row;align-items:center;flex-wrap:wrap"></div>' +
+        '<div class="types">' + ['me', 'group', 'cafe', 'onair'].map(function (m) {
+          return '<button class="tcard" data-new="' + m + '"><span class="e">' + mt(m, 0) + '</span><b>' + esc(mt(m, 1)) + '</b><span>' + esc(mt(m, 2)) + '</span></button>'; }).join('') + '</div>' +
+        recent + joinC + '<p class="note">' + esc(t('rules')) + '</p>';
+    }
+    $('roleSw').onclick = function () { setRole(r === 'host' ? 'listen' : 'host'); };
     document.querySelectorAll('[data-new]').forEach(function (b) { b.onclick = function () { newRoom(b.dataset.new, ''); }; });
     $('jg').onclick = function () { var c = $('jc').value.trim().toLowerCase(); if (c) location.href = '?r=' + encodeURIComponent(c); };
     if (P.get('new')) newRoom(P.get('new'), P.get('name') || '');
-    acct(); langWire();
+    if (r === 'host') acct();
+    langWire();
+    if (r !== 'listen') return;
     var sh = await rpc('dj_onair_list'), cf = await rpc('dj_cafe_list');
     if (sh && sh.length) { $('shows').hidden = false; $('showL').innerHTML = sh.map(function (x) {
       return '<a class="song" style="text-decoration:none;color:inherit" href="?r=' + esc(x.code) + '"><div class="t"><b>📻 ' + esc(x.name) + ' ' + (x.state === 'live' ? '<i class="badge live">' + esc(t('onAirNow')) + '</i>' : '') + '</b><span>' +
