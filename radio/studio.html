@@ -14,6 +14,7 @@
 html,body{ margin:0 } body{ background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans',sans-serif; word-break:keep-all; -webkit-tap-highlight-color:transparent }
 .wrap{ max-width:720px; margin:0 auto; padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); display:flex; flex-direction:column; gap:12px }
 .top{ display:flex; align-items:center; gap:8px; min-height:44px } .top .logo{ font-weight:900; font-size:20px; letter-spacing:-.3px } .top .logo span{ color:var(--p) }
+@media (max-width:900px){ .pcOnly{ display:none } }
 .top .sp{ flex:1 } .pill{ border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:7px 12px; font:inherit; font-size:14px; font-weight:700; cursor:pointer }
 .card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:10px }
 .hero{ background:linear-gradient(140deg,#4C1D95,#7C3AED 55%,#DB2777); color:#fff; border:none } .hero h1{ margin:0; font-size:26px; letter-spacing:-.5px } .hero p{ margin:0; opacity:.92; line-height:1.55 }
@@ -107,6 +108,6 @@ body::after{ content:''; position:fixed; inset:0; background:linear-gradient(180
 <script src="common.js?v=20261229r"></script>
 <script src="live.js?v=20261230a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
-<script src="studio.js?v=20261231c"></script>
+<script src="studio.js?v=20261231p"></script>
 </body>
 </html>

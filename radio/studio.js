@@ -9,7 +9,9 @@
   var lang = (LS.get('upr_lang') || (LS.get('alias_lang_v1') === 'kr' ? 'ko' : '') || (navigator.language || 'ko')).slice(0, 2), EN = lang !== 'ko';
   var L = function (k, e) { return EN ? e : k; };
   var slug = (new URLSearchParams(location.search).get('s') || '').toLowerCase();
-  var G = null, ME = null, PL = [], tab = 'look';
+  var QP = new URLSearchParams(location.search), EMB = QP.get('embed') === '1';   // 🖥 PC 콘솔 안에 들어갈 때(console.html) — 위 줄 숨기고 고른 탭만
+  var ONLY = (QP.get('tabs') || '').split(',').filter(Boolean);
+  var G = null, ME = null, PL = [], tab = QP.get('tab') || 'look';
   var DAYS = EN ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['월', '화', '수', '목', '금', '토', '일'];
   var LANGS = [['ko','한국어'],['en','English'],['ja','日本語'],['zh-Hans','简体中文'],['zh-Hant','繁體中文'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português'],['ru','Русский'],['ar','العربية'],['hi','हिन्दी'],['vi','Tiếng Việt'],['th','ไทย'],['id','Bahasa Indonesia'],['it','Italiano']];
   var TZS = ['Asia/Seoul', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Taipei', 'Asia/Ho_Chi_Minh', 'Asia/Bangkok', 'Asia/Jakarta', 'Asia/Kolkata', 'Asia/Dubai', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Rome', 'Europe/Madrid', 'Europe/Moscow', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Sao_Paulo', 'Australia/Sydney'];
@@ -27,11 +29,13 @@
     if (!G.owner) { $('app').innerHTML = '<div class="card"><p>' + L('방송국 주인만 들어올 수 있어요. 로그인을 확인해 주세요.', 'Only the station owner can open the studio.') + '</p><a class="btn" href="../alias_auth.html?next=' + encodeURIComponent('radio/studio.html?s=' + slug) + '">' + L('로그인', 'Sign in') + '</a></div>'; return; }
     RADIO.theme(G.station); document.title = '🎛 ' + G.station.call_name;
     var s = G.station;
-    $('app').innerHTML = '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a><div class="logo" style="font-size:18px;flex:1;min-width:0">🎛 ' + esc(s.call_name) + '</div>' +
-      '<a class="pill" href="/fm/' + esc(slug) + '" target="_blank" rel="noopener" style="text-decoration:none">📻 ' + L('방송 화면', 'On air') + '</a></div>' +
+    var TOP = '<div class="top"><a class="pill" href="./" style="text-decoration:none">‹</a><div class="logo" style="font-size:18px;flex:1;min-width:0">🎛 ' + esc(s.call_name) + '</div>' +
+      '<a class="pill pcOnly" href="console.html?s=' + esc(slug) + '" style="text-decoration:none">🖥 ' + L('PC 콘솔', 'PC console') + '</a>' +
+      '<a class="pill" href="/fm/' + esc(slug) + '" target="_blank" rel="noopener" style="text-decoration:none">📻 ' + L('방송 화면', 'On air') + '</a></div>';
+    $('app').innerHTML = (EMB ? '' : TOP) +
       (G.live ? '' : '<div class="card"><p class="saying">' + L('라디오 이용권이 끝나 방송이 쉬고 있어요.', 'Your radio pass has ended; the station is paused.') + (RADIO.shopOk() ? ' <a href="../dj/shop.html?radio=1">💳</a>' : '') + '</p></div>') +
-      '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + (RADIO.shopOk() ? ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · ' : ' · ') + '<a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>' +
-      '<div class="tabs">' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['cue', '📋 ' + L('큐시트', 'Cue sheets')], ['live', '🔴 ' + L('생방송', 'Live')], ['chat', '💬 ' + L('채팅 · 1:1', 'Chat · DM')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].map(function (x) {
+      (EMB ? '' : '<p class="note">🤖 ' + L('남은 AI ', 'AI left ') + Number((ME && ME.ai_left) || 0).toLocaleString() + (RADIO.shopOk() ? ' · <a href="../dj/shop.html?radio=1" style="color:var(--p);font-weight:800">💳 ' + L('이용권 · 보관권', 'Passes') + '</a> · ' : ' · ') + '<a href="../dj/shop.html#jg" style="color:var(--p);font-weight:800">🎙 ' + L('내 목소리(징글)', 'My jingles') + '</a></p>') +
+      '<div class="tabs"' + (ONLY.length === 1 ? ' hidden' : '') + '>' + [['look', '🎨 ' + L('꾸미기', 'Look')], ['prog', '📅 ' + L('편성표', 'Schedule')], ['cue', '📋 ' + L('큐시트', 'Cue sheets')], ['live', '🔴 ' + L('생방송', 'Live')], ['chat', '💬 ' + L('채팅 · 1:1', 'Chat · DM')], ['inbox', '📥 ' + L('엽서함', 'Postcards')], ['tracks', '🎤 ' + L('내 곡', 'My songs')], ['spon', '📣 ' + L('협찬', 'Sponsors')], ['earn', '💰 ' + L('수익', 'Earnings')]].filter(function (x) { return !ONLY.length || ONLY.indexOf(x[0]) >= 0; }).map(function (x) {
         return '<button class="btn g s' + (tab === x[0] ? ' on' : '') + '" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div id="body"></div>';
     document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { tab = b.dataset.t; draw(); }; });
     ({ look: look, prog: prog, cue: cue, live: live, chat: chat, inbox: inbox, tracks: tracks, spon: spon, earn: earn })[tab]();
@@ -452,7 +456,9 @@
   }
 
   /* 📥 엽서함 */
+  var IBT = null;
   function inbox() {
+    if (EMB && !IBT) IBT = setInterval(async function () { if (tab === 'inbox' && !document.querySelector('.modal')) { await load(); if (tab === 'inbox') inbox(); } }, 20000);
     var I = G.inbox || [];
     var st = { private: L('진행자만', 'Private'), review: L('공개 기다림', 'Awaiting approval'), public: L('게시판에 공개', 'Public'), hidden: L('숨김', 'Hidden') };
     $('body').innerHTML = '<div class="card"><h2>📥 ' + L('엽서함', 'Postcards') + '</h2><p class="note">' + L('곡 신청(신청함 · 순서)은 방송 화면의 📥 신청함 탭에서 골라요. 여기서는 엽서를 엽서 게시판에 걸지 정해요.', 'Pick requests in the On-air page inbox tab. Here you choose which postcards go on the board.') + '</p>' +
