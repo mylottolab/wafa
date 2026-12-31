@@ -4868,7 +4868,7 @@ AL.topBar = async function(){
 
     /* 🔴 2026-10-05 — [❓ 사용법] 사용설명서(한국어 · 영어) */
     bar.appendChild(mk(en ? '❓ Guide' : '❓ 사용법', function(){
-      location.href = 'wafa_guide.html';   /* 🔴 2026-12-08 와파 사용설명서 (예전엔 부름 설명서가 열렸음) */
+      location.href = AL.GUIDE_URL || 'wafa_guide.html';   /* 🔴 2026-12-31 DJ 위브 · 위브 라디오 로그인 화면은 각자 사용법(AL.GUIDE_URL) · 2026-12-08 와파 사용설명서 (예전엔 부름 설명서가 열렸음) */
     }));
 
     }   // !acctOnly

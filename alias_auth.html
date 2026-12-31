@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="alias_theme.css?v=20261021d">
 <script src="alias_config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="alias_common.js?v=20261227c"></script>
+<script src="alias_common.js?v=20261231g"></script>
 <script src="burum_partner_ref.js?v=20261029"></script>
 <script>
 /* ⚠ alias_common.js 를 못 읽으면 화면이 텅 빕니다. 글씨를 채우는 것이
@@ -198,6 +198,38 @@ if (SUB === 'dj') {
   AL.STR.tagline = { kr:'나만의 방송국을 열고 진행해요.\n로그인하면 방송국 · 스튜디오 · 이용권을 쓸 수 있어요.', en:'Open and host your own station.\nSign in for your stations, studio and passes.' };
   AL.STR.ttAuth = { kr:'위브 라디오 · 로그인', en:'Weve Radio · Sign in' };
 }
+/* 🔴 2026-12-31 — DJ 위브 · 위브 라디오 앱에서는 [❓ 사용법] 과 「소개 다시 보기」 가 와파 내용이 아니라 각 앱 내용으로 (가격 문구는 넣지 않음) */
+if (SUB === 'radio') {
+  AL.GUIDE_URL = 'radio/guide.html';
+  Object.assign(AL.STR, {
+    hlTitle: { kr:'누구나 여는 보이는 개인 라디오', en:'A visible personal radio anyone can open' },
+    hlLead1: { kr:'듣는 분은 로그인 없이 방송국을 골라 들어요.', en:'Listeners pick a station and listen — no sign-in needed.' },
+    hlLead2: { kr:'방송국을 여는 분은 로그인하고 스튜디오에서 편성 · 큐시트 · 생방송을 운영해요.', en:'Hosts sign in and run schedules, cue sheets and live shows from the studio.' },
+    hlLead3: { kr:'음악은 유튜브 공식 플레이어로 화면에 함께 나와요.', en:'Music plays in the official YouTube player on screen.' },
+    hlF1T: { kr:'신청곡 · 전화 · 엽서', en:'Requests, calls, postcards' }, hlF1B: { kr:'듣다가 말로 곡을 신청하고, 사연 엽서를 보내고, 생방송 중엔 전화로 연결돼요.', en:'Request songs by voice, send postcards, and call in during live shows.' },
+    hlF2T: { kr:'실시간 채팅 · 1:1', en:'Live chat and DMs' }, hlF2B: { kr:'채팅창에서 함께 이야기하고, 진행자에게만 1:1로 사연을 보낼 수 있어요.', en:'Chat together, or message the host privately.' },
+    hlF3T: { kr:'큐시트 예약 방송', en:'Scheduled cue sheets' }, hlF3B: { kr:'곡과 미리 녹음한 멘트를 순서대로 짜 두면 정해진 시간에 저절로 방송돼요.', en:'Line up songs and recorded talk; it airs on time by itself.' },
+    hlF4T: { kr:'PC 콘솔', en:'PC console' }, hlF4B: { kr:'PC에서는 방송 · 사연 · 채팅을 한 화면에서 관리하는 콘솔을 쓸 수 있어요.', en:'On a PC, manage the show, mail and chat on one screen.' },
+    hlCall: { kr:'와파 · 중고폰 부활 · DJ 위브와 같은 아이디로 들어가요.', en:'One ID for WAFA, DJ Weve and Weve Radio.' },
+    hlPrice: { kr:'', en:'' }, hlAgain: { kr:'소개 다시 보기', en:'About Weve Radio' }
+  });
+} else if (SUB === 'dj') {
+  AL.GUIDE_URL = 'dj/guide.html';
+  Object.assign(AL.STR, {
+    hlTitle: { kr:'말로 신청하면 찾아서 틀어 드려요', en:'Say a song — DJ Weve finds and plays it' },
+    hlLead1: { kr:'같은 노래를 같은 순간에 함께 들어요.', en:'Listen to the same song at the same moment, together.' },
+    hlLead2: { kr:'듣는 분은 받은 방 코드로 로그인 없이 들어오고, 진행DJ는 로그인하고 방을 만들어요.', en:'Listeners join with a room code; host DJs sign in to create rooms.' },
+    hlLead3: { kr:'음악은 유튜브 공식 플레이어로 화면에 함께 나와요.', en:'Music plays in the official YouTube player on screen.' },
+    hlF1T: { kr:'내 전용 DJ', en:'Your own DJ' }, hlF1B: { kr:'듣고 싶은 노래를 말하면 찾아서 틀어 줘요.', en:'Say what you want to hear and it plays.' },
+    hlF2T: { kr:'가족 · 소모임 방', en:'Family and group rooms' }, hlF2B: { kr:'방 코드를 보내 초대하고, 다 같이 신청곡을 넣어요.', en:'Invite with a code and everyone adds requests.' },
+    hlF3T: { kr:'음악다방', en:'Music café' }, hlF3B: { kr:'누구나 들어와 신청하는 작은 음악 카페를 열어요.', en:'Open a small café anyone can drop into.' },
+    hlF4T: { kr:'신청곡 방송', en:'Request show' }, hlF4B: { kr:'정한 시간에 사연과 신청곡으로 방송해요. 채팅 · 1:1도 받아요.', en:'Host a scheduled show with requests, chat and DMs.' },
+    hlCall: { kr:'와파 · 중고폰 부활 · 위브 라디오와 같은 아이디로 들어가요.', en:'One ID for WAFA, Weve Radio and DJ Weve.' },
+    hlPrice: { kr:'', en:'' }, hlAgain: { kr:'소개 다시 보기', en:'About DJ Weve' }
+  });
+}
+if (SUB) document.addEventListener('DOMContentLoaded', function(){ var p = document.querySelector('.hl-p'); if (p) p.hidden = true;
+  document.querySelectorAll('a[href="wafa_guide.html"]').forEach(function(x){ x.href = AL.GUIDE_URL; }); });
 
 /* 🔴 초대 QR 을 앱 없는 사람이 찍으면 여기로 옵니다.
    그때 초대 코드를 잃어버리면 안 됩니다. 가입 뒤 그 자리로 돌려보냅니다.
