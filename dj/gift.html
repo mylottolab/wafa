@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DJ 위브 · 위브 라디오 선물하기</title>
+<meta name="theme-color" content="#2B1150">
+<meta name="description" content="말로 신청하면 DJ 위브가 찾아 틀어 줘요 — 가족 · 친구와 같은 곡을 함께 듣기 · 사연 소개 · 플레이리스트">
+<meta property="og:title" content="DJ 위브 — 신청곡 함께 듣기">
+<meta property="og:description" content="링크로 들어와 노래를 신청하고 같이 들어요">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- 🎁 2027-01-02 DJ 위브 · 위브 라디오 웹 선물하기 — 와파 선물(26)과 같은 길 · SQL 60 · 결제 뒤 화면은 dj/shop.html(made) · 받기는 이 화면 ?c=번호 -->
+<script src="../alias_config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="../alias_common.js?v=20261228d"></script>
+<style>
+:root{ --bg:#F6F3FB; --card:#FFFFFF; --ink:#1E1430; --sub:#6B6080; --line:#E4DDF0; --p:#6D28D9; --pd:#4C1D95; --pl:#EDE4FF; --pk:#DB2777; --ok:#15803D; --bad:#B91C1C; color-scheme:light }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --bg:#120B1E; --card:#1C1330; --ink:#F1EBFF; --sub:#B7A9D6; --line:#33264D; --p:#A78BFA; --pd:#DDD6FE; --pl:#2A1D45; --pk:#F472B6; --ok:#4ADE80; --bad:#FCA5A5; color-scheme:dark } }
+*{ box-sizing:border-box } [hidden]{ display:none !important }
+html,body{ margin:0 } body{ background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans',sans-serif; word-break:keep-all; -webkit-tap-highlight-color:transparent }
+.wrap{ max-width:720px; margin:0 auto; padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); display:flex; flex-direction:column; gap:12px }
+.top{ display:flex; align-items:center; gap:8px; min-height:44px } .top .logo{ font-weight:900; font-size:20px; letter-spacing:-.3px } .top .logo span{ color:var(--p) }
+.top .sp{ flex:1 } .pill{ border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:7px 12px; font:inherit; font-size:14px; font-weight:700; cursor:pointer }
+.card{ background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:10px }
+.hero{ background:linear-gradient(140deg,#4C1D95,#7C3AED 55%,#DB2777); color:#fff; border:none } .hero h1{ margin:0; font-size:26px; letter-spacing:-.5px } .hero p{ margin:0; opacity:.92; line-height:1.55 }
+.btn{ border:none; border-radius:14px; background:var(--p); color:#fff; font:inherit; font-weight:800; font-size:17px; min-height:52px; padding:10px 16px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px }
+.btn.g{ background:var(--pl); color:var(--pd) } .btn.s{ min-height:40px; font-size:14.5px; border-radius:12px; padding:6px 12px } .btn:disabled{ opacity:.55 }
+.row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center } .row > *{ min-width:0 }
+.in{ width:100%; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); border-radius:12px; padding:12px; font:inherit; font-size:16px }
+.note{ color:var(--sub); font-size:14px; line-height:1.55; margin:0 }
+.player{ position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:14px; overflow:hidden }
+.player > div, .player iframe{ position:absolute; inset:0; width:100%; height:100% }
+.tap{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; background:rgba(20,10,40,.78); color:#fff; border:none; font:inherit; font-size:19px; font-weight:800; cursor:pointer; z-index:3 }
+.empty{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; color:#ddd; padding:20px; line-height:1.6; z-index:2; background:radial-gradient(circle at 30% 20%,#4C1D95,#120B1E) }
+.now b{ font-size:17px } .now .by{ color:var(--sub); font-size:14px }
+.saying{ background:var(--pl); color:var(--pd); border-radius:12px; padding:10px 12px; font-weight:700; line-height:1.5 }
+.mic{ width:74px; height:74px; border-radius:50%; border:none; background:var(--pk); color:#fff; font-size:32px; cursor:pointer; flex:none; box-shadow:0 6px 18px rgba(219,39,119,.35) }
+.mic.rec{ animation:pulse 1s infinite } @keyframes pulse{ 50%{ transform:scale(1.08) } }
+.song{ display:flex; gap:10px; align-items:center; border:1px solid var(--line); border-radius:14px; padding:8px; background:var(--card) }
+.song img{ width:96px; height:54px; object-fit:cover; border-radius:8px; flex:none; background:#222 } .song .t{ flex:1; min-width:0 } .song .t b{ display:block; font-size:15px; line-height:1.35; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
+.song .t span{ color:var(--sub); font-size:13px } .song .acts{ display:flex; flex-direction:column; gap:4px; flex:none }
+.tag{ display:inline-block; font-size:11.5px; font-weight:800; border-radius:6px; padding:1px 6px; background:var(--pl); color:var(--pd); margin-right:4px }
+.tabs{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none } .tabs::-webkit-scrollbar{ display:none } .tabs button{ flex:1 0 auto; white-space:nowrap; padding:6px 10px } .tabs .on{ background:var(--p); color:#fff }
+.toast{ position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#1E1430; color:#fff; padding:10px 16px; border-radius:12px; font-weight:700; z-index:50; max-width:90vw; text-align:center }
+.sw{ display:flex; gap:8px; align-items:center; font-weight:700 } .sw input{ width:20px; height:20px }
+h2{ margin:0; font-size:17px } .muted{ color:var(--sub) }
+.modal{ position:fixed; inset:0; background:rgba(10,5,20,.55); display:flex; align-items:flex-end; justify-content:center; z-index:40 } .modal .card{ width:min(560px,100%); max-height:92vh; overflow:auto; border-radius:20px 20px 0 0; padding-bottom:calc(16px + env(safe-area-inset-bottom)) }
+/* 🎵 12-29 네 종류 */
+.types{ display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.tcard{ border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:18px; padding:14px 12px; text-align:left; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:4px; min-height:118px }
+.tcard .e{ font-size:30px } .tcard b{ font-size:16.5px } .tcard span{ color:var(--sub); font-size:13px; line-height:1.45 }
+.badge{ display:inline-block; font-size:12px; font-weight:800; border-radius:999px; padding:2px 8px; background:var(--pl); color:var(--pd); vertical-align:middle }
+.badge.live{ background:var(--bad); color:#fff } .badge.live::before{ content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#fff; margin-right:5px; animation:pulse 1s infinite }
+.poster{ background:linear-gradient(160deg,#1E1035,#4C1D95 60%,#9D174D); color:#fff; border:none } .poster h1{ margin:0; font-size:24px } .poster p{ margin:0; line-height:1.6; opacity:.95; white-space:pre-wrap }
+.count{ font-size:30px; font-weight:900; letter-spacing:1px; font-variant-numeric:tabular-nums }
+.memo{ display:flex; gap:8px; align-items:flex-start; border-bottom:1px solid var(--line); padding:8px 0 } .memo:last-child{ border-bottom:none } .memo .t{ flex:1; min-width:0; line-height:1.5 } .memo .t i{ color:var(--sub); font-style:normal; font-size:12.5px }
+.lnk{ background:none; border:none; color:var(--sub); font:inherit; font-size:13px; cursor:pointer; padding:4px; text-decoration:underline }
+.seg{ display:flex; flex-direction:column; gap:6px } .seg label{ display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:10px; font-weight:700 } .seg input{ width:18px; height:18px }
+.fl{ display:flex; flex-direction:column; gap:4px; font-weight:700; font-size:14px }
+.list .song{ cursor:pointer }
+:root[data-theme="dark"]{ --bg:#120B1E; --card:#1C1330; --ink:#F1EBFF; --sub:#B7A9D6; --line:#33264D; --p:#A78BFA; --pd:#DDD6FE; --pl:#2A1D45; --pk:#F472B6; --ok:#4ADE80; --bad:#FCA5A5; color-scheme:dark }
+</style>
+<style>
+.seg{ display:flex; gap:6px; flex-wrap:wrap } .seg button{ flex:1; min-width:100px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:10px 8px; font:inherit; font-weight:800; cursor:pointer }
+.seg button.on{ border-color:var(--p); background:var(--pl); color:var(--pd) }
+.it{ display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; text-align:left; border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:10px 12px; font:inherit; cursor:pointer }
+.it.on{ border-color:var(--p); background:var(--pl) } .it small{ display:block; color:var(--sub); font-size:13px; font-weight:500 } .it b{ white-space:nowrap }
+.code{ font-size:26px; font-weight:900; letter-spacing:2px; text-align:center; padding:10px; border:2px dashed var(--p); border-radius:14px }
+.toast{ position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:#000c; color:#fff; padding:10px 16px; border-radius:12px; font-weight:700; z-index:9 }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, V = $('app');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var Q = new URLSearchParams(location.search), SITE = 'https://wafa.kr/dj/';
+  var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  function toast(m) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
+  var won = function (n) { return Number(n).toLocaleString('ko-KR') + '원'; };
+  // 상품 — 서버 상품표(_dj_item)와 같은 값
+  var DJ = { dj_pass_250: ['DJ 위브 1년 · AI 250회', 5500, '방 만들기 · 진행 1년'], dj_pass_600: ['DJ 위브 1년 · AI 600회', 9900, '방 만들기 · 진행 1년'],
+    dj_pass_1000: ['DJ 위브 1년 · AI 1,000회', 13200, '방 만들기 · 진행 1년'], dj_pass_2000: ['DJ 위브 1년 · AI 2,000회', 22000, '방 만들기 · 진행 1년'],
+    dj_ai_300: ['AI 보충권 300회', 3300, '말로 신청 · AI DJ에 쓰는 횟수'], dj_ai_500: ['AI 보충권 500회', 4400, 'AI 500회'], dj_ai_1000: ['AI 보충권 1,000회', 7700, 'AI 1,000회'] };
+  var RA = { radio_open: ['위브 라디오 방송국 개설', 50000, '내 이름의 방송국 하나'], radio_1m: ['라디오 이용권 1개월', 9900, '스튜디오 · 예약 방송 · 생방송 · AI 1,500회'],
+    radio_12m: ['라디오 이용권 12개월', 99000, '1개월과 같은 기능 · AI 18,000회'], radio_tracks_10: ['내 곡 보관 10곡', 1100, '직접 만든 곡 · 1개월'],
+    radio_tracks_50: ['내 곡 보관 50곡', 5500, '직접 만든 곡 · 1개월'], radio_tracks_100: ['내 곡 보관 100곡', 9900, '직접 만든 곡 · 1개월'] };
+  var ST = { radio_star_10: ['응원 별 10개', 1100, 'DJ 위브 · 위브 라디오 응원'], radio_star_50: ['응원 별 50개', 5500, '응원 별'], radio_star_100: ['응원 별 100개', 11000, '응원 별'], radio_star_500: ['응원 별 500개', 55000, '응원 별'] };
+  var ALL = Object.assign({}, DJ, RA, ST);
+  var APP = Q.get('app') === 'radio' || /^radio_(open|1m|12m|tracks)/.test(Q.get('sku') || '') ? 'radio' : 'dj';
+  var NAME = APP === 'radio' ? '위브 라디오' : 'DJ 위브';
+  var LIST = APP === 'radio' ? Object.assign({}, RA, ST, { dj_ai_300: DJ.dj_ai_300 }) : Object.assign({}, DJ, ST);
+  var top = '<div class="top"><div class="logo">🎁 ' + (APP === 'radio' ? '📻 위브 <span>라디오</span>' : '🎧 DJ <span>위브</span>') + ' 선물</div><div class="sp"></div><a class="pill" href="' + (APP === 'radio' ? '../radio/' : './') + '" style="text-decoration:none">' + (APP === 'radio' ? '📻 라디오' : '🎧 DJ 위브') + '</a></div>';
+  function link(c) { return SITE + 'gift.html?c=' + String(c || '').replace(/[^0-9A-Za-z]/g, ''); }
+  function fmt(c) { c = String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); return c.replace(/(.{4})(?=.)/g, '$1-'); }
+  async function copy(t) { try { await navigator.clipboard.writeText(t); toast('복사했어요.'); } catch (e) { prompt('길게 눌러 복사해 주세요', t); } }
+  async function session() { try { return (await AL.sb.auth.getSession()).data.session; } catch (e) { return null; } }
+  function loginGo() { location.href = '../alias_auth.html?next=' + encodeURIComponent('dj/gift.html' + location.search); }
+  // 앱 안에서는 결제 · 선물 받기를 하지 않음(스토어 규칙) — 인터넷 주소만 안내
+  if (window.AliasNative || /WeveRadio|DJWeve|AliasApp|Capacitor/.test(navigator.userAgent)) {
+    V.innerHTML = top + '<div class="card"><h2 style="margin:0">🎁 선물은 인터넷에서</h2><p class="note">앱 안에서는 선물을 사거나 받을 수 없어요. 휴대폰 인터넷(크롬 · 사파리)에서 <b>wafa.kr/dj/gift.html</b> 을 열어 주세요.</p><button class="btn g" id="cp">주소 복사</button></div>';
+    $('cp').onclick = function () { copy(SITE + 'gift.html' + location.search); }; return;
+  }
+
+  /* ── 받기: ?c=번호 ── */
+  async function redeemView(code) {
+    var g = null; try { g = (await AL.sb.rpc('wafa_gift_peek', { p_code: code })).data; } catch (e) {}
+    if (!g || !g.ok || !ALL[g.sku]) { V.innerHTML = top + '<div class="card"><p class="note">선물 번호를 찾지 못했어요. 번호를 다시 확인해 주세요.</p></div>'; return; }
+    var what = ALL[g.sku][0], s = await session();
+    var head = top + '<div class="card hero"><h1>🎁 ' + esc(what) + '</h1><p>' + (g.sender ? esc(g.sender) + '님이 보낸 선물이에요.' : '선물이 도착했어요.') + '</p>' + (g.message ? '<p>“' + esc(g.message) + '”</p>' : '') + '</div>';
+    if (g.status === 'redeemed') { V.innerHTML = head + '<div class="card"><p class="note">이미 받은 선물이에요.</p></div>'; return; }
+    if (g.status === 'canceled') { V.innerHTML = head + '<div class="card"><p class="note">취소된 선물이에요.</p></div>'; return; }
+    if (!s) { V.innerHTML = head + '<div class="card"><p class="note">DJ 위브 · 위브 라디오(와파 · 부름과 같은 계정)의 <b>아이디 · 비밀번호로 로그인</b>하면 내 계정에 붙일 수 있어요. 처음이면 같은 화면에서 바로 만들어져요.</p><button class="btn" id="lg">로그인하고 받기</button></div>'; $('lg').onclick = loginGo; return; }
+    V.innerHTML = head + '<div class="card"><p class="note">' + esc(ALL[g.sku][2]) + '</p><button class="btn" id="rd">🎁 내 계정에 붙이기</button></div>';
+    $('rd').onclick = async function () {
+      this.disabled = true; var r = null; try { r = (await AL.sb.rpc('wafa_gift_redeem', { p_code: code })).data; } catch (e) {}
+      if (r && r.ok) { V.innerHTML = head + '<div class="card"><p style="font-weight:800;margin:0">✅ 받았어요! 「' + esc(what) + '」이(가) 내 계정에 들어갔어요.</p><a class="btn" href="' + (/^radio_(open|1m|12m|tracks)/.test(g.sku) ? '../radio/?as=host' : /^radio_star/.test(g.sku) ? './?as=listen' : './?as=host') + '" style="text-decoration:none">바로 쓰러 가기</a></div>'; }
+      else { this.disabled = false; toast(r && r.error === 'used' ? '이미 받은 선물이에요.' : '받지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
+    };
+  }
+
+  /* ── 사기 ── */
+  async function buyView() {
+    var s = await session();
+    var S = { way: 'link', sku: LIST[Q.get('sku')] ? Q.get('sku') : Object.keys(LIST)[0], to: '', from: '', msg: '', easy: false, memo: '', who: '' };
+    if (!s) { V.innerHTML = top + '<div class="card hero"><h1>🎁 ' + NAME + ' 선물하기</h1><p>이용권 · 응원 별을 가족 · 친구에게 선물해요.</p></div><div class="card"><p class="note">선물은 로그인한 뒤에 살 수 있어요(와파 · 부름과 같은 아이디).</p><button class="btn" id="lg">로그인</button></div>'; $('lg').onclick = loginGo; return; }
+    function keep() { ['to', 'from', 'msg', 'memo', 'who'].forEach(function (k) { var e = $('g_' + k); if (e) S[k] = e.value; }); var c = $('g_easy'); if (c) S.easy = c.checked; }
+    function draw() {
+      V.innerHTML = top + '<div class="card hero"><h1>🎁 ' + NAME + ' 선물하기</h1><p>카드로 결제하면 선물 번호 · 링크가 나오거나, 받는 분 계정에 바로 들어가요.</p></div>' +
+        '<div class="card"><h2 style="margin:0;font-size:18px">1 · 누구에게</h2><div class="seg">' + [['link', '선물 번호 · 링크'], ['id', '@아이디로 바로']].map(function (w) { return '<button data-w="' + w[0] + '" class="' + (S.way === w[0] ? 'on' : '') + '">' + w[1] + '</button>'; }).join('') + '</div>' +
+        (S.way === 'id' ? '<input class="in" id="g_to" placeholder="@받는 분 아이디 (와파 · 부름 · DJ 위브 같은 계정)" value="' + esc(S.to) + '" autocapitalize="off"><p class="note">결제하면 바로 그분 계정에 들어가요.</p>'
+          : '<p class="note">결제하면 선물 번호와 링크가 나와요. 카카오톡 · 문자로 보내면 받는 분이 열어 「내 계정에 붙이기」를 누르면 끝.</p>' +
+            '<label class="note" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="g_easy"' + (S.easy ? ' checked' : '') + '> 🛠 받는 분이 휴대폰을 잘 못 다루세요 — 위브가 대신 붙여 드려요</label>' +
+            (S.easy ? '<input class="in" id="g_memo" maxlength="120" placeholder="받는 분이 누구신지 (예: 대전 사시는 어머니, 아이디는 ○○)" value="' + esc(S.memo) + '"><input class="in" id="g_who" maxlength="60" placeholder="연락받을 방법 (카카오톡 아이디 등 · 전화번호 · 주민번호는 적지 마세요)" value="' + esc(S.who) + '">' : '')) + '</div>' +
+        '<div class="card"><h2 style="margin:0;font-size:18px">2 · 무엇을</h2>' + Object.keys(LIST).map(function (k) { return '<button class="it' + (k === S.sku ? ' on' : '') + '" data-s="' + k + '"><span>' + esc(LIST[k][0]) + '<small>' + esc(LIST[k][2]) + '</small></span><b>' + won(LIST[k][1]) + '</b></button>'; }).join('') + '</div>' +
+        '<div class="card"><h2 style="margin:0;font-size:18px">3 · 카드</h2><input class="in" id="g_from" maxlength="30" placeholder="받는 분에게 보이는 내 이름" value="' + esc(S.from) + '"><input class="in" id="g_msg" maxlength="200" placeholder="한마디 (선택)" value="' + esc(S.msg) + '"></div>' +
+        '<button class="btn" id="g_go">💳 ' + esc(LIST[S.sku][0]) + ' · ' + won(LIST[S.sku][1]) + ' 카드 결제</button>' +
+        '<p class="note">선물은 1개씩 살 수 있어요. 환불은 이용약관에 따라요(문의 weapps.kr@gmail.com). 음악은 유튜브 공식 플레이어로 재생되며, 이용권은 도구 · AI의 값이에요.</p>';
+      V.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { keep(); S.way = b.dataset.w; draw(); }; });
+      V.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { keep(); S.sku = b.dataset.s; draw(); }; });
+      if ($('g_easy')) $('g_easy').onchange = function () { keep(); draw(); };
+      $('g_go').onclick = async function () {
+        keep();
+        if (S.way === 'id' && !S.to.trim()) return toast('받는 분 아이디를 넣어 주세요.');
+        if (S.way === 'link' && S.easy && !S.memo.trim()) return toast('받는 분이 누구신지 한 줄 적어 주세요.');
+        var b = this; b.disabled = true;
+        try {
+          var memo = S.way === 'link' && S.easy ? S.memo.trim() + (S.who.trim() ? ' [연락: ' + S.who.trim() + ']' : '') : '';
+          var res = await fetch(AL.SUPABASE_URL + '/functions/v1/wafa-web-pay', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: AL.SUPABASE_ANON, Authorization: 'Bearer ' + s.access_token },
+            body: JSON.stringify({ action: 'prepare', sku: S.sku, qty: 1, to: S.way === 'id' ? S.to.trim().replace(/^@/, '') : '', message: S.msg.trim(), sender: S.from.trim(), email: '', memo: memo }) });
+          var d = await res.json().catch(function () { return {}; });
+          if (!d.ok) { toast(d.error || '결제를 준비하지 못했어요.'); b.disabled = false; return; }
+          LS.set('dj_web_order', JSON.stringify({ oid: d.oid, key: d.key, at: Date.now(), gift: true, sku: S.sku, sender: S.from.trim() }));
+          await new Promise(function (ok, no) { if (window.INIPayPro) return ok(); var sc = document.createElement('script'); sc.src = 'https://paypro.inicis.com/std/payment/js/INIPayPro_v2.js'; sc.charset = 'UTF-8'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+          var device = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'MOBILE' : 'WEB';
+          window.INIPayPro.requestPayment({ P_MID: d.mid, P_OID: d.oid, P_PAY_TYPE: 'CARD', P_DEVICE_TYPE: device, P_IDCCODE: 'Y', P_AMT: d.amt, P_GOODS: d.goodname,
+            P_UNAME: d.buyername, P_MOBILE: '', P_EMAIL: d.buyeremail || '', P_NEXT_URL: d.nextUrl, P_NOTI_URL: d.notiUrl, P_CLOSE_URL: d.closeUrl,
+            P_CHARSET: 'UTF-8', P_TIMESTAMP: d.timestamp, P_CHKFAKE: d.chkfake });
+        } catch (e) { toast('결제 창을 열지 못했어요. 다시 눌러 주세요.'); }
+        b.disabled = false;
+      };
+    }
+    draw();
+  }
+  if (!window.AL || !AL.sb) { V.innerHTML = top + '<div class="card"><p class="note">잠시 뒤 다시 열어 주세요.</p></div>'; return; }
+  var c = Q.get('c'); if (c) redeemView(c); else buyView();
+})();
+</script>
+</body>
+</html>

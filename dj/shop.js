@@ -89,6 +89,7 @@
           go('./?new=cafe', '☕', L('음악다방', 'Music café')) + go('./?new=onair', '📻', L('신청곡 방송', 'Request show')) : '') +
         go(RADIO && me.radio_until ? '../radio/' : './', '🏠', RADIO && me.radio_until ? L('라디오 첫 화면', 'Radio home') : L('DJ 위브 첫 화면', 'DJ Weve home')) + '</div></div>';
     }
+    if (CAN === 'web' && !DJSTAR) html += '<a class="card" href="gift.html?app=' + (RADIO ? 'radio' : 'dj') + '" style="text-decoration:none;color:inherit;flex-direction:row;align-items:center"><span style="font-size:28px">🎁</span><span style="flex:1"><b>' + L('선물하기', 'Send a gift') + '</b><br><span class="note">' + L('이용권 · 응원 별을 가족 · 친구에게 — 번호 · 링크로 보내거나 아이디로 바로', 'Give passes or stars — by code/link or straight to an ID') + '</span></span><span>›</span></a>';   // 🎁 2027-01-02
     if (P.get('made')) html += '<div class="card" id="madeC"><p class="note">' + L('결제 결과를 확인하는 중…', 'Checking your payment…') + '</p></div>';
     if (P.get('webpaid') === '0') html += '<div class="card"><p class="note">' + esc(P.get('msg') || L('결제를 마치지 못했어요.', 'Payment was not completed.')) + '</p></div>';
     var firstBlock = true;
@@ -165,10 +166,22 @@
     S.busy = false; btn.disabled = false;
   }
   async function made(oid) {
-    var k = null; try { var o = JSON.parse(LS.get('dj_web_order') || 'null'); if (o && o.oid === oid) k = o.key; } catch (e) {}
+    var k = null, o = null; try { o = JSON.parse(LS.get('dj_web_order') || 'null'); if (o && o.oid === oid) k = o.key; } catch (e) {}
     var el = $('madeC'); if (!el) return;
     if (!k) { el.innerHTML = '<p class="note">' + L('결제를 마치셨어요. 위의 남은 기간 · AI 를 확인해 주세요.', 'Payment finished. Check your balance above.') + '</p>'; return; }
     var r = null; try { r = (await sb.rpc('wafa_web_order_result', { p_oid: oid, p_key: k })).data; } catch (e) {}
+    // 🎁 2027-01-02 선물(dj/gift.html)로 산 경우: 선물 번호 · 링크 또는 「받는 분 계정에 들어갔어요」
+    if (o && o.gift && r && r.ok && r.status === 'completed') {
+      if (r.code) {
+        var gl = 'https://wafa.kr/dj/gift.html?c=' + String(r.code).replace(/[^0-9A-Za-z]/g, ''), gc = String(r.code).toUpperCase().replace(/(.{4})(?=.)/g, '$1-');
+        var gt = '🎁 ' + (o.sender ? o.sender + '님이 ' : '') + '선물을 보냈어요.\n링크를 열고 로그인한 뒤 「내 계정에 붙이기」를 누르세요.\n선물 번호 ' + gc + '\n' + gl;
+        el.innerHTML = '<p style="font-weight:800;margin:0">✅ 선물을 샀어요. 아래 번호 · 링크를 보내 주세요.</p><div style="font-size:24px;font-weight:900;letter-spacing:2px;text-align:center;padding:10px;border:2px dashed var(--p);border-radius:14px">' + esc(gc) + '</div>' +
+          (r.asked ? '<p class="note">🛠 「대신 붙여 드려요」를 맡기셨어요. 위브가 받는 분께 붙여 드릴게요.</p>' : '') + '<button class="btn" id="gShare">📤 카카오톡 · 문자로 보내기</button>';
+        $('gShare').onclick = function () { if (navigator.share) navigator.share({ title: '선물', text: gt }).catch(function () {}); else { try { navigator.clipboard.writeText(gt); toast(L('복사했어요.', 'Copied.')); } catch (e) { prompt('', gt); } } };
+      } else el.innerHTML = '<p style="font-weight:800;margin:0">✅ 선물이 받는 분 계정에 바로 들어갔어요.</p>';
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      return;
+    }
     el.innerHTML = '<p class="note">' + (r && r.ok && r.status === 'completed' ? '✅ ' + L('결제가 끝나고 이용권이 들어왔어요.', 'Paid — your pass is ready.')
       : L('결제는 됐지만 아직 넣지 못했어요. 고객센터(weapps.kr@gmail.com)에 주문번호 ' + oid + ' 를 알려 주세요.', 'Paid but not applied yet. Contact weapps.kr@gmail.com with order ' + oid)) + '</p>';
     try { history.replaceState(null, '', location.pathname + (STARS ? '?stars=1' + (BACK ? '&back=' + encodeURIComponent(BACK) : '') : RADIO ? '?radio=1' : '')); } catch (e) {}
