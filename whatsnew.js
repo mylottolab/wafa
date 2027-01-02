@@ -145,6 +145,14 @@
   var HELP_KO = '▶ 사용법 영상(유튜브) · SNS 링크를 카카오톡 문의 옆에', HELP_EN = '▶ How-to video (YouTube) and SNS links next to the KakaoTalk contact';
   var KAKAO_KO = '💬 카카오톡 채널로 문의하기 연결', KAKAO_EN = '💬 Ask us through our KakaoTalk channel';
   NEWS.mylottolab = [
+    { d: '2027.01.02', ko: ['🖨 마킹용지 인쇄 엔진 교체 — 협력사 없이 마이로또랩이 직접 만드는 새 엔진 · 판매점 기계 인식 시험 통과(번호 · 자동선택 · 취소)',
+                            '🔴 마킹용지 양식을 순수 빨강으로 — 판매점 스캐너가 양식은 빼고 마킹만 또렷하게 읽어요',
+                            '🛍 품샵 상품마다 「조건 정하기」 — 번호 합계 · 홀수 개수 · 연속 번호 · 꼭 넣을/뺄 번호 · 역대 1등 회차 범위 · 황당 조합 유형 (처음 값은 예전 기본 조건 그대로)',
+                            '✅ 마킹용지 받기 · 품샵 구매 다시 정상 · 제5회 당첨번호 바로잡음'],
+                       en: ['🖨 New printing engine for marking slips, made in-house (no partner service) · passed the store scanner test (numbers, auto pick, cancel)',
+                            '🔴 Slip form now in pure red so store scanners read only your marks',
+                            '🛍 “Conditions” for every shop item: sum range, odd count, runs, must-have/excluded numbers, past-winner draw range, extreme types (defaults unchanged)',
+                            '✅ Slip downloads and shop purchases work again · fixed draw #5 numbers'] },
     { d: '2026.11.21', ko: [FEAT_KO], en: [FEAT_EN] },
     { d: '2026.11.09', ko: [HELP_KO, KAKAO_KO + ' (11월 8일)'], en: [HELP_EN, KAKAO_EN + ' (Nov 8)'] },
     { d: '2026.11.06', ko: ['🔞 이용 나이를 만 18세 이상으로 (가입 동의 · 약관 제7조)'], en: ['🔞 Minimum age is now 18 (sign-up consent · Terms §7)'] }
