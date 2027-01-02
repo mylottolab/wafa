@@ -34,6 +34,8 @@
     cheerNote: ['응원 별을 보내면 채팅에 응원 한 줄이 남아요.', 'Your cheer shows in the chat.'],
     noDiscrim: ['⭐ 응원은 선택이에요. 응원 별을 사지 않아도 듣기 · 신청곡 순서 · 채팅 · 1:1에서 아무런 차별이 없어요.', '⭐ Cheering is optional. Without stars you get exactly the same listening, request order, chat and messages.'],
     noDiscrimHost: ['응원 여부로 청취자를 차별하지 말아 주세요. 신청곡 순서는 응원과 관계없이 정해지고, 응원했다고 먼저 틀어 주거나 응원하지 않았다고 불이익을 주면 안 돼요.', 'Please never treat listeners differently for cheering. Request order does not depend on cheers; do not favour cheerers or penalise others.'],
+    starH: ['⭐ 응원 별', '⭐ Cheer stars'], starP: ['음악다방 · 신청곡 방송에서 마음에 드는 DJ에게 별을 보내 응원할 수 있어요. 별 1개 110원이고, 55원이 DJ의 이용권 적립금으로 쌓여요.', 'Send stars to a music-café or request-show DJ you like. Each star is 110 KRW; 55 KRW goes to the DJ’s pass credit.'],
+    starLogin: ['별은 로그인한 뒤에 살 수 있어요.', 'Sign in to buy stars.'],
     cheerLogin: ['응원은 로그인한 뒤에 할 수 있어요.', 'Sign in to cheer.'], myStars: ['내 별 {n}개', 'My stars: {n}'], cheerMsg: ['한마디 (선택, 60자)', 'A short message (optional)'],
     cheerSent: ['⭐ 응원을 보냈어요', '⭐ Cheer sent'], noStars: ['별이 모자라요.', 'Not enough stars.'], buyStars: ['별 구매', 'Buy stars'], selfCheer: ['내 방에는 응원을 보낼 수 없어요.', 'You can’t cheer your own room.'],
     moneyLink: ['계좌 · 송금 안내는 쓸 수 없어요.', 'Bank or payment details are not allowed.'],
@@ -219,6 +221,7 @@
       $('app').innerHTML = roleTop(r) + '<div class="card hero"><h1>' + esc(t('lisHero')) + '</h1><p>' + esc(t('lisP')) + '</p></div>' + joinC +
         '<div class="card" id="shows" hidden><h2>' + esc(t('shows')) + '</h2><div class="list" id="showL"></div></div>' +
         '<div class="card" id="cafes" hidden><h2>' + esc(t('cafes')) + '</h2><div class="list" id="cafeL"></div></div>' + recent +
+        '<div class="card" id="starC"><h2>' + esc(t('starH')) + '</h2><p class="note" style="margin:0">' + esc(t('starP')) + '</p><div class="row" id="starR" style="align-items:center"></div><p class="note" style="margin:0">' + esc(t('noDiscrim')) + '</p></div>' +
         '<p class="note">' + esc(t('rules')) + '</p>';
     } else {
       $('app').innerHTML = roleTop(r) + '<div class="card hero"><h1>' + esc(t('hostHero')) + '</h1><p>' + esc(t('hostP')) + '</p></div>' +
@@ -235,6 +238,7 @@
     if (r === 'host') acct();
     langWire();
     if (r !== 'listen') return;
+    starRow();
     var sh = await rpc('dj_onair_list'), cf = await rpc('dj_cafe_list');
     if (sh && sh.length) { $('shows').hidden = false; $('showL').innerHTML = sh.map(function (x) {
       return '<a class="song" style="text-decoration:none;color:inherit" href="?r=' + esc(x.code) + '"><div class="t"><b>📻 ' + esc(x.name) + ' ' + (x.state === 'live' ? '<i class="badge live">' + esc(t('onAirNow')) + '</i>' : '') + '</b><span>' +
@@ -242,6 +246,15 @@
     if (cf && cf.length) { $('cafes').hidden = false; $('cafeL').innerHTML = cf.map(function (x) {
       return '<a class="song" style="text-decoration:none;color:inherit" href="?r=' + esc(x.code) + '"><div class="t"><b>☕ ' + esc(x.name) + (x.mood ? ' <i class="badge">' + esc(x.mood) + '</i>' : '') + '</b><span>' +
         (x.now_title ? '🎶 ' + esc(x.now_title) : esc(x.intro || '')) + '</span></div></a>'; }).join(''); }
+  }
+  // ⭐ 시청자 화면: 내 별 · 별 구매 (2027-01-02)
+  async function starRow() {
+    var el = $('starR'); if (!el) return;
+    var ss = await sb.auth.getSession(), on = ss && ss.data && ss.data.session;
+    if (!on) { el.innerHTML = '<span class="note" style="flex:1">' + esc(t('starLogin')) + '</span><a class="btn g s" href="../alias_auth.html?next=' + encodeURIComponent('dj/') + '">' + esc(t('login2')) + '</a>'; return; }
+    var me = await rpc('radio_star_me'), n = (me && me.stars) || 0;
+    el.innerHTML = '<span style="flex:1;font-weight:800">' + esc(t('myStars', { n: n.toLocaleString() })) + '</span>' +
+      (shopOk() ? '<a class="btn s" href="shop.html?stars=1&back=' + encodeURIComponent('/dj/') + '">' + esc(t('buyStars')) + '</a>' : '');
   }
   // 💳 내 이용권 한 줄 (46)
   async function acct() {
@@ -302,7 +315,7 @@
     if (d.ok) {
       S.off = new Date(d.now).getTime() - Date.now();
       var prev = S.room ? S.room.now_id : undefined, prevAir = S.room && S.room.onair_state;
-      if (d.owner && d.room && (d.room.mode === 'cafe' || d.room.mode === 'onair')) creditPoll();
+      if (d.owner && role() !== 'listen' && d.room && (d.room.mode === 'cafe' || d.room.mode === 'onair')) creditPoll();
       S.room = d.room; S.queue = d.queue || []; S.memos = d.memos || []; S.pin = d.memo_pin || null; S.dmUnread = d.dm_unread || 0; S.members = d.members || []; S.owner = !!d.owner; S.joined = !!d.joined;
       if (S.built) {
         if (prevAir !== S.room.onair_state) { build(); if (!S.player) loadYT(); }
@@ -453,7 +466,7 @@
     var el = $('chatC'); if (!el) return;
     var own = isOwner();
     if (!$('ctBox')) {
-      el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(t('chatT')) + '</h2><span class="row" style="gap:6px;flex-wrap:nowrap">' + (own ? '<button class="pill" id="crB">' + esc(t('creditB')) + '</button>' : (mode() === 'cafe' || mode() === 'onair') ? '<button class="pill" id="chB">' + esc(t('cheerB')) + '</button>' : '') +
+      el.innerHTML = '<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">' + esc(t('chatT')) + '</h2><span class="row" style="gap:6px;flex-wrap:nowrap">' + (own ? (role() === 'listen' ? '' : '<button class="pill" id="crB">' + esc(t('creditB')) + '</button>') : (mode() === 'cafe' || mode() === 'onair') ? '<button class="pill" id="chB">' + esc(t('cheerB')) + '</button>' : '') +
           '<button class="pill" id="dmB">' + esc(own ? t('dmBox') : t('dmBtn')) + ' <b id="dmN"></b></button></span></div>' +
         '<div id="ctPin"></div><div id="ctBox" style="height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:8px 2px;margin:8px 0;border-top:1px solid rgba(0,0,0,.08);border-bottom:1px solid rgba(0,0,0,.08)"></div>' +
         '<div class="row" style="flex-wrap:nowrap"><input class="in" id="ctIn" maxlength="150" placeholder="' + esc(t('chatP')) + '" style="flex:1;min-width:0"><button class="btn s" id="ctGo">' + esc(t('memoGo')) + '</button></div>' +
